@@ -1,0 +1,34 @@
+# CogniVision — working rules for Claude Code
+- The spec is /docs/SPEC.md (v2.10, software-only). Read the relevant section before each change.
+- Start from an empty project; no existing code is provided.
+- Software-only: laptop full screen, Space bar as the response key, fixed camera. Do NOT build anything in Appendix C (Bluetooth, VR, head tracking); only keep IResponseInput / IHeadTracker so it can be added later.
+- UI visual target: /docs/ui_reference/. The spec wins where they conflict (SPEC §13.6).
+- Build strictly in the order of SPEC §22. One step per session. Stop after each step and report:
+  what changed, how to test manually, test results, open questions.
+- Small, single-file increments. Each change must compile and be testable.
+- Pure C# logic with injected IClock / IResponseInput / IRandom / ITrialStore; MonoBehaviours are thin.
+- Two systems: Assessment and Adventure. Assessment never references Adventure (asmdef-enforced).
+- Galaxies are richer, not harder. Galaxy/mission/rocket never change any stimulus parameter.
+- Targets: one fixed asset set + fixed lighting in every galaxy. Galaxy asteroid styles are scenery only.
+- Every galaxy and skin must pass the destination, cockpit and background-luminance checks (SPEC §11.5, §11.6, §11.8) or it is hidden.
+- Missions complete by presenting all trials, never by detection performance.
+- Scenery and mission events only between trials (or intro/outro); streams 2–4 only; GameplaySession/GameplayEvent/PlayerProgress never used for statistics.
+- Galaxy content comes from galaxy_catalog.json; no galaxy-specific code branches.
+- No training features of any kind.
+- No hardcoding (SPEC §0.3): numbers, keys, text, colors, paths and game content come from config, catalog, profile, string table or design_tokens.json. Only SecurityConstants.cs and UnitConstants.cs are fixed in code. tools/check_hardcoding.py must pass.
+- Every admin-only action goes through the Authorization service (SPEC §17.5), never UI hiding alone.
+- Never UnityEngine.Random / System.Random for stimuli or scenery; use PCG32.
+- Never log or write patient codes, keys, passwords or report contents in plaintext anywhere.
+- Never weaken encryption or swap libraries silently; stop and ask.
+- Unity 6.3 LTS, exact patch pinned in Step 0. One build step per session; stop and wait for review before the next.
+- SQLCipher key = raw 32-byte key via PRAGMA key "x'<hex>'" (SPEC §4.1), never a connection-string password.
+- Crypto is exactly SPEC §17.3 (CV-AE1) and must pass testdata/crypto_vectors.json in C# and Python. Never improvise crypto details.
+- Timing is exactly SPEC §7: one clock, integer ms, half-open active window, phase-scoped debounce.
+- Never invent trial outcomes; uncommitted trials after a crash are simply absent (SPEC §16.4).
+- Step 1 is a go/no-go dependency spike. If SQLCipher or sqlcipher3 fails, stop and report.
+- Record every unspecified choice in /docs/DECISIONS.md.
+- Canonical region order: UL, U, UR, R, BR, B, BL, L, everywhere.
+- Polish rules (SPEC §14.6): no purple UI gradients, no pill buttons, no emoji, no em dashes in user-visible text, no fake data or placeholder text, no vague or hype copy, no AI-generated images, no cursor or scroll gimmicks, every button wired with success and error messages.
+- Never claim something works without running it. Report exactly what was tested, how, and what was not tested. If unsure, say so and ask.
+- Art direction (SPEC §14.2): child menus = spatial-style glass panels in the cockpit; gameplay = minimal, no UI in the assessment field; clinician screens = flat minimal bento grid.
+- Run EditMode tests and pytest before reporting a step as done.
