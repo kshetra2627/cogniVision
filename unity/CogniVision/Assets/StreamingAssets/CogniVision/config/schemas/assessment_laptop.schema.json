@@ -1,0 +1,231 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cognivision://schemas/assessment_laptop.schema.json",
+  "title": "CogniVision assessment_laptop.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "config_version", "mode", "random_seed", "trial_count", "regions",
+    "size_range_deg", "brightness_range", "exposure_ms_range", "response_window_mode",
+    "response_grace_ms", "debounce_ms", "timeout_ms", "inter_trial_interval_ms",
+    "region_geometry", "max_consecutive_same_region", "input", "calibration",
+    "countdown_seconds", "feedback", "target_appearance", "scene_limits", "quality",
+    "display_limits", "bands", "comparison_epsilon", "failure_handling", "analysis",
+    "clinician_ui", "retention", "display_profile_id"
+  ],
+  "properties": {
+    "config_version": { "type": "string" },
+    "mode": { "const": "assessment" },
+    "random_seed": { "type": ["integer", "null"] },
+    "trial_count": { "type": "integer", "exclusiveMinimum": 0 },
+    "regions": {
+      "type": "array",
+      "items": { "enum": ["UL", "U", "UR", "R", "BR", "B", "BL", "L"] },
+      "minItems": 8,
+      "maxItems": 8
+    },
+    "size_range_deg": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "brightness_range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "exposure_ms_range": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+    "response_window_mode": { "enum": ["exposure_only", "full_timeout_window"] },
+    "response_grace_ms": { "type": "integer", "minimum": 0 },
+    "debounce_ms": { "type": "integer", "minimum": 0 },
+    "timeout_ms": { "type": "integer", "exclusiveMinimum": 0 },
+    "inter_trial_interval_ms": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+    "region_geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eccentricity_range_deg", "central_exclusion_deg", "edge_margin_deg", "angular_jitter_deg"],
+      "properties": {
+        "eccentricity_range_deg": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "central_exclusion_deg": { "type": "number", "minimum": 0 },
+        "edge_margin_deg": { "type": "number", "minimum": 0 },
+        "angular_jitter_deg": { "type": "number", "minimum": 0 }
+      }
+    },
+    "max_consecutive_same_region": { "type": "integer", "exclusiveMinimum": 0 },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["response_key", "menu_previous_key", "menu_next_key", "clinician_pause_key"],
+      "properties": {
+        "response_key": { "type": "string" },
+        "menu_previous_key": { "type": "string" },
+        "menu_next_key": { "type": "string" },
+        "clinician_pause_key": { "type": "string" }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success_display_ms"],
+      "properties": { "success_display_ms": { "type": "integer", "minimum": 0 } }
+    },
+    "countdown_seconds": { "type": "integer", "minimum": 0 },
+    "feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "duration_ms", "sound_enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "sound_enabled": { "type": "boolean" }
+      }
+    },
+    "target_appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_asset_set_id", "target_lighting"],
+      "properties": {
+        "target_asset_set_id": { "type": "string" },
+        "target_lighting": { "type": "string" }
+      }
+    },
+    "scene_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cockpit_interior_id", "forward_motion", "destination_body",
+        "assessment_field_background", "scenery_asteroids", "mission_events"
+      ],
+      "properties": {
+        "cockpit_interior_id": { "type": "string" },
+        "forward_motion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "speed_m_per_s", "star_streak_max_brightness"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "speed_m_per_s": { "type": "number", "exclusiveMinimum": 0 },
+            "star_streak_max_brightness": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "destination_body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_diameter_deg", "max_brightness", "clearance_deg"],
+          "properties": {
+            "max_diameter_deg": { "type": "number", "exclusiveMinimum": 0 },
+            "max_brightness": { "type": "number", "minimum": 0, "maximum": 1 },
+            "clearance_deg": { "type": "number", "minimum": 0 }
+          }
+        },
+        "assessment_field_background": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reference_galaxy_id", "mean_luminance_tolerance", "p99_luminance_max",
+            "check_frames", "startup_check_frames"
+          ],
+          "properties": {
+            "reference_galaxy_id": { "type": "string" },
+            "mean_luminance_tolerance": { "type": "number", "minimum": 0 },
+            "p99_luminance_max": { "type": "number", "minimum": 0, "maximum": 1 },
+            "check_frames": { "type": "integer", "exclusiveMinimum": 0 },
+            "startup_check_frames": { "type": "integer", "exclusiveMinimum": 0 }
+          }
+        },
+        "scenery_asteroids": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled", "max_concurrent", "min_gap_between_ms", "pass_duration_ms",
+            "clear_before_onset_ms", "max_brightness", "size_scale_range"
+          ],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "max_concurrent": { "type": "integer", "exclusiveMinimum": 0 },
+            "min_gap_between_ms": { "type": "integer", "minimum": 0 },
+            "pass_duration_ms": { "type": "integer", "minimum": 0 },
+            "clear_before_onset_ms": { "type": "integer", "minimum": 0 },
+            "max_brightness": { "type": "number", "minimum": 0, "maximum": 1 },
+            "size_scale_range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+          }
+        },
+        "mission_events": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "clear_before_onset_ms"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "clear_before_onset_ms": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_invalid_ratio", "max_focus_losses", "max_stray_presses",
+        "long_hold_ms", "max_long_holds", "low_framerate_fps"
+      ],
+      "properties": {
+        "max_invalid_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "max_focus_losses": { "type": "integer", "minimum": 0 },
+        "max_stray_presses": { "type": "integer", "minimum": 0 },
+        "long_hold_ms": { "type": "integer", "exclusiveMinimum": 0 },
+        "max_long_holds": { "type": "integer", "minimum": 0 },
+        "low_framerate_fps": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "display_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["diagonal_in", "width_cm", "height_cm", "viewing_distance_cm", "max_aspect_mismatch"],
+      "properties": {
+        "diagonal_in": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "width_cm": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "height_cm": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "viewing_distance_cm": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "max_aspect_mismatch": { "type": "number", "minimum": 0 }
+      }
+    },
+    "bands": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["higher_min", "mixed_min"],
+      "properties": {
+        "higher_min": { "type": "number", "minimum": 0, "maximum": 1 },
+        "mixed_min": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "comparison_epsilon": { "type": "number", "minimum": 0 },
+    "failure_handling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["db_write_max_retries", "db_retry_backoff_ms", "resume_countdown_seconds"],
+      "properties": {
+        "db_write_max_retries": { "type": "integer", "minimum": 0 },
+        "db_retry_backoff_ms": { "type": "integer", "minimum": 0 },
+        "resume_countdown_seconds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["python_path", "script_path", "timeout_s"],
+      "properties": {
+        "python_path": { "type": "string" },
+        "script_path": { "type": "string" },
+        "timeout_s": { "type": "integer", "exclusiveMinimum": 0 }
+      }
+    },
+    "clinician_ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["idle_lock_minutes"],
+      "properties": { "idle_lock_minutes": { "type": "integer", "exclusiveMinimum": 0 } }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["review_after_days", "backup_reminder_days"],
+      "properties": {
+        "review_after_days": { "type": "integer", "exclusiveMinimum": 0 },
+        "backup_reminder_days": { "type": "integer", "exclusiveMinimum": 0 }
+      }
+    },
+    "display_profile_id": { "type": "string" }
+  }
+}

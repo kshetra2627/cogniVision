@@ -1,6 +1,6 @@
 ﻿<Solution>
-  <Project Path="CogniVision.Scene.csproj" />
   <Project Path="CogniVision.Core.csproj" />
+  <Project Path="CogniVision.Scene.csproj" />
   <Project Path="CogniVision.Adventure.csproj" />
   <Project Path="CogniVision.Generated.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />

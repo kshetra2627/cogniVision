@@ -23,7 +23,7 @@ PYTHON_ROOT = REPO_ROOT / "analysis"
 EXCLUDED_DIR_NAMES = {"Tests", "tests", "Generated", "generated", ".venv", "__pycache__"}
 EXCLUDED_FILE_NAMES = {"SecurityConstants.cs", "UnitConstants.cs", "units.py", "security_constants.py"}
 
-ALLOWED_NUMERIC_LITERALS = {"0", "1", "-1", "2", "0.5"}
+ALLOWED_NUMERIC_VALUES = {0.0, 1.0, -1.0, 2.0, 0.5}
 
 NUMERIC_LITERAL_RE = re.compile(r"(?<![\w.-])-?\d+(\.\d+)?(?![\w])")
 HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
@@ -88,7 +88,11 @@ def scan_file(path: Path):
 
         reasons = []
         for match in NUMERIC_LITERAL_RE.finditer(line):
-            if match.group(0) not in ALLOWED_NUMERIC_LITERALS:
+            try:
+                literal_value = float(match.group(0))
+            except ValueError:
+                literal_value = None
+            if literal_value is None or literal_value not in ALLOWED_NUMERIC_VALUES:
                 reasons.append(f"numeric literal '{match.group(0)}'")
         for match in HEX_COLOR_RE.finditer(line):
             reasons.append(f"hex color '{match.group(0)}'")

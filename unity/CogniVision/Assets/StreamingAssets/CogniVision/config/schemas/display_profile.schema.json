@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cognivision://schemas/display_profile.schema.json",
+  "title": "CogniVision display profile (e.g. laptop_display_default.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "display_profile_id", "platform", "size_source", "screen_diagonal_in",
+    "screen_width_cm", "screen_height_cm", "viewing_distance_cm", "render_distance_m",
+    "cockpit_window"
+  ],
+  "properties": {
+    "display_profile_id": { "type": "string" },
+    "platform": { "enum": ["laptop_display", "vr_headset"] },
+    "size_source": { "enum": ["diagonal", "measured"] },
+    "screen_diagonal_in": { "type": "number", "exclusiveMinimum": 0 },
+    "screen_width_cm": { "type": "number", "exclusiveMinimum": 0 },
+    "screen_height_cm": { "type": "number", "exclusiveMinimum": 0 },
+    "viewing_distance_cm": { "type": "number", "exclusiveMinimum": 0 },
+    "render_distance_m": { "type": "number", "exclusiveMinimum": 0 },
+    "cockpit_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["left_deg", "right_deg", "up_deg", "down_deg"],
+      "properties": {
+        "left_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "right_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "up_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "down_deg": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

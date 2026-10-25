@@ -2,6 +2,37 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-10-25 — Step 2
+
+**check_hardcoding.py bug fixed: value-based, not text-based, allowed-literal matching.**
+The checker compared a literal's exact source text against `{"0","1","-1","2","0.5"}`, so
+`2.0` (written as a float) didn't match the already-allowed integer `2`. New geometry code
+legitimately writes these as doubles (`2.0`, `-1.0`, `1.0`). Fixed by parsing each literal as
+a float and comparing by numeric value against `{0.0, 1.0, -1.0, 2.0, 0.5}`.
+
+**New compile-time constants files**, per SPEC §0.3's design (mirrors Step 1's
+`SecurityConstants.cs` pattern): `Scripts/Core/Constants/UnitConstants.cs` +
+`analysis/cv_analysis/units.py`, holding degree/radian conversion, the SPEC §5.1 canonical
+region-centre angles, the FOV/cockpit candidate-generation algorithm's axis angles and
+full-turn constant, and the FOV failure message's rounding precision. Both excluded from
+`check_hardcoding.py` (file names added to `EXCLUDED_FILE_NAMES`, same category as
+`SecurityConstants.cs`).
+
+**No generic JSON Schema library added.** Core has no engine references and the project
+avoids adding more NuGet/package dependencies after Step 1's friction finding one. Wrote a
+minimal hand-rolled JSON parser (`JsonValue.cs`) and schema validator
+(`JsonSchemaValidator.cs`) instead, covering only the draft-07 features CogniVision's own
+schemas actually use. If a later config needs an unsupported schema feature (e.g. `$ref`,
+`oneOf`), the validator will need extending then — tracked as an open limitation in
+`docs/step_reports/step_02.md`.
+
+**§11.5/§11.6 rendering-dependent checks deferred to step 9.** The destination-body
+measured-luminance check and the cockpit raycast test both require real 3D content
+(galaxy environment, cockpit geometry) that doesn't exist until SPEC §22 step 9 (Lunar
+Frontier). Step 2 implements and tests only the numeric/structural halves of both checks,
+which is everything step 2's own stated exit criteria requires. Full detail in
+`docs/step_reports/step_02.md`.
+
 ## 2026-10-25 — SPEC.md [v2.11] edit applied (user-authorized)
 
 Per the user's explicit instruction, applied the SQLite3MC edit to SPEC.md directly, marked

@@ -1,0 +1,11 @@
+{
+  "display_profile_id": "laptop_display_default",
+  "platform": "laptop_display",
+  "size_source": "diagonal",
+  "screen_diagonal_in": 15.6,
+  "screen_width_cm": 34.5,
+  "screen_height_cm": 19.4,
+  "viewing_distance_cm": 50,
+  "render_distance_m": 10,
+  "cockpit_window": { "left_deg": 18.5, "right_deg": 18.5, "up_deg": 10.5, "down_deg": 10.5 }
+}
