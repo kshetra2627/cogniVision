@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cognivision://schemas/schema_enums.schema.json",
+  "title": "CogniVision schema_enums.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_enums_version", "enums"],
+  "properties": {
+    "schema_enums_version": { "type": "string", "minLength": 1 },
+    "enums": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region",
+        "session_mode",
+        "session_platform",
+        "session_quality_flag",
+        "session_status",
+        "session_report_status",
+        "trial_validity",
+        "trial_invalid_reason",
+        "trial_response_validity",
+        "trial_response_source",
+        "session_event_phase",
+        "session_event_type",
+        "gameplay_event_type",
+        "gameplay_event_outcome",
+        "gameplay_event_phase",
+        "gameplay_session_mission_status",
+        "gameplay_session_chosen_by",
+        "player_progress_item_type",
+        "audit_event_action",
+        "audit_event_target_type",
+        "audit_event_outcome"
+      ],
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-zA-Z_]+$" },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

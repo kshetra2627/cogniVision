@@ -1,0 +1,19 @@
+{
+    "name": "CogniVision.UI.Clinician",
+    "rootNamespace": "CogniVision.UI.Clinician",
+    "references": [
+        "CogniVision.Core",
+        "CogniVision.Data",
+        "CogniVision.Security",
+        "CogniVision.Analysis"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

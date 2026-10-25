@@ -1,0 +1,17 @@
+{
+    "name": "CogniVision.Assessment",
+    "rootNamespace": "CogniVision.Assessment",
+    "references": [
+        "CogniVision.Core",
+        "CogniVision.Input"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

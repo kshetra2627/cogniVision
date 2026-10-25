@@ -1,0 +1,33 @@
+{
+    "name": "CogniVision.Tests.PlayMode",
+    "rootNamespace": "CogniVision.Tests.PlayMode",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "CogniVision.Core",
+        "CogniVision.Input",
+        "CogniVision.Assessment",
+        "CogniVision.Data",
+        "CogniVision.Security",
+        "CogniVision.Analysis",
+        "CogniVision.Adventure",
+        "CogniVision.Scene",
+        "CogniVision.Scene.Galaxy",
+        "CogniVision.UI.Child",
+        "CogniVision.UI.Clinician",
+        "CogniVision.Generated"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

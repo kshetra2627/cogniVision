@@ -1,0 +1,114 @@
+#!/usr/bin/env python
+"""No-hardcoding checker (SPEC.md section 0.3).
+
+Scans C# under unity/CogniVision/Assets/CogniVision/Scripts/ and Python under analysis/
+for literals that should live in config/catalog/profile/string-table/design-tokens files
+instead of in code.
+
+Excluded: Tests/, analysis/tests/, test fixture files, Generated/ folders,
+SecurityConstants.cs, UnitConstants.cs, units.py.
+
+An inline `// allow-literal: <reason>` (`# allow-literal:` in Python) on the same line
+suppresses a finding; every allowed exception is printed so it can be reviewed.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CSHARP_ROOT = REPO_ROOT / "unity" / "CogniVision" / "Assets" / "CogniVision" / "Scripts"
+PYTHON_ROOT = REPO_ROOT / "analysis"
+
+EXCLUDED_DIR_NAMES = {"Tests", "tests", "Generated", "generated", ".venv", "__pycache__"}
+EXCLUDED_FILE_NAMES = {"SecurityConstants.cs", "UnitConstants.cs", "units.py"}
+
+ALLOWED_NUMERIC_LITERALS = {"0", "1", "-1", "2", "0.5"}
+
+NUMERIC_LITERAL_RE = re.compile(r"(?<![\w.])-?\d+(\.\d+)?(?![\w])")
+HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
+KEY_NAME_RE = re.compile(r"KeyCode\.\w+|\"Space\"|<Keyboard>/")
+ABS_PATH_RE = re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/(?!/)")
+UI_TEXT_ASSIGN_RE = re.compile(r"\.text\s*=|SetText\s*\(")
+
+
+def is_excluded(path: Path) -> bool:
+    if path.name in EXCLUDED_FILE_NAMES:
+        return True
+    return any(part in EXCLUDED_DIR_NAMES for part in path.parts)
+
+
+def iter_source_files():
+    if CSHARP_ROOT.exists():
+        for path in CSHARP_ROOT.rglob("*.cs"):
+            if not is_excluded(path):
+                yield path
+    if PYTHON_ROOT.exists():
+        for path in PYTHON_ROOT.rglob("*.py"):
+            if not is_excluded(path):
+                yield path
+
+
+def allow_literal_on_line(line: str) -> bool:
+    return "allow-literal:" in line
+
+
+def scan_file(path: Path):
+    findings = []
+    allowed = []
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("//") or stripped.startswith("#"):
+            continue
+
+        reasons = []
+        for match in NUMERIC_LITERAL_RE.finditer(line):
+            if match.group(0) not in ALLOWED_NUMERIC_LITERALS:
+                reasons.append(f"numeric literal '{match.group(0)}'")
+        for match in HEX_COLOR_RE.finditer(line):
+            reasons.append(f"hex color '{match.group(0)}'")
+        for match in KEY_NAME_RE.finditer(line):
+            reasons.append(f"key name '{match.group(0)}'")
+        for match in ABS_PATH_RE.finditer(line):
+            reasons.append(f"absolute path '{match.group(0)}'")
+        if UI_TEXT_ASSIGN_RE.search(line):
+            reasons.append("UI text assignment")
+
+        if reasons:
+            if allow_literal_on_line(line):
+                allowed.append((path, lineno, reasons, stripped))
+            else:
+                findings.append((path, lineno, reasons, stripped))
+    return findings, allowed
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args()
+
+    all_findings = []
+    all_allowed = []
+    for path in iter_source_files():
+        findings, allowed = scan_file(path)
+        all_findings.extend(findings)
+        all_allowed.extend(allowed)
+
+    if all_allowed:
+        print(f"check_hardcoding.py: {len(all_allowed)} allowed exception(s):")
+        for path, lineno, reasons, line in all_allowed:
+            rel = path.relative_to(REPO_ROOT)
+            print(f"  ALLOWED {rel}:{lineno}: {', '.join(reasons)} -- {line}")
+
+    if all_findings:
+        print(f"check_hardcoding.py: FAILED, {len(all_findings)} finding(s):", file=sys.stderr)
+        for path, lineno, reasons, line in all_findings:
+            rel = path.relative_to(REPO_ROOT)
+            print(f"  {rel}:{lineno}: {', '.join(reasons)} -- {line}", file=sys.stderr)
+        return 1
+
+    print("check_hardcoding.py: passed, no hardcoded literals found.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

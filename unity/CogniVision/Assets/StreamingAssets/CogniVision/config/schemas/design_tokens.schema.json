@@ -1,0 +1,126 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cognivision://schemas/design_tokens.schema.json",
+  "title": "CogniVision design_tokens.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["design_tokens_version", "colors", "radius", "spacing", "fonts", "spatial_ui", "assets"],
+  "properties": {
+    "design_tokens_version": { "type": "string", "minLength": 1 },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bg-deep-space", "panel-navy", "panel-light", "accent-blue",
+        "text-primary-dark", "text-primary-light", "text-secondary",
+        "band-higher", "band-mixed", "band-lower", "band-none"
+      ],
+      "properties": {
+        "bg-deep-space": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "from", "to"],
+          "properties": {
+            "type": { "const": "radial_gradient" },
+            "from": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "to": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          }
+        },
+        "panel-navy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fill", "border"],
+          "properties": {
+            "fill": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "border": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          }
+        },
+        "panel-light": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fill", "border"],
+          "properties": {
+            "fill": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "border": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          }
+        },
+        "accent-blue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["glow", "solid"],
+          "properties": {
+            "glow": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "solid": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          }
+        },
+        "text-primary-dark": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "text-primary-light": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "text-secondary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "band-higher": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "band-mixed": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "band-lower": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "band-none": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      }
+    },
+    "radius": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["corner_outer_px", "corner_inner_px", "button_radius_px"],
+      "properties": {
+        "corner_outer_px": { "type": "number", "minimum": 14, "maximum": 18 },
+        "corner_inner_px": { "type": "number", "minimum": 8, "maximum": 10 },
+        "button_radius_px": { "type": "number", "minimum": 8, "maximum": 12 }
+      }
+    },
+    "spacing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit_px"],
+      "properties": {
+        "unit_px": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "heading_size_pt", "body_size_pt", "caption_size_pt"],
+      "properties": {
+        "family": { "type": "string", "minLength": 1 },
+        "heading_size_pt": { "type": "number", "exclusiveMinimum": 0 },
+        "body_size_pt": { "type": "number", "exclusiveMinimum": 0 },
+        "caption_size_pt": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "spatial_ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "panel_distance_m", "panel_curve_deg", "card_arc_radius_m", "card_spacing_deg",
+        "focus_push_m", "focus_scale", "idle_float_amplitude_m", "idle_float_period_s",
+        "panel_radius_px", "panel_opacity", "panel_blur_px", "transition_ms"
+      ],
+      "properties": {
+        "panel_distance_m": { "type": "number", "exclusiveMinimum": 0 },
+        "panel_curve_deg": { "type": "number" },
+        "card_arc_radius_m": { "type": "number", "exclusiveMinimum": 0 },
+        "card_spacing_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "focus_push_m": { "type": "number" },
+        "focus_scale": { "type": "number", "exclusiveMinimum": 0 },
+        "idle_float_amplitude_m": { "type": "number", "minimum": 0 },
+        "idle_float_period_s": { "type": "number", "exclusiveMinimum": 0 },
+        "panel_radius_px": { "type": "number", "minimum": 14, "maximum": 18 },
+        "panel_opacity": { "type": "number", "minimum": 0.80, "maximum": 0.85 },
+        "panel_blur_px": { "type": "number", "minimum": 0 },
+        "transition_ms": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["texture_max_size_px"],
+      "properties": {
+        "texture_max_size_px": { "type": "integer", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

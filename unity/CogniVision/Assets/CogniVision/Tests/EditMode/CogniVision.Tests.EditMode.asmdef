@@ -1,0 +1,31 @@
+{
+    "name": "CogniVision.Tests.EditMode",
+    "rootNamespace": "CogniVision.Tests.EditMode",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "CogniVision.Core",
+        "CogniVision.Input",
+        "CogniVision.Assessment",
+        "CogniVision.Data",
+        "CogniVision.Security",
+        "CogniVision.Analysis",
+        "CogniVision.Adventure",
+        "CogniVision.Generated"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,8 @@
+{
+  "strings_version": "2.10",
+  "locale": "en",
+  "strings": {
+    "app.title": "CogniVision: Space Escape",
+    "bootstrap.config_load_error": "{file} could not be loaded: {reason}. Close the app and contact the clinician responsible for this installation."
+  }
+}

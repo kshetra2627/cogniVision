@@ -1,0 +1,18 @@
+{
+    "name": "CogniVision.Scene.Galaxy",
+    "rootNamespace": "CogniVision.Scene.Galaxy",
+    "references": [
+        "CogniVision.Core",
+        "CogniVision.Scene",
+        "CogniVision.Adventure"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

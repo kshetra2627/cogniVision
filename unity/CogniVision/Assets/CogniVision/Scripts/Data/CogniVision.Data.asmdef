@@ -1,0 +1,17 @@
+{
+    "name": "CogniVision.Data",
+    "rootNamespace": "CogniVision.Data",
+    "references": [
+        "CogniVision.Core",
+        "CogniVision.Assessment"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

@@ -1,0 +1,47 @@
+{
+  "design_tokens_version": "2.10",
+  "colors": {
+    "bg-deep-space": { "type": "radial_gradient", "from": "#050915", "to": "#0a1230" },
+    "panel-navy": { "fill": "#0d1530", "border": "#1e2b52" },
+    "panel-light": { "fill": "#f4f7ff", "border": "#dbe3f7" },
+    "accent-blue": { "glow": "#4fb3ff", "solid": "#2563eb" },
+    "text-primary-dark": "#ffffff",
+    "text-primary-light": "#0d1530",
+    "text-secondary": "#7f8db3",
+    "band-higher": "#33d17a",
+    "band-mixed": "#f0c419",
+    "band-lower": "#f0554a",
+    "band-none": "#b8c0d6"
+  },
+  "radius": {
+    "corner_outer_px": 16,
+    "corner_inner_px": 9,
+    "button_radius_px": 10
+  },
+  "spacing": {
+    "unit_px": 8
+  },
+  "fonts": {
+    "family": "TextMesh Pro default",
+    "heading_size_pt": 28,
+    "body_size_pt": 16,
+    "caption_size_pt": 13
+  },
+  "spatial_ui": {
+    "panel_distance_m": 1.2,
+    "panel_curve_deg": 8,
+    "card_arc_radius_m": 2.0,
+    "card_spacing_deg": 18,
+    "focus_push_m": 0.15,
+    "focus_scale": 1.06,
+    "idle_float_amplitude_m": 0.01,
+    "idle_float_period_s": 6.0,
+    "panel_radius_px": 16,
+    "panel_opacity": 0.82,
+    "panel_blur_px": 12,
+    "transition_ms": 450
+  },
+  "assets": {
+    "texture_max_size_px": 2048
+  }
+}
