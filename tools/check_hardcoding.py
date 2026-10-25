@@ -21,11 +21,11 @@ CSHARP_ROOT = REPO_ROOT / "unity" / "CogniVision" / "Assets" / "CogniVision" / "
 PYTHON_ROOT = REPO_ROOT / "analysis"
 
 EXCLUDED_DIR_NAMES = {"Tests", "tests", "Generated", "generated", ".venv", "__pycache__"}
-EXCLUDED_FILE_NAMES = {"SecurityConstants.cs", "UnitConstants.cs", "units.py"}
+EXCLUDED_FILE_NAMES = {"SecurityConstants.cs", "UnitConstants.cs", "units.py", "security_constants.py"}
 
 ALLOWED_NUMERIC_LITERALS = {"0", "1", "-1", "2", "0.5"}
 
-NUMERIC_LITERAL_RE = re.compile(r"(?<![\w.])-?\d+(\.\d+)?(?![\w])")
+NUMERIC_LITERAL_RE = re.compile(r"(?<![\w.-])-?\d+(\.\d+)?(?![\w])")
 HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
 KEY_NAME_RE = re.compile(r"KeyCode\.\w+|\"Space\"|<Keyboard>/")
 ABS_PATH_RE = re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/(?!/)")
@@ -56,10 +56,35 @@ def allow_literal_on_line(line: str) -> bool:
 def scan_file(path: Path):
     findings = []
     allowed = []
+    is_python = path.suffix == ".py"
+    in_docstring = False
+    in_block_comment = False
     for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         stripped = line.strip()
-        if stripped.startswith("//") or stripped.startswith("#"):
-            continue
+
+        if is_python:
+            triple_count = stripped.count('"""') + stripped.count("'''")
+            if in_docstring:
+                in_docstring = triple_count % 2 == 0
+                continue
+            if triple_count % 2 == 1:
+                in_docstring = True
+                continue
+            if triple_count >= 2 and (stripped.startswith('"""') or stripped.startswith("'''")):
+                continue  # single-line docstring
+            if stripped.startswith("#"):
+                continue
+        else:
+            if in_block_comment:
+                if "*/" in stripped:
+                    in_block_comment = False
+                continue
+            if stripped.startswith("/*"):
+                if "*/" not in stripped:
+                    in_block_comment = True
+                continue
+            if stripped.startswith("//") or stripped.startswith("///"):
+                continue
 
         reasons = []
         for match in NUMERIC_LITERAL_RE.finditer(line):

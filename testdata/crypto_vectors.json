@@ -1,0 +1,161 @@
+{
+  "generated_with": "OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)",
+  "security_constants": {
+    "accepted_pbkdf2_iterations": [
+      600000
+    ],
+    "master_key_bytes": 32,
+    "salt_bytes": 16,
+    "max_wrapped_key_bytes": 1024
+  },
+  "positive_vectors": [
+    {
+      "name": "wrapped_key_small",
+      "magic": "wrapped_key",
+      "key_derivation": {
+        "type": "password",
+        "password": "correct horse battery staple",
+        "salt_hex": "6aaff017a571451ec7954803cc35497c",
+        "iterations": 600000
+      },
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "iv_hex": "3a068df8a3dce57a4607c88d27673cae",
+      "plaintext_hex": "30313233343536373839616263646566",
+      "expected_blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "export_multi_block",
+      "magic": "export",
+      "key_derivation": {
+        "type": "password",
+        "password": "another-test-password-123",
+        "salt_hex": "6b39d02fb0249cdeecda1a915ef2d000",
+        "iterations": 600000
+      },
+      "ke_hex": "cc8f455287ce26d268c7f4b20065d4995db58bb947e85f848b74ec5dadc5a476",
+      "km_hex": "21a4cba8c552574fcef4b6b99957d9a61b594d4a37e492bce48582a52b22b4d6",
+      "iv_hex": "701e4f3b25dc9a72325565ad1bd08914",
+      "plaintext_hex": "54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2054686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2054686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e20",
+      "expected_blob_hex": "4356583101106b39d02fb0249cdeecda1a915ef2d000000927c0701e4f3b25dc9a72325565ad1bd0891495a0995a95330607806a733571da4a697ec3b710de842ee6e85c700ba3d69bfd6162a9cd43cf9b919a248a844f73328fd4fc607ab84be2b1a02c8e932e6a9ca9dc361c05d499c31388e6471f83422add98a69eb7ef153e27ad963d7410e6051a32d67245a5b2ade4ebc6ca97832ec0e1f9594ea7c9c6b86e1bd9dd51dc60f0fd00e62b446eed19e938eca5dd02650cb6d9df4ff377d7709313c8d9df707bf70c5c8633e7e50e03529044a0780893a6d5"
+    },
+    {
+      "name": "emergency_mk_derived",
+      "magic": "emergency",
+      "key_derivation": {
+        "type": "mk",
+        "mk_hex": "00112233445566778899aabbccddeeff00112233445566778899aabbccddee"
+      },
+      "ke_hex": "ae4ab66288dc3fc7d5845e1a68122bc130976743651fa22ff31e27e23a068c67",
+      "km_hex": "c3b4ec8c6ec0cecacab5b7406200bec482dce69a09a6d35c0367c621eee70083",
+      "iv_hex": "6df5ba8182b1f41404e0f1c9ac364a4b",
+      "plaintext_hex": "656d657267656e63792066696c6520636f6e74656e747320676f2068657265",
+      "expected_blob_hex": "435644310100000000006df5ba8182b1f41404e0f1c9ac364a4b7afad09b6c4608ffb25a9cd360e13e0e4e7f0b417ee9f7c57a5a5f838bb292abc9827381d57fa279e59793d28ae8a15e756637bcb959a3984c7893f0886c355b"
+    },
+    {
+      "name": "wrapped_key_empty_plaintext",
+      "magic": "wrapped_key",
+      "key_derivation": {
+        "type": "password",
+        "password": "empty-plaintext-case",
+        "salt_hex": "165d85428a31d929b6931086ba322165",
+        "iterations": 600000
+      },
+      "ke_hex": "2bee6a715fd9d24c4c065bf7da0d9ff64ba5bfb7576cece1eecbfb3fab79d0f6",
+      "km_hex": "70fb197e67f25fa15641b973c2f8a06508ff3ad745649bd51656849b32ebfe11",
+      "iv_hex": "0f57666666886ad5d574b5e5211cf80b",
+      "plaintext_hex": "",
+      "expected_blob_hex": "43564b310110165d85428a31d929b6931086ba322165000927c00f57666666886ad5d574b5e5211cf80ba800c0aeaa4a32c57640e6c724355f13c9f521215eb51ec8127289c95dcaa4e52cbc0373a4ced3b1df5fb0a94bccc2e4"
+    }
+  ],
+  "negative_vectors": [
+    {
+      "name": "tamper_header",
+      "reason": "flipped a header (magic) byte",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "bc564b3101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "tamper_iv",
+      "reason": "flipped the first IV byte",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000927c0c5068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "tamper_ciphertext",
+      "reason": "flipped the first ciphertext byte",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae8662447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "tamper_tag",
+      "reason": "flipped the last tag byte",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a6d5"
+    },
+    {
+      "name": "wrong_magic",
+      "reason": "CVX1 magic presented where CVK1 (wrapped_key) was expected",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "4356583101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "wrong_version",
+      "reason": "version byte set to 0x02",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3102106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "wrong_salt_length",
+      "reason": "salt length byte set to 15 instead of 16",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b31010f6aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "iteration_count_not_accepted",
+      "reason": "iteration count set to 1000, not in AcceptedPbkdf2Iterations",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000003e83a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    },
+    {
+      "name": "truncated",
+      "reason": "last 10 bytes removed",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4"
+    },
+    {
+      "name": "trailing_bytes",
+      "reason": "16 extra zero bytes appended after the tag",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae7962447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a00000000000000000000000000000000"
+    },
+    {
+      "name": "ciphertext_not_multiple_of_16",
+      "reason": "one byte removed from inside the ciphertext region",
+      "magic": "wrapped_key",
+      "ke_hex": "ffc74bfaf54f44f849edeea383a02c6552e47df0f8653dc039d1faa8f60cea6c",
+      "km_hex": "2a91fc5e663959339e91d3dd508ce311fd21b888235829b65ce5fdeb30382225",
+      "blob_hex": "43564b3101106aaff017a571451ec7954803cc35497c000927c03a068df8a3dce57a4607c88d27673cae79447b21c6e66fc12859da670f62c30a740c7883b0e45630b82b605710692b235a08420f862ebd0eb8165274de29460e6bf48a4ee4512b15e6dcbaf769a62a"
+    }
+  ]
+}

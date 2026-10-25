@@ -3,7 +3,8 @@
     "rootNamespace": "CogniVision.Data",
     "references": [
         "CogniVision.Core",
-        "CogniVision.Assessment"
+        "CogniVision.Assessment",
+        "CogniVision.Security"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

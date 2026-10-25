@@ -20,7 +20,10 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "Microsoft.Data.Sqlite.dll",
+        "SQLitePCLRaw.core.dll",
+        "SQLite3MC.PCLRaw.provider.dll"
     ],
     "autoReferenced": true,
     "defineConstraints": [

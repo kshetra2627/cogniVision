@@ -2,6 +2,134 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-10-25 — SPEC.md [v2.11] edit applied (user-authorized)
+
+Per the user's explicit instruction, applied the SQLite3MC edit to SPEC.md directly, marked
+`[v2.11]`:
+- **§2.2**: names `SQLite3MC.PCLRaw.bundle` + `Microsoft.Data.Sqlite.Core` as the database
+  stack (replacing `SQLitePCLRaw.bundle_e_sqlcipher`), states the provider registration call,
+  and restates "only `Microsoft.Data.Sqlite.Core`, never the plain package" and "exactly one
+  SQLite native library."
+- **§4.1**: splits the previously-identical connection initialization order into Python's
+  (unchanged: `PRAGMA key` first) and Unity's (SQLite3MC: `PRAGMA cipher`/`PRAGMA legacy`
+  before `PRAGMA key`), and notes SQLite3MC has no `cipher_version` pragma equivalent.
+
+Both edits point back to `docs/step_reports/step_01.md` and this log for the full reasoning
+and proof. No other SPEC section touched.
+
+## 2026-10-25 — check_hardcoding.py fixes and SecurityConstants
+
+**Checker bugs fixed.** Running the full suite surfaced two real `check_hardcoding.py` bugs:
+(1) it did not skip Python docstrings (multi-line or single-line), so prose like "SPEC
+17.3" inside a docstring was flagged as a numeric literal; (2) its numeric-literal regex
+matched the "8" in string literals like `"utf-8"` because a leading hyphen wasn't excluded
+from the lookbehind. Both fixed directly in `tools/check_hardcoding.py`.
+
+**CryptoCvAe1.cs / crypto_cv_ae1.py genuinely needed SecurityConstants.** The remaining 75
+(then 8) findings were real: CV-AE1's structural sizes (IV/tag/magic bytes, the 4-byte
+iteration field, raw key hex-char count, SQLCipher legacy version/page size, max blob
+sizes per magic) were inline literals in logic files. Per SPEC §0.3 these belong in
+`Scripts/Security/SecurityConstants.cs` (deliberately compile-time, excluded from the
+scanner). Created that file plus a Python mirror, `analysis/cv_analysis/
+security_constants.py` -- SPEC §0.3's exclusion list only names `SecurityConstants.cs`,
+`UnitConstants.cs` and `units.py` (C#-oriented), so `security_constants.py` was added to
+`check_hardcoding.py`'s `EXCLUDED_FILE_NAMES` to mirror the same principle on the Python
+side. Both `CryptoCvAe1.cs`/`crypto_cv_ae1.py` and `EncryptedConnection.cs` now reference
+these named constants instead of inline numbers. `CogniVision.Data.asmdef` was given a
+reference to `CogniVision.Security` so `EncryptedConnection.cs` can use them.
+
+## 2026-10-25 — AUTONOMOUS MODE
+
+**Process change, not a SPEC change.** The user has authorized autonomous building through
+SPEC §22 Steps 1-18 without stopping for review after each step, overriding ONLY the
+"stop after each step and wait" rule in CLAUDE.md and SPEC §0.1 rule 2. Every other rule
+(no hardcoding, exact crypto, no security shortcuts, no Appendix C, polish/art direction,
+never claim untested work passes) remains in full force. Work proceeds step by step, each
+step's full exit criteria (including the complete existing EditMode+PlayMode+pytest suite,
+`tools/check_hardcoding.py`, and the generator drift check) must pass before moving on, a
+step report is written and committed after each step, `docs/PROGRESS.md` is kept current so
+a new session can resume, and `docs/MANUAL_CHECKS.md` collects everything that needs a human
+in the Editor without stopping to wait for it. Work stops only for: a Step 1-style go/no-go
+failure, an unfixable security test failure, a fix that would need a SPEC change beyond the
+already-approved [v2.11] SQLite3MC edit, a test still failing after 3 honest attempts,
+something only the user can do (license, paid asset, account), or a genuine SPEC
+contradiction.
+
+## 2026-10-25 — Step 1
+
+**§2.2/§4.1 SQLCipher-for-.NET: substituted `SQLite3MC.PCLRaw.bundle` for the SPEC-named
+`SQLitePCLRaw.bundle_e_sqlcipher`.** Before writing any code, researched the SPEC-named
+package and found it formally deprecated by its maintainer (confirmed directly on NuGet:
+"legacy and no longer maintained", frozen at 2.1.11 since 2025-03-07), and its same-vintage
+sibling package carries an unpatched CVSS 7.2 high-severity CVE (CVE-2025-6965, SQLite
+memory corruption / potential RCE), with no 2.1.x fix available. Reported this to the user
+with three alternatives before writing any code (per CLAUDE.md: "never weaken encryption or
+swap libraries silently; stop and ask"). User chose **SQLite3 Multiple Ciphers**, specifically
+**`SQLite3MC.PCLRaw.bundle`** (by utelle, the package author, not the deprecated community
+bundle `SQLitePCLRaw.bundle_e_sqlite3mc`). Confirmed on NuGet: not deprecated, 2.6.1,
+published 2026-10-12, based on SQLite 3.54.0 (well past the CVE-2025-6965 fix line).
+
+**Packages actually used, vendored manually (not via NuGetForUnity) into
+`Assets/Plugins/SQLite/` (managed, Any Platform) and `Assets/Plugins/x86_64/` (native,
+Windows x64 only):**
+- `Microsoft.Data.Sqlite.Core` 10.0.13 (netstandard2.0 lib) — Core variant only, never the
+  plain `Microsoft.Data.Sqlite` package (which bundles an unencrypted SQLite engine).
+- `SQLitePCLRaw.core` 3.0.2 (netstandard2.0) — the version `SQLite3MC.PCLRaw.provider`
+  2.6.1 actually requires; `Microsoft.Data.Sqlite.Core` 10.0.13 only pins a *minimum* of
+  2.1.13, and NuGet's real dependency resolution would unify both consumers onto the higher
+  version, so 3.0.2 is correct and is what was used.
+- `SQLite3MC.PCLRaw.provider` 2.6.1 (netstandard2.0) — provider class
+  `SQLitePCL.SQLite3Provider_sqlite3mc`, registered explicitly via
+  `SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_sqlite3mc())` in
+  `Scripts/Data/EncryptedConnection.cs` rather than relying on `batteries_v2`'s
+  reflection-based auto-detection (more explicit, easier to reason about for a
+  security-relevant registration).
+- `SQLite3MC.PCLRaw.lib`'s `runtimes/win-x64/native/sqlite3mc.dll` — the one and only
+  SQLite native library in the project; confirmed by an automated test
+  (`Step1SpikeTests.OnlyOneSqliteNativeLibraryInProject`, passing) that scans
+  `Assets/Plugins` for any other SQLite-named native DLL.
+
+**§4.1 connection initialization order — adapted for SQLite3MC, proposed SPEC wording
+change (not applied to SPEC.md; user to review/apply):** SPEC's order (open → `PRAGMA key`
+first → `PRAGMA cipher_compatibility = 4` → ...) is SQLCipher-native phrasing and does not
+work with SQLite3MC, which requires the cipher scheme to be selected *before* the key is
+applied. The order actually used and proven working in
+`Scripts/Data/EncryptedConnection.cs`:
+```
+open
+PRAGMA cipher = 'sqlcipher';       -- select the SQLCipher-compatible cipher scheme
+PRAGMA legacy = 4;                 -- SQLCipher 4 compatibility
+PRAGMA legacy_page_size = 4096;    -- SQLCipher 4's default page size, set explicitly
+PRAGMA key = "x'<64 lowercase hex chars>'";   -- raw 32-byte key, same syntax SPEC specifies
+SELECT count(*) FROM sqlite_master;           -- verifies the key; throws SqliteException if wrong
+PRAGMA foreign_keys = ON;
+PRAGMA secure_delete = ON;
+-- writer connection only: PRAGMA journal_mode = WAL;
+```
+Python's connection (via the real `sqlcipher3` package, genuine SQLCipher, unaffected by
+this substitution) keeps the SPEC's original order exactly: `PRAGMA key` first, then
+`PRAGMA cipher_compatibility = 4`. **Proposed SPEC §4.1 wording change:** state the Unity
+and Python orders separately, since they are no longer identical statement-for-statement
+(they still converge on the same on-disk SQLCipher 4 format and the same raw-key
+semantics). Full detail in `docs/step_reports/step_01.md`.
+
+**No `PRAGMA cipher_version` equivalent in SQLite3MC.** SPEC §4.1 requires recording
+`PRAGMA cipher_version` (must report 4.x). SQLite3MC has no equivalent read-back pragma
+for an open connection (confirmed against its SQL-interface docs). Recorded instead: the
+cipher scheme and `legacy` value actually set (`'sqlcipher'`, `4`), the SQLite3MC package
+version (2.6.1) and underlying SQLite version (3.54.0) it bundles. On the Python side,
+`PRAGMA cipher_version` **does** work (real SQLCipher) and reports `4.19.0 community`,
+confirmed live.
+
+**Result: checks (a) and (b) both PASS, proven bidirectionally.** `Step1SpikeTests.cs` (10
+tests, EditMode, permanent) and `analysis/tests/test_step1_spike.py` (7 tests, pytest,
+permanent) together prove: a database Unity creates (SQLite3MC) opens correctly with
+Python's real `sqlcipher3`, and a database Python creates (real SQLCipher) opens correctly
+in Unity (SQLite3MC) — both directions actually run and passing, not assumed. Right key
+opens, wrong key fails, no key fails, on both sides. Plain `sqlite3`/`sqlite3` stdlib cannot
+read either file. Exactly one SQLite native library present in the Unity project. Full
+command/result log in `docs/step_reports/step_01.md`.
+
 ## 2026-10-25 — Step 0 (continued)
 
 **§0.2 / §17 Project location must be outside any cloud-synced folder.** The project
