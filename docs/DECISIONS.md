@@ -2,6 +2,37 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-21 — Step 5
+
+**Recovery-key alphabet: Crockford's Base32.** SPEC §17.3 says the recovery key is "base32,
+no ambiguous chars" but never pins the exact alphabet. Chose Crockford's Base32
+(`0123456789ABCDEFGHJKMNPQRSTVWXYZ`, 32 characters, excludes `I`, `L`, `O`, `U`) — a
+well-known standard designed for exactly this purpose (transcription without visual
+ambiguity). 6 groups of 5 = 30 characters, matching SPEC's stated format.
+
+**`check_hardcoding.py`: trailing `//`/`#` comments weren't stripped before scanning.**
+Writing `// SPEC 17.3` or `# allow-literal: ...` as a trailing comment on a code line (not a
+whole-line comment) caused the checker to scan the comment text itself for numeric
+literals, flagging "17.3" and double-counting the JSON `\uXXXX` allow-literal lines from
+Step 2. Fixed by stripping everything after an unquoted `//` (C#) or `#` (Python) from the
+line before running the literal/pattern regexes, while still checking the *original*
+(unstripped) line for the `allow-literal:` marker itself (since that marker usually lives
+inside the very comment being stripped).
+
+**Scope: keystore/login/lockout/authorization/DPAPI business logic now; first-run UI,
+account-management screens, and AuditEvent persistence deferred.** SPEC §22 Step 5 lists
+"minimal UI" for first-run setup/login, and audit-logging every allowed/refused action — the
+UI doesn't exist until later clinician-screen steps, and `AuditEvent` is a database table
+that doesn't exist until Step 6 builds the persistence layer. Built now: the real DPAPI
+P/Invoke wrapper (tested with an actual Windows `crypt32.dll` round-trip, not mocked), the
+keystore data model + JSON (de)serialization, first-run setup, login with lockout
+(doubling, clock-rollback protection, unknown-username timing-safe handling), recovery-key
+generation/normalization/use, the `Authorization` permission matrix exactly as SPEC §17.5's
+table states it (including "cannot disable the last active admin"), and idle-lock tracking.
+Buffered pre-unlock login failures are modeled and capped (`MaxBufferedLoginFailures`,
+`dropped_count`) but not yet flushed anywhere, since there's no `AuditEvent` table to flush
+them into yet — that wiring happens in Step 6.
+
 ## 2026-11-21 — Step 4
 
 **Scope: classification/debounce/hold-tracking logic now; full live Update-loop trial state

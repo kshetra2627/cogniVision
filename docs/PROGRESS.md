@@ -5,10 +5,10 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. Autonomous mode is active (see `docs/DECISIONS.md`, 2026-10-25 entry) — do not stop
 between steps unless one of the stop conditions in that entry applies.
 
-## Status: not stopped. Proceeding to Step 5.
+## Status: not stopped. Proceeding to Step 6.
 
 ## Current step
-Step 4 complete, about to commit. Moving to Step 5.
+Step 5 complete, about to commit. Moving to Step 6.
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -40,16 +40,28 @@ Step 4 complete, about to commit. Moving to Step 5.
   SessionEvent logging) explicitly deferred to steps 7-8 per SPEC's own build order — no
   scene or persistence layer exists yet to wire into. 105/105 EditMode, 56/56 pytest (Step
   4 is Unity-side only). About to commit.
+- Step 5: Security core — `DpapiProtector` (real `crypt32.dll` P/Invoke, tested with an
+  actual Windows API round-trip), `RecoveryKey` (Crockford's Base32, §17.3 normalization),
+  `KeystoreModel`/`KeystoreService` (first-run setup, login with generic-message +
+  equivalent-PBKDF2-work for unknown usernames, lockout doubling capped at 1 hour,
+  clock-rollback protection, recovery-key unlock), `Authorization` (§17.5 permission
+  matrix, last-active-admin protection), `IdleLockTracker`. `JsonValue` gained `Serialize()`.
+  UI screens, `AuditEvent` persistence, and buffered-failure flushing explicitly deferred to
+  Step 6+ (no data layer exists yet). Fixed a `check_hardcoding.py` bug (trailing-comment
+  stripping). 122/122 EditMode, 3/5 PlayMode (2 pre-existing package skips, same as every
+  prior step), 56/56 pytest. Committing as "Step 5: Security core".
 
 ## Next
-Step 5 (SPEC §22): Security core — CV-AE1 (already built, Step 1), PBKDF2, DPAPI P/Invoke,
-keystore, first-run setup, login, lockout, recovery key, idle lock, `Authorization` service
-with the §17.5 matrix (minimal UI). Exit criteria: §23.3 security tests for keys, login,
-lockout and authorization.
+Step 6 (SPEC §22): Encrypted persistence — schema + migrations + generated CHECK
+constraints, repositories, idempotent writer queue, crash recovery, emergency files and
+import (§16.4), audit log, config integrity + approval (§17.8), patient workflow + consent.
+Exit criteria: constraint, idempotency, crash-recovery and config-tamper tests. Re-read
+SPEC §16.4 and §17.8 before starting.
 
 ## Open questions
-None blocking. See `docs/step_reports/step_04.md` "What I did NOT test" for scope notes —
-most of §23.2/§23.5's remaining rows need the live trial loop deferred to steps 7-8.
+None blocking. See `docs/step_reports/step_05.md` "What I did NOT test" for scope notes —
+AuditEvent/buffered-failure flushing and the DPAPI-cross-user manual check need Step 6's
+data layer and a second Windows account respectively.
 
 ## Known residual items
 - The original OneDrive copy of this repo

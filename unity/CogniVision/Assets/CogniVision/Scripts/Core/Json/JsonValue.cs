@@ -175,6 +175,98 @@ namespace CogniVision.Core.Json
             return sb.ToString();
         }
 
+        public string Serialize(bool pretty = false)
+        {
+            var sb = new StringBuilder();
+            WriteTo(sb, pretty, 0);
+            return sb.ToString();
+        }
+
+        private void WriteTo(StringBuilder sb, bool pretty, int indent)
+        {
+            switch (Kind)
+            {
+                case JsonKind.Null:
+                    sb.Append("null");
+                    break;
+                case JsonKind.Bool:
+                    sb.Append(_boolValue ? "true" : "false");
+                    break;
+                case JsonKind.Number:
+                    sb.Append(_numberValue.ToString("R", CultureInfo.InvariantCulture));
+                    break;
+                case JsonKind.String:
+                    WriteString(sb, _stringValue);
+                    break;
+                case JsonKind.Array:
+                    WriteArray(sb, pretty, indent);
+                    break;
+                case JsonKind.Object:
+                    WriteObject(sb, pretty, indent);
+                    break;
+            }
+        }
+
+        private void WriteArray(StringBuilder sb, bool pretty, int indent)
+        {
+            if (_arrayValue.Count == 0) { sb.Append("[]"); return; }
+            sb.Append('[');
+            for (int i = 0; i < _arrayValue.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                if (pretty) { sb.Append('\n'); sb.Append(' ', (indent + 1) * 2); }
+                _arrayValue[i].WriteTo(sb, pretty, indent + 1);
+            }
+            if (pretty) { sb.Append('\n'); sb.Append(' ', indent * 2); }
+            sb.Append(']');
+        }
+
+        private void WriteObject(StringBuilder sb, bool pretty, int indent)
+        {
+            if (_objectValue.Count == 0) { sb.Append("{}"); return; }
+            sb.Append('{');
+            bool first = true;
+            foreach (var kvp in _objectValue)
+            {
+                if (!first) sb.Append(',');
+                first = false;
+                if (pretty) { sb.Append('\n'); sb.Append(' ', (indent + 1) * 2); }
+                WriteString(sb, kvp.Key);
+                sb.Append(':');
+                if (pretty) sb.Append(' ');
+                kvp.Value.WriteTo(sb, pretty, indent + 1);
+            }
+            if (pretty) { sb.Append('\n'); sb.Append(' ', indent * 2); }
+            sb.Append('}');
+        }
+
+        private static void WriteString(StringBuilder sb, string s)
+        {
+            sb.Append('"');
+            foreach (char c in s)
+            {
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (c < 0x20)
+                        {
+                            sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        }
+                        else
+                        {
+                            sb.Append(c);
+                        }
+                        break;
+                }
+            }
+            sb.Append('"');
+        }
+
         private static double ParseNumber(string s, ref int pos)
         {
             int start = pos;

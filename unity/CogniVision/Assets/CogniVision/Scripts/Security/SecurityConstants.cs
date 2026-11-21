@@ -14,6 +14,15 @@ namespace CogniVision.Security
         public const int MaxFailedAttempts = 5;
         public const int LockoutBaseSeconds = 300;
         public const int RecoveryKeyGroups = 6;
+        public const int RecoveryKeyCharsPerGroup = 5;
+        public const int RecoveryKeyTotalChars = RecoveryKeyGroups * RecoveryKeyCharsPerGroup; // 30
+
+        /// <summary>DECISIONS.md: Crockford's Base32 alphabet (no ambiguous chars: excludes
+        /// I, L, O, U), chosen since SPEC says only "base32, no ambiguous chars" without
+        /// pinning an exact alphabet.</summary>
+        public const string RecoveryKeyAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+        public const int LockoutMaxSeconds = 3600; // SPEC 17.2: doubling per further lock, max 1 hour
         public const int MaxBufferedLoginFailures = 200;
         public const int MaxWrappedKeyBytes = 1024;
         public const int MaxExportBytes = 512 * 1024 * 1024;

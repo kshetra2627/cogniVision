@@ -53,6 +53,22 @@ def allow_literal_on_line(line: str) -> bool:
     return "allow-literal:" in line
 
 
+def strip_trailing_comment(line: str, marker: str) -> str:
+    """Truncates a line at a trailing comment marker ('//' or '#'), but only when the
+    marker appears outside a double-quoted string (so a '#' or '//' inside a string literal
+    is not mistaken for a comment start)."""
+    in_string = False
+    i = 0
+    while i < len(line):
+        c = line[i]
+        if c == '"' and (i == 0 or line[i - 1] != "\\"):
+            in_string = not in_string
+        elif not in_string and line.startswith(marker, i):
+            return line[:i]
+        i += 1
+    return line
+
+
 def scan_file(path: Path):
     findings = []
     allowed = []
@@ -86,21 +102,23 @@ def scan_file(path: Path):
             if stripped.startswith("//") or stripped.startswith("///"):
                 continue
 
+        code_part = strip_trailing_comment(line, "#" if is_python else "//")
+
         reasons = []
-        for match in NUMERIC_LITERAL_RE.finditer(line):
+        for match in NUMERIC_LITERAL_RE.finditer(code_part):
             try:
                 literal_value = float(match.group(0))
             except ValueError:
                 literal_value = None
             if literal_value is None or literal_value not in ALLOWED_NUMERIC_VALUES:
                 reasons.append(f"numeric literal '{match.group(0)}'")
-        for match in HEX_COLOR_RE.finditer(line):
+        for match in HEX_COLOR_RE.finditer(code_part):
             reasons.append(f"hex color '{match.group(0)}'")
-        for match in KEY_NAME_RE.finditer(line):
+        for match in KEY_NAME_RE.finditer(code_part):
             reasons.append(f"key name '{match.group(0)}'")
-        for match in ABS_PATH_RE.finditer(line):
+        for match in ABS_PATH_RE.finditer(code_part):
             reasons.append(f"absolute path '{match.group(0)}'")
-        if UI_TEXT_ASSIGN_RE.search(line):
+        if UI_TEXT_ASSIGN_RE.search(code_part):
             reasons.append("UI text assignment")
 
         if reasons:

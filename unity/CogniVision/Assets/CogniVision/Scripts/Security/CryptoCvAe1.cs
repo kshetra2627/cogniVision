@@ -175,6 +175,46 @@ namespace CogniVision.Security
             return new ParsedHeader { HeaderBytes = headerBytes, Salt = salt, Iterations = iterations };
         }
 
+        /// <summary>Convenience wrapper for wrapping the master key with a password-derived
+        /// key (SPEC 17.3 keystore: "wrapped_mk (a CVK1 blob using that account's
+        /// password)"). Generates a fresh random salt.</summary>
+        public static byte[] WrapMkWithPassword(byte[] mk, string password, int iterations)
+        {
+            var salt = new byte[SecurityConstants.SaltBytes];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(salt);
+            }
+            var (ke, km) = DeriveKeysFromPassword(password, salt, iterations);
+            try
+            {
+                return Encrypt(MagicWrappedKey, ke, km, salt, iterations, mk);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(ke);
+                CryptographicOperations.ZeroMemory(km);
+            }
+        }
+
+        /// <summary>Convenience unwrap: reads the salt/iterations from the blob's own header,
+        /// derives keys from the given password, and decrypts. Throws CvAe1Exception (the
+        /// one generic error) on any failure, including a wrong password.</summary>
+        public static byte[] UnwrapMkWithPassword(byte[] blob, string password)
+        {
+            var parsed = ParseAndValidateHeader(blob, MagicWrappedKey);
+            var (ke, km) = DeriveKeysFromPassword(password, parsed.Salt, parsed.Iterations);
+            try
+            {
+                return Decrypt(blob, MagicWrappedKey, ke, km);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(ke);
+                CryptographicOperations.ZeroMemory(km);
+            }
+        }
+
         public static byte[] Decrypt(byte[] blob, byte[] expectedMagic, byte[] ke, byte[] km)
         {
             var ivLen = SecurityConstants.Cvae1IvBytes;
