@@ -2,6 +2,34 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-21 — Step 3
+
+**SPEC §6.4 fixed draw order: documented and locked here, per the spec's own instruction
+("document in DECISIONS.md; never change without bumping config_version").** Per trial, in
+this exact order, all from PRNG stream 1: `angle_deg` (uniform within
+`region_center ± angular_jitter_deg`, normalized to [0,360)), `eccentricity_deg` (uniform
+from `eccentricity_range_deg`), `size_deg` (uniform from `size_range_deg`), `brightness`
+(uniform from `brightness_range`), `exposure_ms` (uniform int from `exposure_ms_range`),
+`inter_trial_interval_ms` (uniform int from the ITI range), `asteroid_id` (uniform int 1-6,
+formatted `asteroid_0N`). Before this, stream 1 is also used for: the region-count tie-break
+shuffle (§6.2) and the region-order shuffle plus any repair reshuffles (§6.3) — both
+upstream of the per-trial draws above. Implemented in `StimulusSequenceGenerator.cs` /
+`scheduler.py`, exercised by `SchedulerTests.cs` / `test_scheduler.py`.
+
+**PCG32 and its algorithm constants.** Implemented O'Neill's published PCG32 exactly
+(multiplier `6364136223846793005`, xorshift shifts 18/27, rotation shift 59) in both C# and
+Python, cross-checked via `testdata/pcg32_vectors.json` (generated from the Python side,
+EditMode test reads the same file) rather than an independent third-party reference — PCG32
+has no OpenSSL-equivalent CLI tool to generate vectors from, unlike Step 1's crypto vectors;
+confidence instead comes from implementing the published algorithm's exact published
+formula identically in both languages and checking the translation carefully.
+
+**check_hardcoding.py false positive: PCG32/SHA-256 structural constants.** The algorithm's
+fixed bit-shift amounts (18, 27, 59, 31), the multiplier, 2^32, and SHA-256 byte-prefix
+count (8) were flagged as hardcoded literals. These are fixed by the external, published
+algorithms (not tunable config), so named as `UnitConstants.Pcg32*`/`units.PCG32_*` fields,
+same treatment as Step 1's CV-AE1 structural constants and Step 2's geometry constants.
+
 ## 2026-10-25 — Step 2
 
 **check_hardcoding.py bug fixed: value-based, not text-based, allowed-literal matching.**

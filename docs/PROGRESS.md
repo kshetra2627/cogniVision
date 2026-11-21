@@ -5,10 +5,10 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. Autonomous mode is active (see `docs/DECISIONS.md`, 2026-10-25 entry) — do not stop
 between steps unless one of the stop conditions in that entry applies.
 
-## Status: not stopped. Proceeding to Step 3.
+## Status: not stopped. Proceeding to Step 4.
 
 ## Current step
-Step 2 complete, about to commit. Moving to Step 3.
+Step 3 complete, about to commit. Moving to Step 4.
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -26,18 +26,24 @@ Step 2 complete, about to commit. Moving to Step 3.
   messages, `assessment_laptop.json`/`laptop_display_default.json` + schemas, `VisualAngle`
   geometry (C#+Python, SPEC §5.1 G1-G7), `DisplayValidation` (FOV/cockpit-window/aspect-
   ratio/destination-body checks, numeric halves only — rendering-dependent halves deferred
-  to step 9), `UnitConstants.cs`/`units.py`. 69/69 EditMode, 45/45 pytest. About to commit.
+  to step 9), `UnitConstants.cs`/`units.py`. 69/69 EditMode, 45/45 pytest. Committed `4426d7c`.
+- Step 3: Assessment core — PCG32 (C#+Python, cross-language parity vectors in
+  `testdata/pcg32_vectors.json`), `scene_seed` derivation (§3.4, cross-checked against
+  independent `openssl dgst`), `RegionAllocator` (§6.2/§6.3 allocation + run-repair),
+  `StimulusSequenceGenerator` (§6.4 fixed draw order, locked in DECISIONS.md), one shared
+  JSON test fixture in `Tests/Fixtures/`. 80/80 EditMode, 56/56 pytest. About to commit.
 
 ## Next
-Step 3 (SPEC §22): Assessment core (pure C#) — PCG32 with four streams, scene-seed
-derivation (§3.4), region allocation, run repair, fixed draw order, stimulus sequence. Uses
-a JSON test fixture in `Tests/Fixtures/`, never values in code. Exit criteria: determinism,
-stream-independence and scheduler tests.
+Step 4 (SPEC §22): Trial state machine — `IClock`, `IResponseInput`, `KeyboardResponseInput`,
+`IClinicianControls`, `IHeadTracker` + `NoHeadTracker`, phase-scoped debounce, key-repeat and
+held-key rules, classification, pause/focus/display-change invalidation (§7-§8). Exit
+criteria: every §23.2 timing and classification test passes with FakeClock and fake input
+events.
 
 ## Open questions
-None blocking. See `docs/step_reports/step_02.md` "What I did NOT test" for scope notes
-that don't block progress (rendering-dependent checks deferred to step 9, same as noted
-there).
+None blocking. See `docs/step_reports/step_03.md` "What I did NOT test" for scope notes
+that don't block progress (galaxy-catalog-dependent validation deferred to step 9, same
+pattern as step 2's rendering-dependent checks).
 
 ## Known residual items
 - The original OneDrive copy of this repo

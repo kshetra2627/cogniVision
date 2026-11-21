@@ -29,4 +29,19 @@ REGION_CENTER_L = 180.0
 # SPEC.md section 11.4: the failing-eccentricity message is rounded down to this precision.
 FOV_MESSAGE_ROUNDING_STEPS_PER_DEGREE = 10.0
 
+# SPEC.md section 4 Trial table: asteroid_id is asteroid_01..asteroid_06 from the fixed target set.
+TARGET_ASTEROID_VARIANT_COUNT = 6
+
+# PCG32 (O'Neill): fixed constants from the published algorithm, not tunable config -- SPEC.md section 6.1.
+PCG32_MULTIPLIER = 6364136223846793005
+PCG32_XORSHIFT_FIRST_SHIFT = 18
+PCG32_XORSHIFT_SECOND_SHIFT = 27
+PCG32_ROTATION_SHIFT = 59
+PCG32_OUTPUT_BITS = 31  # bit mask for the final rotate (32-bit output, 0-31)
+TWO_TO_THE_32 = 4294967296.0
+SHA256_PREFIX_BYTES_FOR_SCENE_SEED = 8
+BITS_PER_BYTE = 8
+BITS_32 = 32
+BITS_64 = 64
+
 PI = math.pi

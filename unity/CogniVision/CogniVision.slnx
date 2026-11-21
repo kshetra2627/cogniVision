@@ -2,10 +2,10 @@
   <Project Path="CogniVision.Core.csproj" />
   <Project Path="CogniVision.Scene.csproj" />
   <Project Path="CogniVision.Adventure.csproj" />
+  <Project Path="CogniVision.Tests.EditMode.csproj" />
   <Project Path="CogniVision.Generated.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="CogniVision.Analysis.csproj" />
-  <Project Path="CogniVision.Tests.EditMode.csproj" />
   <Project Path="CogniVision.Data.csproj" />
   <Project Path="CogniVision.UI.Clinician.csproj" />
   <Project Path="CogniVision.Security.csproj" />

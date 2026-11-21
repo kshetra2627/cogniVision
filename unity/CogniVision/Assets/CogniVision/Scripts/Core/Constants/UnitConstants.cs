@@ -34,5 +34,20 @@ namespace CogniVision.Core.Constants
 
         /// <summary>SPEC.md section 11.4: the failing-eccentricity message is rounded down to this precision.</summary>
         public const double FovMessageRoundingStepsPerDegree = 10.0;
+
+        /// <summary>SPEC.md section 4 Trial table: asteroid_id is asteroid_01..asteroid_06
+        /// from the fixed target set.</summary>
+        public const int TargetAsteroidVariantCount = 6;
+
+        /// <summary>PCG32 (O'Neill): fixed constants from the published algorithm, not
+        /// tunable config -- SPEC.md section 6.1.</summary>
+        public const ulong Pcg32Multiplier = 6364136223846793005UL;
+        public const int Pcg32XorshiftFirstShift = 18;
+        public const int Pcg32XorshiftSecondShift = 27;
+        public const int Pcg32RotationShift = 59;
+        public const int Pcg32OutputBits = 31; // bit mask for the final rotate (32-bit output, 0-31)
+        public const double TwoToThe32 = 4294967296.0;
+        public const int Sha256PrefixBytesForSceneSeed = 8;
+        public const int BitsPerByte = 8;
     }
 }
