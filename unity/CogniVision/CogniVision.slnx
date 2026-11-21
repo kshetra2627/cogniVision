@@ -6,12 +6,12 @@
   <Project Path="CogniVision.Generated.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="CogniVision.Analysis.csproj" />
+  <Project Path="CogniVision.Assessment.csproj" />
+  <Project Path="CogniVision.Input.csproj" />
   <Project Path="CogniVision.Data.csproj" />
   <Project Path="CogniVision.UI.Clinician.csproj" />
   <Project Path="CogniVision.Security.csproj" />
   <Project Path="CogniVision.Scene.Galaxy.csproj" />
-  <Project Path="CogniVision.Input.csproj" />
-  <Project Path="CogniVision.Assessment.csproj" />
   <Project Path="CogniVision.UI.Child.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="CogniVision.Tests.PlayMode.csproj" />

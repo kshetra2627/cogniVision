@@ -5,10 +5,10 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. Autonomous mode is active (see `docs/DECISIONS.md`, 2026-10-25 entry) — do not stop
 between steps unless one of the stop conditions in that entry applies.
 
-## Status: not stopped. Proceeding to Step 4.
+## Status: not stopped. Proceeding to Step 5.
 
 ## Current step
-Step 3 complete, about to commit. Moving to Step 4.
+Step 4 complete, about to commit. Moving to Step 5.
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -31,19 +31,25 @@ Step 3 complete, about to commit. Moving to Step 4.
   `testdata/pcg32_vectors.json`), `scene_seed` derivation (§3.4, cross-checked against
   independent `openssl dgst`), `RegionAllocator` (§6.2/§6.3 allocation + run-repair),
   `StimulusSequenceGenerator` (§6.4 fixed draw order, locked in DECISIONS.md), one shared
-  JSON test fixture in `Tests/Fixtures/`. 80/80 EditMode, 56/56 pytest. About to commit.
+  JSON test fixture in `Tests/Fixtures/`. 80/80 EditMode, 56/56 pytest. Committed `faacd2a`.
+- Step 4: Trial state machine core — `IClock`/`FakeClock`/`SessionTimeline`,
+  `TrialClassifier` (§7.3/§8 windows + classification), `KeyEventFilter` (§7.4 phase-scoped
+  debounce + held-key rule), `HoldTracker` (§7.4 long-hold), real `KeyboardResponseInput`/
+  `KeyboardClinicianControls`/`RealtimeClock`/`NoHeadTracker`. `CogniVision.Input` asmdef
+  flipped to engine-aware. Live Update-loop wiring (pause/focus-loss/display-change,
+  SessionEvent logging) explicitly deferred to steps 7-8 per SPEC's own build order — no
+  scene or persistence layer exists yet to wire into. 105/105 EditMode, 56/56 pytest (Step
+  4 is Unity-side only). About to commit.
 
 ## Next
-Step 4 (SPEC §22): Trial state machine — `IClock`, `IResponseInput`, `KeyboardResponseInput`,
-`IClinicianControls`, `IHeadTracker` + `NoHeadTracker`, phase-scoped debounce, key-repeat and
-held-key rules, classification, pause/focus/display-change invalidation (§7-§8). Exit
-criteria: every §23.2 timing and classification test passes with FakeClock and fake input
-events.
+Step 5 (SPEC §22): Security core — CV-AE1 (already built, Step 1), PBKDF2, DPAPI P/Invoke,
+keystore, first-run setup, login, lockout, recovery key, idle lock, `Authorization` service
+with the §17.5 matrix (minimal UI). Exit criteria: §23.3 security tests for keys, login,
+lockout and authorization.
 
 ## Open questions
-None blocking. See `docs/step_reports/step_03.md` "What I did NOT test" for scope notes
-that don't block progress (galaxy-catalog-dependent validation deferred to step 9, same
-pattern as step 2's rendering-dependent checks).
+None blocking. See `docs/step_reports/step_04.md` "What I did NOT test" for scope notes —
+most of §23.2/§23.5's remaining rows need the live trial loop deferred to steps 7-8.
 
 ## Known residual items
 - The original OneDrive copy of this repo

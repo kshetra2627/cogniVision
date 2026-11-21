@@ -2,7 +2,8 @@
     "name": "CogniVision.Input",
     "rootNamespace": "CogniVision.Input",
     "references": [
-        "CogniVision.Core"
+        "CogniVision.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -12,5 +13,5 @@
     "autoReferenced": true,
     "defineConstraints": [],
     "versionDefines": [],
-    "noEngineReferences": true
+    "noEngineReferences": false
 }

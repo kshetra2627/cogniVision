@@ -2,6 +2,34 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-21 — Step 4
+
+**Scope: classification/debounce/hold-tracking logic now; full live Update-loop trial state
+machine deferred to steps 7-8.** SPEC §22 Step 4 lists `IClock`, `IResponseInput`,
+`KeyboardResponseInput`, `IClinicianControls`, `IHeadTracker`+`NoHeadTracker`, phase-scoped
+debounce, key-repeat/held-key rules, classification, and pause/focus/display-change
+invalidation. Built now: all the interfaces and concrete input implementations, plus the
+*pure, directly testable* pieces of the algorithm -- `TrialClassifier` (SPEC §7.3/§8
+windows and classification math), `KeyEventFilter` (§7.4 phase-scoped debounce + held-key
+rule), `HoldTracker` (§7.4 long-hold, pause-time-excluded). **Not built yet:** a live
+MonoBehaviour-driven trial loop that actually calls these every `Update()`, wires pause/
+focus-loss/display-change detection, and emits real `SessionEvent`/`Trial` database rows.
+SPEC's own build order puts "Scene proof" (step 7) and the "End-to-end vertical slice"
+(step 8) after this step specifically because they need a running scene to wire into --
+building the live loop now, before there is any scene or persistence layer to connect it
+to, would mean writing untestable glue code or a throwaway stand-in. The classification math
+itself (the part §23.2/§23.5's tables actually check) is complete and tested now; wiring it
+into a live Update loop happens in step 7/8 as SPEC's own order implies.
+
+**`CogniVision.Input` asmdef changed from engine-free to engine-aware.** Step 0 set
+`noEngineReferences: true` on this asmdef, which was wrong once real `KeyboardResponseInput`
+/ `KeyboardClinicianControls` (needing `UnityEngine.InputSystem`) and `RealtimeClock`
+(needing `UnityEngine.Time`) were written. Flipped to `noEngineReferences: false` and added
+`Unity.InputSystem` to its references. `CogniVision.Assessment` (which references `Input`)
+stays engine-free, since none of its own files use `UnityEngine.*` directly -- Unity allows
+an engine-free assembly to reference an engine-aware one, as long as the engine-free
+assembly's own code never names a `UnityEngine` type.
+
 ## 2026-11-21 — Step 3
 
 **SPEC §6.4 fixed draw order: documented and locked here, per the spec's own instruction
