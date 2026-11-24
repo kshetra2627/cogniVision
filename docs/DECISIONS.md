@@ -2,6 +2,87 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-24 — Zero-skipped-tests policy; removed `com.unity.inputsystem` from `testables`
+
+**Process change (user instruction):** from Step 7 onward, a skipped or ignored test counts
+as a failure; every step report must show 0 failed and 0 skipped, or explain and stop.
+
+**Investigated the 2 PlayMode tests skipped since Step 1: `IntegrationTests.
+WindowsInput_MouseMovements_AreDetected` and `...RemoteDesktopMouseMovements_AreDetected`.**
+These are not CogniVision tests — they are part of the `com.unity.inputsystem` package's
+own internal PlayMode test suite, only visible to our test run because `manifest.json` had
+a `testables: ["com.unity.inputsystem"]` entry. That entry was added during the Step 1 input-
+timing investigation; per Step 1's own conclusion (step_01.md), the approach that actually
+worked (`InputSystem.onEvent`, mirroring Unity's own `Integration_CanSendAndReceiveEvents`
+pattern) never needed it. Unity's package authors themselves mark these two `[Ignore]` with
+reason "Unstable due to 1252825" (a Unity-engine-internal bug tracking id for Windows raw
+mouse-input detection) — they test mouse movement, which this project never uses (SPEC:
+keyboard Space-bar response only, no mouse, no VR). We cannot and should not patch Unity's
+own shipped package source to force an engine bug to pass.
+
+**Fix:** removed `testables` from `Packages/manifest.json` entirely. Confirmed nothing in
+our own code (`CogniVision.Tests.EditMode`/`PlayMode`) references `InputTestFixture` or any
+other testables-only API (grepped, zero matches). Re-ran both suites: EditMode still
+155/155, PlayMode now 1/1 (only our own `InputEventTime_SharesBaseWithRealtimeSinceStartup`),
+0 failed, 0 skipped. This is scope correction, not suppression: Unity's package-internal
+tests were never part of CogniVision's own test suite to begin with.
+
+## 2026-11-24 — Step 6
+
+**Generated CHECK constraints: a new `GeneratedEnumChecks.cs`, not just the existing
+`enum_checks.sql` comments.** SPEC §0.3's generator list only names `enum_checks.sql`, which
+`tools/generate.py` has produced since Step 0 as documentation-only comments (`-- region:
+CHECK (value IN (...))`) — never anything a migration could actually use. Rather than hand-type
+enum value lists into the Step 6 migration SQL (a no-hardcoding violation) or parse the `.sql`
+comment file at runtime (fragile), added a second generated output,
+`Scripts/Generated/GeneratedEnumChecks.cs`, a `CogniVision.Generated` class of per-enum usable
+SQL fragments (e.g. `RegionCheck = "IN ('UL', 'U', ...)"`), built from the same
+`schema_enums.json` source. `Migration0001InitialSchema.cs` interpolates these into its
+`CREATE TABLE` statements, so every enum CHECK constraint's value list is generated, never
+hand-typed. `CogniVision.Data.asmdef` now references `CogniVision.Generated` to use it.
+
+**`EncryptedConnection`: disabled ADO.NET connection pooling.** Discovered via Step 6's own
+test suite: `Microsoft.Data.Sqlite`'s default pooling kept the native SQLite handle alive
+briefly after `Dispose()` (for reuse by a future connection with the same connection string),
+which raced against immediate `File.Delete` in test teardown ("process cannot access the file").
+All 33 new tests' actual assertions passed on the first real run; only teardown failed. This
+is not just a test artifact — SPEC §17.7 backup/restore needs to close a connection and
+immediately move/replace the file (`<data_dir>` rename, `File.Replace`), so a connection pool
+quietly holding a handle open would break that later. Fixed in production code: `Pooling =
+false` on the connection string builder in `EncryptedConnection.Open`.
+
+**AuditEvent final-row retry: made idempotent via `ON CONFLICT(audit_uuid) DO NOTHING`, not a
+plain `INSERT`.** SPEC §4/16.4 says the file-operation final row's `audit_uuid` is "created
+before the first attempt... a retry can never create a duplicate" — a plain `INSERT` would
+throw on a same-uuid retry instead of being a safe no-op. Matches the same idempotent pattern
+used for Trial/SessionEvent (`IdempotentWriter`), applied here via a simpler `ON CONFLICT DO
+NOTHING` directly in `AuditEventRepository` since AuditEvent's only identity column is
+`audit_uuid` (no multi-column re-read-and-compare needed the way Trial's `(session_id,
+trial_id)` identity does).
+
+**Patient-ID generation alphabet lives in a new `PatientIdConstants.cs`, not
+`SecurityConstants.cs`.** SPEC §17.1's patient-code alphabet
+(`23456789ABCDEFGHJKMNPQRSTUVWXYZ`) is a different, non-ambiguous-but-not-cryptographic
+constant from the §17.2 security constants (recovery-key alphabet, PBKDF2 iterations, etc.) —
+kept separate since it's about anti-transcription-error patient codes, not key material, even
+though both are compile-time fixed alphabets for the same no-hardcoding reason.
+
+**Scope: schema, repositories, idempotent writer queue, crash recovery, emergency files,
+audit log, config integrity and patient/consent workflow are built and tested now; the
+*background* thread that drains the writer queue every inter-trial interval, the clinician
+UI for recovery dialogs/config approval/consent screens, and `GameplaySession`/
+`PlayerProgress`/`GameplayEvent` *default-row and unlock business logic* are deferred.**
+Reasons: (1) the actual background thread and inter-trial-interval timing are Unity
+Update-loop wiring with no scene to wire into yet — same deferral pattern as Steps 4 and 5;
+the queue's enqueue/attempt/retry-count/still-queued semantics are built and tested
+synchronously instead. (2) No clinician UI exists until later steps (§22 Step 11+). (3) SPEC
+§22 explicitly assigns "GameplaySession lifecycle, unlock rules, PlayerProgress... galaxy
+lock, reset progress" to Step 14 ("Mission progression"), and `galaxy_catalog.json` (which
+would supply the default-unlock content ids, e.g. a starting galaxy and rocket skin) does not
+exist yet — only the table *schemas* for GameplaySession/PlayerProgress/GameplayEvent are
+created now, per SPEC §4's full data model, with minimal repository methods (`Insert` for
+GameplayEvent) needed by later steps' own tests, not full CRUD.
+
 ## 2026-11-21 — Step 5
 
 **Recovery-key alphabet: Crockford's Base32.** SPEC §17.3 says the recovery key is "base32,

@@ -5,10 +5,33 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. Autonomous mode is active (see `docs/DECISIONS.md`, 2026-10-25 entry) — do not stop
 between steps unless one of the stop conditions in that entry applies.
 
-## Status: not stopped. Proceeding to Step 6.
+## Status: not stopped. Proceeding to Step 7. New quality rules active as of 2026-11-24
+(see "Active quality rules" below) — zero skipped tests, visual reference matching from
+Step 7 on, independent-reviewer milestones after Steps 8/11/13/16/18, and a hard STOP before
+Step 11 to confirm the user population (children vs. adults with glaucoma) before building
+any child-facing screen or consent wording.
+
+## Active quality rules (2026-11-24, additive to CLAUDE.md/SPEC.md — see DECISIONS.md)
+1. No skipped/ignored tests accepted from Step 7 on; every step report shows 0 failed and
+   0 skipped or explains and stops.
+2. From Step 7 on, any step that adds/changes something visible: capture real Unity
+   screenshots (1920x1080) to `docs/screenshots/step_NN/`, compare against
+   `docs/ui_reference/cognivision_reference.png` (layout/colour/type/glow/spacing/mood),
+   list every difference and fix unless SPEC §13.6/§14.6 deliberately requires the
+   difference, and check against §14.6 (no purple gradients, no pill buttons, no emoji, no
+   em dashes, no placeholder text, readable contrast, no clipped text).
+3. After Steps 8, 11, 13, 16, 18: an independent reviewer subagent (didn't write the code)
+   checks SPEC compliance, hardcoding, security, test quality and visual match against
+   SPEC.md/CLAUDE.md/the reference image/screenshots/code. Findings saved to
+   `docs/reviews/review_after_step_NN.md`; valid findings fixed and checks re-run;
+   disagreements recorded with reasons.
+4. Every step report includes a requirement checklist (SPEC requirement → test/screenshot
+   proving it, or "not yet proven"), plus full-suite counts (EditMode/PlayMode/pytest/
+   hardcoding/drift/language test).
+5. STOP before starting Step 11 to ask the user to confirm the user population.
 
 ## Current step
-Step 5 complete, about to commit. Moving to Step 6.
+Step 6 complete, committing now. Moving to Step 7.
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -49,19 +72,33 @@ Step 5 complete, about to commit. Moving to Step 6.
   UI screens, `AuditEvent` persistence, and buffered-failure flushing explicitly deferred to
   Step 6+ (no data layer exists yet). Fixed a `check_hardcoding.py` bug (trailing-comment
   stripping). 122/122 EditMode, 3/5 PlayMode (2 pre-existing package skips, same as every
-  prior step), 56/56 pytest. Committing as "Step 5: Security core".
+  prior step), 56/56 pytest. Committed `949d387`.
+- Step 6: Encrypted persistence — full SPEC §4 schema via numbered migrations with every
+  CHECK constraint's enum list generated (`GeneratedEnumChecks.cs`, new generator output),
+  repositories for Patient/Session/Trial/SessionEvent/GameplayEvent/AuditEvent/
+  ApprovedConfig, idempotent writer queue (`IdempotentWriter`/`WriteQueue`), crash recovery
+  (mark-incomplete/discard), emergency files (CVD1 envelope), audit log (same-transaction +
+  two-row file-op pattern with crash reconciliation), config integrity (hash/tamper/diff/
+  approve), patient workflow + consent gating. Found and fixed a real bug via the test
+  suite: `EncryptedConnection` had ADO.NET pooling enabled, racing file close against
+  `File.Delete`/future backup-restore moves — fixed with `Pooling = false`. Also removed
+  the `com.unity.inputsystem` `testables` manifest entry (new zero-skipped-tests rule
+  surfaced 2 skipped tests that belonged to Unity's own package suite, not ours — see
+  DECISIONS.md). 155/155 EditMode, 1/1 PlayMode, 56/56 pytest, all 0 failed/0 skipped.
+  Committing as "Step 6: Encrypted persistence".
 
 ## Next
-Step 6 (SPEC §22): Encrypted persistence — schema + migrations + generated CHECK
-constraints, repositories, idempotent writer queue, crash recovery, emergency files and
-import (§16.4), audit log, config integrity + approval (§17.8), patient workflow + consent.
-Exit criteria: constraint, idempotency, crash-recovery and config-tamper tests. Re-read
-SPEC §16.4 and §17.8 before starting.
+Step 7 (SPEC §22): Scene proof — base scene, `FixationTarget`, full-screen camera from the
+display profile, one target rendered per §5.1, post-processing disabled on the gameplay
+camera. Exit criteria: rendering placement test (±1 px), target luminance consistency test,
+camera FOV test. This is the first step with anything visible — apply quality rule 2
+(screenshots + reference-image comparison) from here on.
 
 ## Open questions
-None blocking. See `docs/step_reports/step_05.md` "What I did NOT test" for scope notes —
-AuditEvent/buffered-failure flushing and the DPAPI-cross-user manual check need Step 6's
-data layer and a second Windows account respectively.
+None blocking. See `docs/step_reports/step_06.md` "What I did NOT test" for scope notes —
+background writer-queue threading, emergency-file import-on-unlock, config-approval UI, and
+the restore-marker crash protocol need later steps' UI/scene/backup-restore wiring. The
+Step 5 DPAPI-cross-user manual check (needs a second Windows account) is still open too.
 
 ## Known residual items
 - The original OneDrive copy of this repo

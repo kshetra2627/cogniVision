@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Data.Sqlite;
+
+namespace CogniVision.Data.Repositories
+{
+    public sealed class RunningSessionRow
+    {
+        public string SessionId;
+        public string PatientId;
+        public int PlannedTrialCount;
+    }
+
+    /// <summary>Thrown by SessionRepository.Create when SPEC.md section 4's Patient note
+    /// ("sessions cannot start when [guardian_consent_recorded is] 0") is violated. The
+    /// clinician UI (a later step) must also gate the Start button on this so the child never
+    /// even sees the attempt; this is the data-layer half of the same rule, checked again
+    /// here as defense in depth.</summary>
+    public sealed class ConsentNotRecordedException : Exception
+    {
+        public ConsentNotRecordedException(string patientId)
+            : base($"Patient {patientId} has no guardian consent recorded; a session cannot start.") { }
+    }
+
+    /// <summary>SPEC.md section 4 (Session table) and 16.4 (crash recovery needs to find
+    /// sessions still `running` on the next unlock).</summary>
+    public static class SessionRepository
+    {
+        public static void Create(
+            SqliteConnection connection,
+            string sessionId,
+            string patientId,
+            string mode,
+            string platform,
+            long startedAtUtcMs,
+            string configSnapshotJson,
+            string displayProfileId,
+            string startedByUsername,
+            int plannedTrialCount)
+        {
+            if (!PatientRepository.HasRecordedConsent(connection, patientId))
+            {
+                throw new ConsentNotRecordedException(patientId);
+            }
+
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+INSERT INTO Session (session_id, patient_id, mode, platform, started_at, config_snapshot,
+                      early_exit, status, report_status, display_profile_id, started_by, planned_trial_count)
+VALUES ($session_id, $patient_id, $mode, $platform, $started_at, $config_snapshot,
+        0, 'running', 'pending', $display_profile_id, $started_by, $planned_trial_count);";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            cmd.Parameters.AddWithValue("$patient_id", patientId);
+            cmd.Parameters.AddWithValue("$mode", mode);
+            cmd.Parameters.AddWithValue("$platform", platform);
+            cmd.Parameters.AddWithValue("$started_at", startedAtUtcMs);
+            cmd.Parameters.AddWithValue("$config_snapshot", configSnapshotJson);
+            cmd.Parameters.AddWithValue("$display_profile_id", displayProfileId);
+            cmd.Parameters.AddWithValue("$started_by", startedByUsername);
+            cmd.Parameters.AddWithValue("$planned_trial_count", plannedTrialCount);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void Complete(SqliteConnection connection, string sessionId, long endedAtUtcMs, string qualityFlag, bool earlyExit)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+UPDATE Session SET ended_at = $ended_at, quality_flag = $quality_flag, early_exit = $early_exit,
+                    status = $status, report_status = 'pending'
+WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$ended_at", endedAtUtcMs);
+            cmd.Parameters.AddWithValue("$quality_flag", qualityFlag);
+            cmd.Parameters.AddWithValue("$early_exit", earlyExit ? 1 : 0);
+            cmd.Parameters.AddWithValue("$status", earlyExit ? "incomplete" : "complete");
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>SPEC 16.4 "Mark incomplete": status, early_exit, ended_at = last
+        /// committed row's time; quality is assigned invalid by the analysis step, not here.</summary>
+        public static void MarkIncompleteAfterCrash(SqliteConnection connection, string sessionId, long endedAtUtcMsOfLastCommittedRow)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+UPDATE Session SET status = 'incomplete', early_exit = 1, ended_at = $ended_at, report_status = 'pending'
+WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$ended_at", endedAtUtcMsOfLastCommittedRow);
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>SPEC 16.4 "Discard": data kept, status = discarded. Only admin delete
+        /// (SPEC 17.7) actually removes it.</summary>
+        public static void Discard(SqliteConnection connection, string sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE Session SET status = 'discarded' WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static List<RunningSessionRow> FindRunningSessions(SqliteConnection connection)
+        {
+            var rows = new List<RunningSessionRow>();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT session_id, patient_id, planned_trial_count FROM Session WHERE status = 'running';";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add(new RunningSessionRow
+                {
+                    SessionId = reader.GetString(0),
+                    PatientId = reader.GetString(1),
+                    PlannedTrialCount = reader.GetInt32(2),
+                });
+            }
+            return rows;
+        }
+
+        public static long GetStartedAt(SqliteConnection connection, string sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT started_at FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            return System.Convert.ToInt64(cmd.ExecuteScalar());
+        }
+
+        public static string GetStatus(SqliteConnection connection, string sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT status FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            var result = cmd.ExecuteScalar();
+            return result as string;
+        }
+    }
+}

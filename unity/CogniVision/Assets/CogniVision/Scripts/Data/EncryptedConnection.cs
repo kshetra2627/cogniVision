@@ -45,6 +45,11 @@ namespace CogniVision.Data
             {
                 DataSource = dbPath,
                 Mode = SqliteOpenMode.ReadWriteCreate,
+                // Pooling keeps the native handle open after Dispose() for reuse, which would
+                // leave the file (and its WAL/SHM siblings) briefly locked -- wrong for a
+                // single-writer encrypted DB that later steps need to close, move or replace
+                // (backup/restore, SPEC 17.7) immediately after Dispose().
+                Pooling = false,
             };
 
             var connection = new SqliteConnection(builder.ConnectionString);

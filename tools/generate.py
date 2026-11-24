@@ -59,6 +59,22 @@ def generate_sql_checks(enums: dict) -> str:
     return "".join(lines)
 
 
+def generate_sql_checks_cs(enums: dict) -> str:
+    """Usable (not just documentary) per-enum SQL fragments, consumed by migration code
+    building CREATE TABLE statements, so enum value lists are never typed by hand there."""
+    lines = [
+        GENERATED_HEADER,
+        "namespace CogniVision.Generated\n{\n",
+        "    public static class GeneratedEnumChecks\n    {\n",
+    ]
+    for enum_name, values in enums.items():
+        const_name = to_pascal_case(enum_name) + "Check"
+        quoted = ", ".join(f"'{v}'" for v in values)
+        lines.append(f'        public const string {const_name} = "IN ({quoted})";\n')
+    lines.append("    }\n}\n")
+    return "".join(lines)
+
+
 def generate_string_keys(strings: dict) -> str:
     lines = [GENERATED_HEADER, "namespace CogniVision.Generated\n{\n", "    public static class StringKeys\n    {\n"]
     for key in strings.keys():
@@ -81,6 +97,8 @@ def build_outputs() -> dict:
             generate_python_enums(schema_enums["enums"]),
         REPO_ROOT / "unity" / "CogniVision" / "Assets" / "CogniVision" / "Scripts" / "Data" / "Generated" / "enum_checks.sql":
             generate_sql_checks(schema_enums["enums"]),
+        REPO_ROOT / "unity" / "CogniVision" / "Assets" / "CogniVision" / "Scripts" / "Generated" / "GeneratedEnumChecks.cs":
+            generate_sql_checks_cs(schema_enums["enums"]),
     }
 
 
