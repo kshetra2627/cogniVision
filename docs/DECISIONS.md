@@ -2,6 +2,60 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-25 — Step 7: `-nographics` cannot be used for any PlayMode test that renders;
+"always on top" needs URP's real camera stack, not render-queue/ZTest tricks
+
+**`-nographics` silently fakes rendering.** The first PlayMode run of Step 7's new
+rendering tests passed `-nographics` (used for every prior step, none of which rendered
+anything). All three pixel-reading tests came back with the exact same uniform placeholder
+color regardless of scene content -- `-nographics` disables the real GPU device, and
+`Camera.Render()`/`ReadPixels` silently return a meaningless constant instead of failing.
+**Rule from Step 7 on: any PlayMode run that includes a test touching rendered pixels must
+omit `-nographics`.** Confirmed this briefly opens a visible (but inert, batch-mode) Unity
+window; acceptable since this machine is not shared during these runs.
+
+**"Always drawn on top" (SPEC 14.1) needed three attempts to get right:**
+1. First attempt: a single camera, custom shader with `ZTest Always, ZWrite Off` and a
+   high render queue. Passed with `-nographics` faking renders (see above); once real
+   rendering was on, this approach produced a pure-red result at the fixation's position --
+   URP's opaque/transparent pass bucketing did not reliably draw it over an opaque occluder
+   the way the SPEC-era mental model (fixed draw order, single camera) assumed.
+2. Second attempt: a dedicated overlay camera, layer-masked to render only the fixation
+   (`SceneLayers.FixationLayer = 31`), manually called as `mainCam.Render(); overlayCam.
+   Render();` with `overlayCam.clearFlags = Depth` so (in theory) it would draw on top
+   without erasing the main camera's output. This looked plausible and even passed the
+   narrowly-written test for it, but the full 1920x1080 capture showed the truth: the
+   background was wrong (a flat, muted blue matching neither our design tokens nor any
+   computed value) and the target asteroid was entirely missing. Diagnosis: with Unity 6's
+   Render Graph, two independent `Camera.Render()` calls into the same RenderTexture do not
+   reliably composite -- the second call's "depth-only" clear still effectively resets the
+   frame, so only whatever the second camera itself drew survives, cleared to *its own*
+   untouched default `backgroundColor` (Unity's classic default camera blue), not ours.
+3. **Final, correct approach: URP's own camera stack.** The overlay camera is added to the
+   base camera's `UniversalAdditionalCameraData.cameraStack`, with its own `renderType =
+   CameraRenderType.Overlay`; only the base camera's `Render()` is ever called, and URP
+   composes the stack internally in one render-graph-safe pass. This is documented Unity
+   behavior for exactly this situation and is the version now shipped
+   (`FixationOverlayCameraSetup.cs`).
+- **A real test-quality bug found along the way:** the fixation-on-top test initially
+  checked one exact center pixel. At real (small) angular sizes the fixation core is only a
+  few pixels wide, so which exact pixel its rasterized center lands on is not reliable --
+  the test now scans a small window (±10 px) for the bluest pixel, which is what the
+  requirement ("drawn on top, somewhere at the fixation's position") actually means. It also
+  now separately checks a corner pixel still shows the occluder's red, so a future "erases
+  everything" regression (like attempt 2's) would fail loudly instead of accidentally
+  passing (the original single-pixel assertion happened to still pass under the broken
+  attempt 2, because the center pixel genuinely was blue there too -- it just proved the
+  wrong thing).
+- **A real production bug found and fixed along the way:** `GameplayCameraSetup.Apply`
+  originally set `camera.clearFlags`/`backgroundColor` before calling `GetUniversalAdditional
+  CameraData()` (needed to disable post-processing); fetching/creating that component resets
+  `clearFlags` back to its own `Skybox` default as a side effect. Fixed by setting the real
+  clear state *after* that call, and changed the hard-coded black placeholder background to
+  the actual `design_tokens.json` `bg-deep-space.from` color via a new `DesignTokensLoader.
+  LoadDeepSpaceBackgroundColor`, since Step 7 has no galaxy art yet but should still use a
+  real config-driven color rather than a stand-in.
+
 ## 2026-11-24 — Zero-skipped-tests policy; removed `com.unity.inputsystem` from `testables`
 
 **Process change (user instruction):** from Step 7 onward, a skipped or ignored test counts

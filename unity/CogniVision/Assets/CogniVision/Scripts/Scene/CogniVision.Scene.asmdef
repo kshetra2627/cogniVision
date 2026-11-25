@@ -4,7 +4,8 @@
     "references": [
         "CogniVision.Core",
         "CogniVision.Assessment",
-        "CogniVision.Input"
+        "CogniVision.Input",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

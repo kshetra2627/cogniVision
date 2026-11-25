@@ -4,7 +4,7 @@
   "title": "CogniVision design_tokens.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["design_tokens_version", "colors", "radius", "spacing", "fonts", "spatial_ui", "assets"],
+  "required": ["design_tokens_version", "colors", "radius", "spacing", "fonts", "spatial_ui", "assets", "fixation"],
   "properties": {
     "design_tokens_version": { "type": "string", "minLength": 1 },
     "colors": {
@@ -120,6 +120,21 @@
       "required": ["texture_max_size_px"],
       "properties": {
         "texture_max_size_px": { "type": "integer", "exclusiveMinimum": 0 }
+      }
+    },
+    "fixation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "core_diameter_deg", "cross_arm_length_deg", "cross_thickness_deg",
+        "ring_inner_diameter_deg", "ring_outer_diameter_deg"
+      ],
+      "properties": {
+        "core_diameter_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "cross_arm_length_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "cross_thickness_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "ring_inner_diameter_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "ring_outer_diameter_deg": { "type": "number", "exclusiveMinimum": 0 }
       }
     }
   }

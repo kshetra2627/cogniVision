@@ -16,7 +16,8 @@
         "CogniVision.UI.Child",
         "CogniVision.UI.Clinician",
         "CogniVision.Generated",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

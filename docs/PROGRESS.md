@@ -31,7 +31,8 @@ any child-facing screen or consent wording.
 5. STOP before starting Step 11 to ask the user to confirm the user population.
 
 ## Current step
-Step 6 complete, committing now. Moving to Step 7.
+Step 7 complete, committing now. Moving to Step 8 (end-to-end vertical slice), after which
+the first independent-reviewer milestone fires (quality rule 3).
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -86,19 +87,37 @@ Step 6 complete, committing now. Moving to Step 7.
   surfaced 2 skipped tests that belonged to Unity's own package suite, not ours — see
   DECISIONS.md). 155/155 EditMode, 1/1 PlayMode, 56/56 pytest, all 0 failed/0 skipped.
   Committing as "Step 6: Encrypted persistence".
+- Step 7: Scene proof — `GameplayCameraSetup` (FOV/aspect/clip planes from the display
+  profile, post-processing disabled, clears to the real `bg-deep-space` design token),
+  `FixationTarget` (procedural core+cross+ring), `TargetAsteroidPlaceholder` (placement
+  proxy per §5.1 G1-G7), `CvFixedUnlit.shader`. Found and fixed three real issues via the
+  test suite (full narrative in DECISIONS.md): (1) `-nographics` silently fakes PlayMode
+  rendering — must be omitted for any rendering test from now on; (2) "always on top"
+  needed URP's actual camera-stack mechanism, not render-queue/ZTest tricks or two manual
+  `Camera.Render()` calls (the latter silently erased the base camera's render under
+  Unity 6's Render Graph); (3) `GameplayCameraSetup` was resetting its own clear color as a
+  side effect of enabling URP's post-processing API. 155/155 EditMode, 7/7 PlayMode
+  (real GPU rendering), 56/56 pytest, all 0 failed/0 skipped. First screenshot captured and
+  compared against the reference (`docs/step_reports/step_07.md`); all differences traced
+  to explicit SPEC §13.6/§11.8 deviations or later-step deferrals, none are bugs.
 
 ## Next
-Step 7 (SPEC §22): Scene proof — base scene, `FixationTarget`, full-screen camera from the
-display profile, one target rendered per §5.1, post-processing disabled on the gameplay
-camera. Exit criteria: rendering placement test (±1 px), target luminance consistency test,
-camera FOV test. This is the first step with anything visible — apply quality rule 2
-(screenshots + reference-image comparison) from here on.
+Step 8 (SPEC §22): End-to-end vertical slice — one patient → consent → System Check → full
+50-trial session with plain background (no galaxy art yet) → encrypted storage → Python
+analysis with stdin key → minimal results screen. Exit criteria: happy-path end-to-end test,
+C#/Python golden-fixture parity, and the §2.7 failure paths (wrong DB key, Python killed
+mid-analysis, malformed stdout). This is also the point where Step 4's deferred live
+Update-loop wiring (pause/focus-loss/display-change, SessionEvent logging) finally has a
+scene and a data layer to attach to. **After Step 8 finishes: the first independent-reviewer
+milestone (quality rule 3) — spawn a reviewer subagent that did not write this code.**
 
 ## Open questions
-None blocking. See `docs/step_reports/step_06.md` "What I did NOT test" for scope notes —
-background writer-queue threading, emergency-file import-on-unlock, config-approval UI, and
-the restore-marker crash protocol need later steps' UI/scene/backup-restore wiring. The
-Step 5 DPAPI-cross-user manual check (needs a second Windows account) is still open too.
+None blocking. See `docs/step_reports/step_07.md` "What I did NOT test" for scope notes —
+real target/cockpit/starfield art and whether the camera-stack approach holds up once a
+cockpit model exists are Step 9/10 territory. Carried over from Step 6: background
+writer-queue threading, emergency-file import-on-unlock, config-approval UI, and the
+restore-marker crash protocol need later steps' UI/scene/backup-restore wiring. The Step 5
+DPAPI-cross-user manual check (needs a second Windows account) is still open too.
 
 ## Known residual items
 - The original OneDrive copy of this repo

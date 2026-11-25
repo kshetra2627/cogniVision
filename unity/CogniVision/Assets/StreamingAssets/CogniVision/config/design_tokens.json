@@ -43,5 +43,12 @@
   },
   "assets": {
     "texture_max_size_px": 2048
+  },
+  "fixation": {
+    "core_diameter_deg": 0.15,
+    "cross_arm_length_deg": 0.6,
+    "cross_thickness_deg": 0.04,
+    "ring_inner_diameter_deg": 0.7,
+    "ring_outer_diameter_deg": 0.8
   }
 }
