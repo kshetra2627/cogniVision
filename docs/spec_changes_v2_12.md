@@ -91,12 +91,35 @@ the top of SPEC §22 and in `DECISIONS.md`, since any earlier note referencing a
 number (e.g. "Step 11 must use the real login path") now refers to a different step number
 under the new order.
 
-## 7. Questions this still leaves open
-- The project supervisor still needs to review the assessment timing defaults for an older
-  adult population before any clinical use (SPEC §3.1).
-- The exact confirmation-phase and training config defaults (trigger thresholds, trial
-  counts, level ranges) are first-pass values pending supervisor/clinical input — same
-  status as the pre-existing assessment defaults.
-- Privacy notice and terms-of-use text (SPEC §14.6, built in the final polish step) will need
-  a pass for the adult-patient framing once that step is reached; not rewritten here since no
-  such screen text exists in committed code yet.
+## 7. Questions, and how each was resolved (2026-11-27 follow-up)
+
+Resolved directly in this SPEC:
+- **Wording conflict** between the opening ("a visual field test") and §20 (which forbids
+  that exact phrase in user-visible text): §20 now states explicitly that SPEC.md's own
+  developer-facing framing and user-visible app text are different things — only the latter
+  is restricted to "visual-response assessment prototype". The opening paragraph and the
+  intro sentence (which used to say the prototype "does not provide personalized vision
+  training", directly contradicting the new §19 training feature) are both reworded.
+- **Confirmation edge case — every region flagged:** §18.2 now states explicitly that when
+  there is no unflagged region left, zero control trials are added (not a reduced number,
+  not a substitution), with a matching test added to §23.5.
+- **Privacy/terms adult framing:** §14.6 now explicitly lists "no age or date of birth" and
+  "consent is the adult patient's own, never a guardian's" as required content for that
+  screen, so the draft written in Step 20 (when that screen is actually built) starts from
+  the right framing instead of needing a later rewrite pass.
+
+**Not resolved — genuinely need the user's or project supervisor's input, not a judgment
+call I can make:**
+- The assessment timing defaults (`exposure_ms_range`, `response_grace_ms`, `timeout_ms`,
+  `inter_trial_interval_ms`, SPEC §3.1) were tuned without adult/older-population validation.
+  I have no clinical basis to pick different numbers, so SPEC §3.1 keeps the existing
+  defaults flagged as provisional rather than guessing new ones.
+- The confirmation-phase and training config defaults (`trigger_min_not_detected`,
+  `trials_per_region`, `control_trials`, `max_extra_trials`, `confirm_min_not_detected`,
+  the training level ranges) are first-pass engineering values with the same status —
+  plausible, not clinically validated. Same reasoning: not something I should decide
+  unilaterally.
+
+Both remaining items need the project supervisor (or whoever owns the clinical protocol)
+to review the numeric defaults before any clinical use; nothing in the current build is
+blocked by this, since all these values already live in config, not code.

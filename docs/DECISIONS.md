@@ -2,6 +2,26 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-27 — SPEC v2.12 review fixes
+
+User-reviewed and approved v2.12 with three fixes, all docs-only:
+1. **Wording conflict fixed.** The opening "what this product is" paragraph is explicitly
+   marked as developer framing, not user-visible wording; §20 now states the distinction
+   directly (developer docs may say "visual field test", the app itself never does). The
+   intro sentence that said the prototype "does not provide personalized vision training"
+   was reworded — it directly contradicted the new §19 rehabilitation training feature.
+2. **Confirmation edge case resolved.** §18.2: if every region is flagged, zero control
+   trials are added (no unflagged region exists to draw one from) — not a reduced count,
+   not a substitution from a flagged region. Test added to §23.5.
+3. **Open questions triaged** (full detail in `docs/spec_changes_v2_12.md` §7): the privacy/
+   terms-of-use adult-framing question was resolved directly in §14.6 (explicit content
+   requirements added, even though the screen itself isn't built until Step 20). The
+   timing defaults (§3.1) and the confirmation/training numeric defaults are **not**
+   resolved — deciding clinical/engagement parameter values without supervisor input would
+   be exactly the kind of unilateral improvisation CLAUDE.md says to ask about first. Both
+   are left as explicitly flagged "provisional, needs supervisor review" in the SPEC, and
+   reported to the user as open rather than guessed at.
+
 ## 2026-11-27 — SPEC v2.12: adult patients, one eye per session, confirmation retest, rehabilitation training
 
 Full plain-language summary: `docs/spec_changes_v2_12.md`. Record here only the decisions and
