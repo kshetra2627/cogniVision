@@ -2,6 +2,46 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-27 — Four queued pre-Step-9 fixes (code, each committed separately)
+
+Fixes recorded in `docs/PROGRESS.md` "Queued fixes" after Step 8's commit, done once SPEC
+v2.12 was approved:
+
+1. **Manual quicktest timing.** `assessment_laptop_quicktest.json` (the config
+   `LiveSessionController._configFileName` defaults to, i.e. what the real Editor scene
+   runs) now uses real SPEC 3.1 timing (`exposure_ms_range [500,1500]`, `response_grace_ms
+   200`, `timeout_ms 2000`, `inter_trial_interval_ms [800,1500]`), still 8 trials. A new
+   `assessment_laptop_quicktest_fast.json` keeps the old fast values, used only by automated
+   PlayMode tests via a new `LiveSessionController.DebugConfigFileNameOverride` field (same
+   pattern as the existing `DebugIsApplicationFocusedOverride`).
+2. **Stray presses shown.** The Step 8 debug results screen now prints the stray-press
+   count (already tracked internally for the quality flag, just never displayed). New test
+   `LiveSession_PressesBetweenTrials_AreCountedAsStrayAndChangeNoTrial` presses continuously
+   at a cadence shorter than the fast config's inter-trial window, so several presses land
+   between trials; asserts at least one `stray_press` event, zero invalidated trials, at
+   least one still-correctly-detected trial, and that the displayed count matches the
+   logged event count.
+3. **Per-direction results shown.** The debug results screen now lists, per canonical
+   region, shown/detected/missed/late counts read directly from the stored report JSON
+   (never recomputed in C#, so this debug text can never disagree with `analyze.py`), plus
+   the missed-response summary sentence from `missed_pattern` when any trial went
+   not-detected.
+4. **Lockout timing side-channel fixed.** `KeystoreService.TryLogin`'s locked-known-account
+   path used to return immediately, answering faster than the unknown-username path (which
+   burns a dummy PBKDF2 derivation) -- a timing side-channel that could reveal a username is
+   registered even though it's locked. Extracted the dummy-work logic into
+   `BurnDummyPbkdf2Work` and call it from both paths. New test
+   `LockedKnownAccount_BurnsDummyPbkdf2Work_NotNearInstant` asserts the locked path now takes
+   over 100ms (real PBKDF2 derivation time, ~800ms per the measured Editor CNG timing),
+   not a near-instant return. This supersedes the "accepted gap" note in the Step 8
+   independent review (`docs/reviews/review_after_step_08.md`, finding 4) and the matching
+   entry below (2026-11-27, "First independent review") — the gap is now closed, not just
+   documented as accepted.
+
+Full suites (EditMode/PlayMode/pytest/hardcoding/drift) run once after all four, per the
+user's fast-inner-loop instruction; each fix still got its own targeted compile-only check
+and test run during development. All four committed separately, as requested.
+
 ## 2026-11-27 — SPEC v2.12 review fixes
 
 User-reviewed and approved v2.12 with three fixes, all docs-only:
