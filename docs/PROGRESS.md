@@ -8,10 +8,13 @@ until the user explicitly says "go ahead."**
 
 ## Status: STOPPED after Step 8, per MANUAL MODE. Waiting for the user to say "go ahead"
 before starting Step 9. New quality rules active as of 2026-11-24 (see "Active quality
-rules" below) — zero skipped tests, visual reference matching from Step 7 on,
-independent-reviewer milestones after Steps 8/11/13/16/18, and a hard STOP before Step 11 to
-confirm the user population (children vs. adults with glaucoma) before building any
-child-facing screen or consent wording.
+rules" below) — zero skipped tests, visual reference matching from Step 7 on, and
+independent-reviewer milestones (originally after Steps 8/11/13/16/18 — **after the SPEC
+v2.12 renumbering (2026-11-27, see DECISIONS.md), these are now after Steps 8/12/13/15/18/20**;
+the old-to-new step mapping is in SPEC §22's header note). **The quality-rule-5 STOP before
+building any patient-facing screen or consent wording to confirm the user population is now
+resolved: the user confirmed adults suspected of or diagnosed with glaucoma, not children
+(SPEC v2.12, 2026-11-27) — no further stop needed before the new Step 12.**
 
 ## Active quality rules (2026-11-24, additive to CLAUDE.md/SPEC.md — see DECISIONS.md)
 1. No skipped/ignored tests accepted from Step 7 on; every step report shows 0 failed and
@@ -22,7 +25,8 @@ child-facing screen or consent wording.
    list every difference and fix unless SPEC §13.6/§14.6 deliberately requires the
    difference, and check against §14.6 (no purple gradients, no pill buttons, no emoji, no
    em dashes, no placeholder text, readable contrast, no clipped text).
-3. After Steps 8, 11, 13, 16, 18: an independent reviewer subagent (didn't write the code)
+3. After Steps 8, 12, 13, 15, 18, 20 (renumbered 2026-11-27 from the original 8/11/13/16/18 —
+   see SPEC §22's mapping note): an independent reviewer subagent (didn't write the code)
    checks SPEC compliance, hardcoding, security, test quality and visual match against
    SPEC.md/CLAUDE.md/the reference image/screenshots/code. Findings saved to
    `docs/reviews/review_after_step_NN.md`; valid findings fixed and checks re-run;
@@ -30,7 +34,9 @@ child-facing screen or consent wording.
 4. Every step report includes a requirement checklist (SPEC requirement → test/screenshot
    proving it, or "not yet proven"), plus full-suite counts (EditMode/PlayMode/pytest/
    hardcoding/drift/language test).
-5. STOP before starting Step 11 to ask the user to confirm the user population.
+5. ~~STOP before starting Step 11 to ask the user to confirm the user population.~~
+   **Resolved 2026-11-27 (SPEC v2.12): adults suspected of or diagnosed with glaucoma, not
+   children.** No stop needed before the new Step 12 (patient-facing screens).
 
 ## Current step
 Step 8 complete and committed, including the independent review (quality rule 3's first
@@ -162,12 +168,12 @@ Checked against git log and current code on 2026-11-27: **none of these four are
 ## Open questions
 None blocking. See `docs/step_reports/step_08.md` "What I did NOT test" for scope notes —
 Countdown/Calibration screens, clinician Esc-pause, and the real Results Dashboard are
-Steps 9-13 territory. Carried over from Step 6: background writer-queue threading,
-emergency-file import-on-unlock, config-approval UI, and the restore-marker crash protocol
-need later steps' UI/scene/backup-restore wiring. The Step 5 DPAPI-cross-user manual check
-(needs a second Windows account) is still open too. **Reminder for Step 11: the STOP
-condition to confirm the user population (children vs. adults with glaucoma) before
-building any child-facing screen or consent wording still applies (quality rule 5).**
+Steps 9-13 (now 9, 10, 11, 12, 13 after renumbering) territory. Carried over from Step 6:
+background writer-queue threading, emergency-file import-on-unlock, config-approval UI, and
+the restore-marker crash protocol need later steps' UI/scene/backup-restore wiring. The
+Step 5 DPAPI-cross-user manual check (needs a second Windows account) is still open too.
+The user-population STOP (quality rule 5) is resolved — see above and `DECISIONS.md`
+(2026-11-27, SPEC v2.12).
 
 ## Known residual items
 - The original OneDrive copy of this repo

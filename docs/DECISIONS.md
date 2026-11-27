@@ -2,6 +2,37 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-27 — SPEC v2.12: adult patients, one eye per session, confirmation retest, rehabilitation training
+
+Full plain-language summary: `docs/spec_changes_v2_12.md`. Record here only the decisions and
+process notes that summary doesn't already cover.
+
+- **Build order renumbering supersedes earlier step references.** v2.12 inserts two new steps
+  (per-eye/adult/confirmation after old Step 9; rehabilitation training after the dashboard
+  step), renumbering everything after Step 9. The mapping is in SPEC §22's header note:
+  old 9→9, old 10→11, old 11→12, old 12→13, old 13→15, old 14→16, old 15→17, old 16→18,
+  old 17→19, old 18→20. **Any earlier DECISIONS.md entry or step report that says "Step 11"
+  for the real login/keystore path (the note that `LiveSessionController` must not be reused)
+  now means new Step 12** (Patient-facing screens) under this renumbering — the requirement
+  itself (use the real login/keystore path, never the test-only controller or its test DB key)
+  is unchanged, only the step number that will implement it.
+- **This was a docs-only change.** No code, schema migration, or config file was touched.
+  Steps 0–8 remain built and committed exactly as before; the schema/config additions
+  described in SPEC §4, §18, §19 (Session.eye, Session.mode=training, Trial.phase,
+  patient_consent_recorded rename, TrainingRegionLevel, confirmation/training config blocks)
+  are specification only until the new Step 10 and Step 14 actually implement them.
+- **Config field layering kept deliberately simple:** `confirmation.*` and `training.*` live
+  in the same `assessment_laptop.json` file as the rest of the assessment config, rather than
+  a separate file, since they are still per-platform tuning values with the same validation
+  and `config_snapshot`/`ApprovedConfig` machinery (§17.8) as everything else in that file.
+- **`§18`/`§19`** (previously "(reserved)") were used for the new Confirmation Retest and
+  Rehabilitation Training content specifically so no later section had to be renumbered —
+  only the build-order table in §22 needed renumbering.
+- Timing defaults (`exposure_ms_range`, `response_grace_ms`, `timeout_ms`,
+  `inter_trial_interval_ms`, SPEC §3.1) are **unchanged and provisional** for the adult
+  population — they were tuned without adult-specific validation. Must be reviewed with the
+  project supervisor before any clinical use; flagged directly in SPEC §3.1.
+
 ## 2026-11-27 — Step 8 pre-commit checks: Editor Play-mode confirmed; Step 11 must not reuse the test controller
 
 **Editor workflow confirmed, empirically, not just by reasoning about `UNITY_INCLUDE_TESTS`.**

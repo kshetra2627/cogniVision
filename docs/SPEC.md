@@ -1,7 +1,9 @@
 # CogniVision: Space Escape
-## Build Specification v2.10 — software-only version (implementation-ready, for Claude Code)
+## Build Specification v2.12 — software-only version (implementation-ready, for Claude Code)
 
-**CogniVision: Space Escape is a child-friendly, first-person space exploration game that incorporates a controlled visual-response assessment prototype.** The player sits inside a spacecraft cockpit and journeys through multiple original galaxies, encountering procedurally varied scenery asteroids, distinct cosmic environments and unlockable cosmetic spacecraft skins.
+**[v2.12] What this product is.** CogniVision is a visual field test for glaucoma, made more engaging as a space game. Clinicians use it as one input when assessing and monitoring adult patients who are suspected of having glaucoma or are already diagnosed, alongside rehabilitation exercises for those patients. **The app never states a diagnosis; the clinician interprets the results.** The space-game layer (galaxies, missions, unlocks, rocket skins) exists to make repeat testing and rehabilitation exercises more engaging; it never changes a test result, and detection performance never changes what the game shows.
+
+**CogniVision: Space Escape is a first-person space exploration game that incorporates a controlled visual-response assessment prototype, used under clinician supervision by adult patients.** The patient sits inside a spacecraft cockpit and journeys through multiple original galaxies, encountering procedurally varied scenery asteroids, distinct cosmic environments and unlockable cosmetic spacecraft skins.
 
 The game has two strictly separated components:
 - the **Space Adventure System** — galaxy progression, environments, animations, mission completion and cosmetic rewards;
@@ -9,16 +11,16 @@ The game has two strictly separated components:
 
 Galaxies become **richer, not harder**. Assessment targets follow a predefined, recorded protocol and never change because a player advances to a new galaxy.
 
-The prototype records responses to visual targets and summarizes observed detection patterns. It is not a clinically validated visual-field instrument, does not diagnose glaucoma or any other condition, and does not provide personalized vision training or treatment recommendations.
+The prototype records responses to visual targets and summarizes observed detection patterns. It is not a clinically validated visual-field instrument, does not by itself diagnose glaucoma or any other condition, and does not provide personalized vision training or treatment recommendations. **[v2.12]** It also offers optional rehabilitation training sessions (§19); these adapt only trial difficulty for engagement and never claim to improve, protect or restore vision, or to slow disease progression (§20).
 
 Stack: Unity 6.3 LTS and C# for the game and desktop application, SQLCipher-encrypted SQLite for local storage, Python for analysis.
 
-**[v2.5] Software-only.** This version runs entirely on a Windows laptop with no extra hardware: the game is shown full-screen on the laptop display and the child responds with the **Space bar**. There is no VR headset, no Bluetooth button and no head tracking. The code keeps clean interfaces (`IResponseInput`, `IHeadTracker`, display profiles) so a Bluetooth button and a VR headset can be added later without rewriting the assessment; that future work is described only in Appendix C and must not be built now.
+**[v2.5] Software-only.** This version runs entirely on a Windows laptop with no extra hardware: the game is shown full-screen on the laptop display and the patient responds with the **Space bar**. There is no VR headset, no Bluetooth button and no head tracking. The code keeps clean interfaces (`IResponseInput`, `IHeadTracker`, display profiles) so a Bluetooth button and a VR headset can be added later without rewriting the assessment; that future work is described only in Appendix C and must not be built now.
 
-This document is the **single source of truth**. It supersedes v2.1–v2.6. Rules new or changed in v2.10 are marked **[v2.10]** (polish and anti-template rules, §14.6; release checklist, §22.1); v2.9 marks the spatial-style art direction (§14.2); v2.8 marks (pre-build corrections: Unity version pin, SQLCipher key interface, restore marker, audit lifecycle, key zeroing); v2.7 marks the second-review corrections; older markers are kept for history. v2.6 resolves an external review: exact geometry, timing and debounce rules, crash recovery, display handling, exact encryption format, config integrity, parity rules and a de-risked build order.
+This document is the **single source of truth**. It supersedes v2.1–v2.11. Rules new or changed in **[v2.12]** are marked inline: adult patients (not children) as the user population; one-eye-at-a-time sessions with an eye patch on the other eye; a confirmation retest phase for flagged regions (§18); rehabilitation training sessions (§19); an updated build order (§22). v2.11 marks the SQLite3MC substitution (§2.2, §4.1); v2.10 marks polish and anti-template rules (§14.6) and the release checklist (§22.1); v2.9 marks the spatial-style art direction (§14.2); v2.8 marks pre-build corrections (Unity version pin, SQLCipher key interface, restore marker, audit lifecycle, key zeroing); v2.7 marks the second-review corrections; older markers are kept for history. v2.6 resolves an external review: exact geometry, timing and debounce rules, crash recovery, display handling, exact encryption format, config integrity, parity rules and a de-risked build order.
 **Must** marks a requirement. Nothing here is optional unless marked *optional*.
 
-> **Scope:** this is a prototype visual-response game. It is not a clinically validated visual-field instrument and must never be described as one (§20). Training Mode, adaptive difficulty and training recommendations are permanently out of scope (§21). Eight directional regions can show descriptive missed-response patterns but cannot by themselves establish a clinically meaningful visual-field defect; any clinical claim requires comparison against an accepted reference assessment in a separate validation study.
+> **Scope:** this is a prototype visual-response game used as one input in assessing and monitoring adult patients for glaucoma. It is not a clinically validated visual-field instrument and must never be described as one (§20); the app never states a diagnosis. Adaptive difficulty, region weighting and per-region levels are permitted **only** inside rehabilitation training sessions (§19), which are excluded from every assessment statistic; the assessment phase itself is never adaptive. Training sessions never claim to restore, repair, improve or protect vision, or to slow glaucoma (§20). Eight directional regions can show descriptive missed-response patterns, optionally followed by a same-session confirmation retest of flagged regions (§18), but cannot by themselves establish a clinically meaningful visual-field defect; any clinical claim requires comparison against an accepted reference assessment in a separate validation study.
 
 ---
 
@@ -66,7 +68,7 @@ This document is the **single source of truth**. It supersedes v2.1–v2.6. Rule
     Scripts/Analysis/      Python launcher bridge
     Scripts/Scene/         cockpit, forward motion, Moon, fixation, target asteroid
     Scripts/Scene/Galaxy/  [v2.4] environment loader, scenery director, procedural scenery asteroids, pooling
-    Scripts/UI/Child/      full-screen child screens (world-space canvas)
+    Scripts/UI/Patient/    full-screen patient screens (world-space canvas)
     Scripts/UI/Clinician/  desktop screens (screen-space overlay)
     Tests/EditMode/        pure logic tests
     Tests/PlayMode/        state machine + scene + luminance tests
@@ -106,7 +108,7 @@ Each C# folder gets its own Assembly Definition; test folders reference them.
 | Game content (galaxies, missions, rockets, scenery categories, mission events) | `config/galaxy_catalog.json` (§3.4) | galaxy-specific `if`/`switch`, asset names in scripts |
 | Screen size, viewing distance, cockpit window | display profile (§11.3) | FOV or cm values in camera code |
 | Keys (response, menu, clinician pause) | `input` block of the config | `KeyCode.Space` etc. in scripts |
-| All visible text (child screens, clinician screens, errors, report labels, disclaimer) | `strings/en.json` (one key per string) | string literals shown to a user |
+| All visible text (patient screens, clinician screens, errors, report labels, disclaimer) | `strings/en.json` (one key per string) | string literals shown to a user |
 | Colors, fonts, corner radii, spacing, band colors | `config/design_tokens.json` (§14.3) — read by Unity **and** by Python for the detection map, so both use identical colors | hex colors or font names in scripts/prefabs |
 | Forbidden user-facing phrases | `config/forbidden_phrases.json` (§23.3) | word lists in test code |
 | Data folder name, Python path, analysis script path, log level | `config/app_settings.json` | absolute paths, user names, drive letters |
@@ -129,7 +131,7 @@ Each C# folder gets its own Assembly Definition; test folders reference them.
 - Anything else needs an inline `// allow-literal: <reason>` (`# allow-literal:` in Python). The checker prints every allowed exception so they can be reviewed.
 - **Temporary test fixtures** (e.g. the config used in build step 3 before JSON loading exists) live in `Tests/Fixtures/` as JSON files and are loaded by tests only; production code never contains config values, even temporarily.
 
-**Startup validation:** every config, catalog, profile, design-token file and string table is validated against its JSON Schema. A missing key, an unknown key or a wrong type stops the app before any child screen opens, with a clinician-facing message naming the file and key. No silent defaults. The only built-in text is a minimal bootstrap error message shown when `strings/en.json` itself cannot be read (an allowed, listed exception).
+**Startup validation:** every config, catalog, profile, design-token file and string table is validated against its JSON Schema. A missing key, an unknown key or a wrong type stops the app before any patient screen opens, with a clinician-facing message naming the file and key. No silent defaults. The only built-in text is a minimal bootstrap error message shown when `strings/en.json` itself cannot be read (an allowed, listed exception).
 
 **Config integrity:** see §17.8 — config files cannot change silently between sessions.
 
@@ -137,13 +139,13 @@ Each C# folder gets its own Assembly Definition; test folders reference them.
 
 ## 1. Core Principles
 
-- Every **target asteroid** is one controlled visual-response trial. The child experiences a game; the system logs a structured dataset. No child-facing screen may look medical.
+- Every **target asteroid** is one controlled visual-response trial. The patient experiences a game; the system logs a structured dataset. No patient-facing screen may look medical.
 - The **Trial table is the single source of truth** for assessment results. All summaries, direction-wise performance, the detection map and comparisons are computed from it, never from in-session counters, scenery events, or gameplay counters.
 - **Canonical region order everywhere** (DB enum, JSON, Unity, Python, UI, docs): `UL → U → UR → R → BR → B → BL → L` (upper-left, upper, upper-right, right, bottom-right, bottom, bottom-left, left). No other ordering anywhere, including UI bar charts.
 - **Exactly one assessment target is active at a time.** Scenery never overlaps an active trial (§5.3).
-- **Escaping is not detecting [v2.3].** The spacecraft flies itself and every asteroid passes it. Passing an asteroid says nothing about whether the child saw it. Detection is recorded only from the response button during a trial.
+- **Escaping is not detecting [v2.3].** The spacecraft flies itself and every asteroid passes it. Passing an asteroid says nothing about whether the patient saw it. Detection is recorded only from the response button during a trial.
 - **[v2.4] Galaxies are richer, not harder.** Changing galaxy, mission or rocket skin never changes target size, brightness, exposure, angular position, region distribution, response windows or trial count. Targets look the same and are lit the same in every galaxy (§5.2).
-- **[v2.4] Progress is never a reward for seeing well.** Missions are completed by playing to the end, never by detection performance. Nothing child-facing depends on detection results.
+- **[v2.4] Progress is never a reward for seeing well.** Missions are completed by playing to the end, never by detection performance. Nothing patient-facing depends on detection results.
 - **Private by default.** All patient-related data is encrypted at rest. No patient data ever exists in a plaintext file unless a clinician with the admin role explicitly exports it in plaintext after a typed confirmation (§17.7).
 
 ---
@@ -162,7 +164,7 @@ Platform is stored on every session (`Session.platform`). Laptop results depend 
 - **[v2.8] Unity 6.3 LTS, pinned.** Unity 6.0 LTS support ends in October 2026; 6.3 LTS is supported until December 2027. Step 0 installs the newest 6.3 LTS patch available (a `6000.3.x` version), records the exact version string in `DECISIONS.md` and `ProjectSettings/ProjectVersion.txt`, and every later step uses that exact version. Changing the Unity version requires a spec update and re-running the full test suite. Universal Render Pipeline. Package versions are pinned in `Packages/manifest.json` and recorded in each step report.
 - **Input System** package (new). Active Input Handling = Input System Package.
 - **TextMeshPro** for all text.
-- **UI:** uGUI. Child screens = world-space Canvas in front of the camera (chosen so they will also work in VR later). Clinician screens = Screen Space – Overlay Canvas.
+- **UI:** uGUI. Patient screens = world-space Canvas in front of the camera (chosen so they will also work in VR later). Clinician screens = Screen Space – Overlay Canvas.
 - **No XR packages** in this version.
 - **[v2.11] Database:** SQLite with **SQLCipher 4 compatible** encryption via **SQLite3 Multiple Ciphers (SQLite3MC)**, NuGet packages `SQLite3MC.PCLRaw.bundle` (maintained by SQLite3MC's author, utelle) + `Microsoft.Data.Sqlite.Core`, with the `SQLite3MC.PCLRaw.lib` native library for win-x64. The SPEC originally named `SQLitePCLRaw.bundle_e_sqlcipher`; that package was found deprecated (frozen since 2025-03-07, unmaintained) with an unpatched high-severity SQLite CVE in its vintage, and was replaced after Step 1's go/no-go spike (see `DECISIONS.md` and `docs/step_reports/step_01.md`). Register the provider explicitly: `SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_sqlite3mc())`. Only `Microsoft.Data.Sqlite.Core` is used, never the plain `Microsoft.Data.Sqlite` package (which bundles an unencrypted SQLite engine). Exactly one SQLite native library may be present in the build.
 - **Python 3.11+**: `sqlcipher3` (or `sqlcipher3-binary` where wheels exist) for reading the encrypted DB, `matplotlib` for the detection map, `cryptography` for decrypting exports, `pytest` for tests. Claude Code must verify Windows installation in the analysis step and document it.
@@ -234,7 +236,7 @@ Gameplay view (Unity, full-screen): first-person cockpit, forward motion, destin
 6. Replaying an unlocked galaxy creates a new GameplaySession and a new assessment session; it never changes earlier records.
 7. Completing a galaxy does not imply better vision or better assessment performance, and nothing says so.
 
-**Who chooses.** On the clinician desktop, before System Check, the clinician may either let the child choose (default) or lock the session to one unlocked galaxy. The child picks from unlocked galaxies on the Galaxy Selection screen (§13.2).
+**Who chooses.** On the clinician desktop, before System Check, the clinician may either let the patient choose (default) or lock the session to one unlocked galaxy. The patient picks from unlocked galaxies on the Galaxy Selection screen (§13.2).
 
 **Progression boundaries.** Galaxy, mission and rocket may change scenery, cosmetic appearance, non-assessment events and presentation. They must not change target brightness, size, exposure, angular position, region distribution, response windows, inter-trial intervals, trial count, target asset set or target lighting. Any future change to assessment parameters must be an explicit, versioned assessment-config change stored in `config_snapshot` — never a side effect of progression.
 
@@ -248,7 +250,7 @@ Gameplay view (Unity, full-screen): first-person cockpit, forward motion, destin
 The only assessment config in this version. Values are sized for a laptop screen (§11.3).
 ```json
 {
-  "config_version": "2.10",
+  "config_version": "2.12",
   "mode": "assessment",
   "random_seed": null,
   "trial_count": 50,
@@ -313,12 +315,30 @@ The only assessment config in this version. Values are sized for a laptop screen
   "analysis": { "python_path": "python", "script_path": "../analysis/analyze.py", "timeout_s": 60 },
   "clinician_ui": { "idle_lock_minutes": 5 },
   "retention": { "review_after_days": 365, "backup_reminder_days": 7 },
-  "display_profile_id": "laptop_display_default"
+  "display_profile_id": "laptop_display_default",
+  "confirmation": {
+    "trigger_min_not_detected": 2,
+    "trials_per_region": 4,
+    "control_trials": 4,
+    "max_extra_trials": 24,
+    "confirm_min_not_detected": 3
+  },
+  "training": {
+    "confirmed_region_multiplier": 1.5,
+    "min_region_weight_fraction": 0.05,
+    "levels": [
+      { "level": 1, "size_range_deg": [0.7, 1.0], "brightness_range": [0.7, 1.0], "exposure_ms_range": [1000, 1500] },
+      { "level": 2, "size_range_deg": [0.5, 0.8], "brightness_range": [0.5, 0.8], "exposure_ms_range": [700, 1100] },
+      { "level": 3, "size_range_deg": [0.3, 0.6], "brightness_range": [0.3, 0.6], "exposure_ms_range": [500, 800] }
+    ]
+  }
 }
 ```
 These values must pass all §11 checks with the display profile. If the clinician's screen is smaller or the viewing distance shorter and the check fails, the session does not start and the error says the largest eccentricity that would fit (§11.4). Never shrink values silently.
 
-**[v2.3]** `region_weights`, `training`, `training_default.json` and all difficulty levels are removed. Regions are always equally weighted.
+**[v2.12]** The timing defaults above (`exposure_ms_range`, `response_grace_ms`, `timeout_ms`, `inter_trial_interval_ms`) are unchanged from earlier versions and are **provisional for the adult-patient population** — they were not re-derived for older adults with suspected or diagnosed glaucoma. Record this in `DECISIONS.md` and review with the project supervisor before any clinical use.
+
+**[v2.3]** `region_weights` and per-trial difficulty levels on the assessment path are removed; assessment regions are always equally weighted (§6.2). **[v2.12]** `training` and `confirmation` blocks are restored/added for the confirmation retest (§18) and rehabilitation training sessions (§19) respectively; neither ever changes an assessment-phase (`phase = main`) trial's parameters or region weighting — region weighting and levels apply only when `Session.mode = training`.
 
 **[v2.4]** The assessment config does not *choose* the scene; `scene_limits` sets the **limits** every galaxy must stay inside. Galaxy content lives in `galaxy_catalog.json` (§3.4). `target_appearance` pins the target asteroid set and lighting so they are identical in every galaxy.
 
@@ -340,9 +360,11 @@ These values must pass all §11 checks with the display profile. If the clinicia
   - **[v2.4]** `star_streak_max_brightness`, `destination_body.max_brightness` or `scenery_asteroids.max_brightness` ≥ `brightness_range[0]` (decorative light must stay dimmer than the dimmest target)
   - **[v2.4]** Destination body check and cockpit check (§11.5, §11.6)
   - FOV validation failure (§11.4)
+  - **[v2.12]** `confirmation.confirm_min_not_detected > confirmation.trials_per_region` (confirmation could never be CONFIRMED); `confirmation.trigger_min_not_detected > confirmation.trials_per_region`; any `confirmation.*` or `training.*` value negative
+  - **[v2.12]** each `training.levels[]` entry's `size_range_deg`/`brightness_range`/`exposure_ms_range` must fall inside the top-level `size_range_deg`/`brightness_range`/`exposure_ms_range` (training never samples outside what assessment itself would ever show) and `training.levels` must have exactly 3 entries, levels 1, 2, 3, in order
   - unknown keys (reject typos)
-- **Snapshot integrity:** `config_snapshot` stores the full resolved config plus `config_sha256`, the full display profile JSON and, **[v2.4]** the resolved gameplay context: `galaxy_id`, `mission_id`, `rocket_skin_id`, `catalog_version`, `asset_library_version`, `procgen_algorithm_version`, `scene_seed`, `unity_version`, `app_version`.
-- **[v2.3] Scene settings are part of the snapshot** because motion, destination and scenery may affect detection. Sessions run with different `scene_limits` or `target_appearance` are flagged as not directly comparable (§16.1). Different galaxies with the same `scene_limits` are comparable only because every galaxy must pass §11.8.
+- **Snapshot integrity:** `config_snapshot` stores the full resolved config plus `config_sha256`, the full display profile JSON and, **[v2.4]** the resolved gameplay context: `galaxy_id`, `mission_id`, `rocket_skin_id`, `catalog_version`, `asset_library_version`, `procgen_algorithm_version`, `scene_seed`, `unity_version`, `app_version`. **[v2.12]** Also the session's `eye` and `mode`, which are clinician choices made at session start, not config values, but are stored in the same snapshot for provenance.
+- **[v2.3] Scene settings are part of the snapshot** because motion, destination and scenery may affect detection. Sessions run with different `scene_limits` or `target_appearance` are flagged as not directly comparable (§16.1). Different galaxies with the same `scene_limits` are comparable only because every galaxy must pass §11.8. **[v2.12]** Sessions of different `eye` are never comparable and never combined in any statistic (§18.3); sessions of different `mode` are never comparable (§19.3).
 
 ### 3.4 Galaxy catalog (`galaxy_catalog.json`) [v2.4]
 Game content only. Loaded and validated at startup; it can never override anything in the assessment config.
@@ -441,10 +463,10 @@ Timestamps are Unix epoch milliseconds (UTC, INTEGER). Reaction times come from 
 | patient_id | TEXT PK | random local code `CV-` + 6 chars (§17.1) |
 | created_at | INTEGER | |
 | has_seen_tutorial | INTEGER (0/1) | |
-| guardian_consent_recorded | INTEGER (0/1) | sessions cannot start when 0 |
+| patient_consent_recorded | INTEGER (0/1) | **[v2.12 renamed from `guardian_consent_recorded`]** sessions cannot start when 0 |
 | consent_recorded_at | INTEGER, nullable | |
 | consent_version | TEXT, nullable | e.g. `consent-2026-10` |
-| consent_recorded_by | TEXT, nullable | **[v2.7]** clinician username who recorded consent; audit `consent_record`. No guardian name, contact or signature is stored. Withdrawal of consent is handled by the admin deleting the patient history (§17.7). |
+| consent_recorded_by | TEXT, nullable | **[v2.7]** clinician username who recorded consent; audit `consent_record`. **[v2.12]** This is the patient's own consent (the clinician ticks "patient is an adult"); no age, date of birth or guardian/contact name is stored. Withdrawal of consent is handled by the admin deleting the patient history (§17.7). |
 | created_by | TEXT | clinician username |
 
 **[v2.3]** `staircase_state` removed. No names, addresses, contact information, dates of birth, or free-text fields about the patient may be stored anywhere.
@@ -454,7 +476,8 @@ Timestamps are Unix epoch milliseconds (UTC, INTEGER). Reaction times come from 
 |---|---|---|
 | session_id | TEXT PK (GUID) | |
 | patient_id | TEXT FK → Patient ON DELETE CASCADE | |
-| mode | TEXT | always `assessment` (kept for forward compatibility) |
+| mode | TEXT | **[v2.12]** `assessment` or `training` (§19); chosen by the clinician, never mixed in one session |
+| **[v2.12] eye** | TEXT | `left` or `right`; chosen by the clinician before System Check; §18.3 |
 | platform | TEXT | `laptop_display` (`vr_headset` reserved) |
 | started_at / ended_at | INTEGER | ended_at nullable while running |
 | config_snapshot | TEXT (JSON) | §3.3 |
@@ -464,15 +487,16 @@ Timestamps are Unix epoch milliseconds (UTC, INTEGER). Reaction times come from 
 | report_status | TEXT | pending / ok / failed |
 | display_profile_id | TEXT | §11 |
 | started_by | TEXT | clinician username |
-| planned_trial_count | INTEGER | **[v2.6]** trials planned at session start (fixed; interrupted trials are not repeated) |
+| planned_trial_count | INTEGER | **[v2.6]** trials planned at session start; **[v2.12]** for an assessment session this is the main-phase count plus any confirmation/control trials added after the main phase (§18.2) — the confirmation addition happens once, right after the main phase, so the final planned count is still fixed before any of those trials run and interrupted trials are still never repeated |
 
-**[v2.3]** `difficulty_level` removed.
+**[v2.3]** `difficulty_level` removed (it returns, scoped to training sessions only, as `TrainingRegionLevel` below — never on `Session` or `Trial`, and never read by assessment code).
 
 ### Trial (authoritative assessment record)
 | Field | Type | Notes |
 |---|---|---|
 | trial_id | INTEGER | 1-based within session |
 | session_id | TEXT FK → Session ON DELETE CASCADE | |
+| **[v2.12] phase** | TEXT | `main` / `confirmation` / `control` (§18.2); always `main` for a training session (§19 trials are not phased) |
 | asteroid_id | TEXT | `asteroid_01`..`asteroid_06` from the fixed target set (`target_appearance.target_asset_set_id`) |
 | region | TEXT | intended region chosen at spawn |
 | angle_deg | REAL | authoritative, [0, 360) |
@@ -494,6 +518,20 @@ Timestamps are Unix epoch milliseconds (UTC, INTEGER). Reaction times come from 
 | head_yaw, head_pitch, head_roll | REAL, nullable | **[v2.5]** always null in this version (no head tracking); kept for the future headset |
 | head_warning | INTEGER (0/1), nullable | **[v2.5]** always null in this version |
 
+### TrainingRegionLevel [v2.12]
+Per-patient, per-eye, per-region training difficulty state (§19). **Never read by any assessment query.**
+
+| Field | Type | Notes |
+|---|---|---|
+| patient_id | TEXT FK → Patient ON DELETE CASCADE | |
+| eye | TEXT | `left` / `right` |
+| region | TEXT | canonical region code |
+| level | INTEGER | 1–3 |
+| consecutive_valid_detections | INTEGER | resets on a miss/late or a level-up |
+| updated_at | INTEGER | |
+
+PRIMARY KEY `(patient_id, eye, region)`. A row is created with `level = 1` the first time a training session for that patient/eye/region saves (only when session quality is not invalid, §19.3).
+
 ### GameplaySession [v2.4]
 Adventure metadata for one mission run. **Never used for any assessment statistic.**
 
@@ -505,7 +543,7 @@ Adventure metadata for one mission run. **Never used for any assessment statisti
 | galaxy_id | TEXT | |
 | mission_id | TEXT | |
 | rocket_skin_id | TEXT | |
-| chosen_by | TEXT | `child` / `clinician` |
+| chosen_by | TEXT | `patient` / `clinician` |
 | catalog_version | TEXT | |
 | asset_library_version | TEXT | |
 | procgen_algorithm_version | TEXT | |
@@ -547,7 +585,7 @@ Non-assessment scenery and mission events. **Never used for any assessment stati
 
 Notes:
 - Assessment targets are **not** duplicated into this table; their outcome lives only in `Trial`.
-- There is no `avoided` or `detected` outcome: the child has no steering control and the ship always passes everything. A button press during scenery or an inter-trial mission event is a `stray_press` (§8); presses during intro/outro sequences are not logged (§13.1).
+- There is no `avoided` or `detected` outcome: the patient has no steering control and the ship always passes everything. A button press during scenery or an inter-trial mission event is a `stray_press` (§8); presses during intro/outro sequences are not logged (§13.1).
 
 ### SessionEvent
 | Field | Type | Notes |
@@ -619,10 +657,11 @@ Single-row table `(version INTEGER)`. Schema changes are applied by numbered mig
   - The Step 1 spike must prove that a database created by the actual Unity Windows build opens with the actual Python `sqlcipher3` package using this exact interface, and that both reject a wrong or missing key.
 - `Trial`: PRIMARY KEY `(session_id, trial_id)`.
 - CHECK constraints:
-  - `Session.mode IN ('assessment')`; `Session.platform IN ('laptop_display','vr_headset')`
+  - **[v2.12]** `Session.mode IN ('assessment','training')`; `Session.eye IN ('left','right')`; `Session.platform IN ('laptop_display','vr_headset')`
   - `Session.quality_flag IN ('ok','warning','invalid') OR quality_flag IS NULL`
   - `Session.status IN ('running','complete','incomplete','discarded')`; `Session.report_status IN ('pending','ok','failed')`
   - `Trial.region IN ('UL','U','UR','R','BR','B','BL','L')`
+  - **[v2.12]** `Trial.phase IN ('main','confirmation','control')`; `TrainingRegionLevel.level BETWEEN 1 AND 3`
   - `Trial.angle_deg >= 0 AND Trial.angle_deg < 360`
   - `Trial.brightness BETWEEN 0 AND 1`
   - `Trial.exposure_ms > 0`; `Trial.timeout_ms > 0`
@@ -637,13 +676,13 @@ Single-row table `(version INTEGER)`. Schema changes are applied by numbered mig
   - `Trial.response_source IN ('keyboard','bluetooth_remote')`
   - `GameplayEvent.event_type IN ('scenery_asteroid','mission_event')`; `GameplayEvent.outcome IN ('passed','played')`; `GameplayEvent.phase IN ('intro','inter_trial','outro')`; `GameplayEvent.direction IN ('UL','U','UR','R','BR','B','BL','L') OR direction IS NULL`
   - `(event_type = 'scenery_asteroid' AND outcome = 'passed') OR (event_type = 'mission_event' AND outcome = 'played')`
-  - `GameplaySession.mission_status IN ('started','complete','incomplete')`; `GameplaySession.chosen_by IN ('child','clinician')`
+  - `GameplaySession.mission_status IN ('started','complete','incomplete')`; `GameplaySession.chosen_by IN ('patient','clinician')`
   - `PlayerProgress.item_type IN ('galaxy','rocket_skin')`; `PlayerProgress.selected IN (0,1)`; `selected = 0 OR item_type = 'rocket_skin'`
   - partial UNIQUE index on `PlayerProgress(patient_id) WHERE selected = 1`
-  - `Patient.guardian_consent_recorded IN (0,1)`
+  - **[v2.12 renamed]** `Patient.patient_consent_recorded IN (0,1)`
   - SessionEvent and AuditEvent enums as listed above.
 - Indexes: `Session(patient_id, started_at)`, `SessionEvent(session_id)`, `GameplayEvent(session_id)`, `GameplaySession(patient_id, started_at)`, `AuditEvent(timestamp)`.
-- **[v2.4] Separation rule:** no assessment query (C# repositories for results, Python `metrics.py`) may read `GameplaySession`, `PlayerProgress` or `GameplayEvent`. Only `quality.py` may read `GameplayEvent` (for counts in the quality section), and only the report's `gameplay_context` may read `GameplaySession`.
+- **[v2.4] Separation rule:** no assessment query (C# repositories for results, Python `metrics.py`) may read `GameplaySession`, `PlayerProgress` or `GameplayEvent`. Only `quality.py` may read `GameplayEvent` (for counts in the quality section), and only the report's `gameplay_context` may read `GameplaySession`. **[v2.12]** `TrainingRegionLevel` is read and written only by the training trial generator (§19.2) and the training report (§19.3); no assessment query may read it, and the main-phase assessment report never reads `Session.mode`/`TrainingRegionLevel` to alter its own numbers — it simply never runs for a training session (§19.3).
 
 ---
 
@@ -797,8 +836,8 @@ Config validation guarantees `off + g < on + T` for every trial (§3.3).
 - **Long holds [v2.7 exact]:** a `key_held_long` SessionEvent is emitted **at the moment** the hold reaches `quality.long_hold_ms` (not at release), once per hold, with the hold start time and the phase it started in. Holds are only timed in the `trial` and `inter_trial` phases; time spent paused does not count. On resume the key state is re-read: a key still down starts a new hold timer; a key released during the pause ends the hold. Quality reporting only (§10).
 
 ### 7.5 Pause (clinician key and focus loss)
-- `input.clinician_pause_key` (Esc) is a **clinician control, never a child response**. It is handled by a separate `IClinicianControls` input path; the trial engine never sees it.
-- Esc is allowed at any time during the child flow. It opens the password overlay and pauses the session immediately.
+- `input.clinician_pause_key` (Esc) is a **clinician control, never a patient response**. It is handled by a separate `IClinicianControls` input path; the trial engine never sees it.
+- Esc is allowed at any time during the patient flow. It opens the password overlay and pauses the session immediately.
 - **Pause during an active trial:** the trial is closed at the pause moment and marked invalid with `invalid_reason = clinician_pause` (Esc) or `focus_lost` (window lost focus) or `display_changed` (resolution or display changed). `response_validity` records whatever was observed before the pause.
 - **Pause outside a trial:** no trial is affected.
 - **Resume:** a `resume_countdown_seconds` countdown, then the next planned trial. The interrupted trial is not repeated, so the planned trial count stays fixed.
@@ -842,18 +881,22 @@ detected = trial_validity == valid
 
 ---
 
-## 9. Detection Rates and Directional Patterns [v2.3 — replaces Training Mode]
+## 9. Detection Rates and Directional Patterns [v2.3]
+
+**[v2.12] All statistics in this section use `phase = main` trials only** (§18.1), so sessions stay comparable to sessions run before the confirmation retest existed. Confirmation-phase and control-phase trials are reported separately (§18.4), never folded into these numbers. A training session (`Session.mode = training`) never computes any of these statistics at all (§19.3).
 
 - `detection_rate(r) = detected(r) / valid_trials(r)`; null if 0 valid trials.
 - Overall = `detected / (total − invalid)`.
 - **Directional pattern of missed responses:** for each region, `missed(r)`, `late(r)` and `not_detected(r) = missed(r) + late(r)`, plus `share_of_not_detected(r) = not_detected(r) / Σ not_detected` (null if no not-detected trials). This is descriptive only and is how the report "identifies directional patterns in missed responses".
 - Each region gets a display band (§14.4). Bands describe performance in this session only; they are not recommendations.
-- No training weighting, staircase, or recommendations exist.
+- No assessment-phase weighting, staircase, or recommendations exist. (Region weighting and per-region levels exist only inside training sessions, §19, and never feed back into assessment statistics.)
 - **[v2.4]** Galaxy, mission and rocket are never inputs to any of these calculations.
 
 ---
 
 ## 10. Session Quality [v2.6 clarified]
+
+**[v2.12]** This rule applies to the whole session, counting committed trials and events from **every** phase (`main`, `confirmation`, `control`) — unlike §9's statistics, which are main-phase only. A confirmation phase that runs long or draws extra stray presses can still push a session to WARNING or INVALID; that is intended, since it is still the same patient session.
 
 Inputs (all from stored rows):
 - `total_trials` = trials committed for the session; `invalid_trials`; `early_exit`.
@@ -874,7 +917,7 @@ else:                                                                           
 What these do and do not detect:
 - `stray_presses` detects **excessive discrete presses** between targets (e.g. tapping Space constantly). It does not detect a key held down, because a held key is one press (§7.4).
 - `long_holds` detects a key held down for long periods.
-- Neither proves the child was or was not looking at the screen.
+- Neither proves the patient was or was not looking at the screen.
 
 Unity computes `quality_flag` at session end; Python recomputes it. They must agree (golden fixtures, §23.1).
 
@@ -908,7 +951,7 @@ JSON in `StreamingAssets/CogniVision/profiles/`, copied into `config_snapshot`: 
 - **Physical size**, entered by an admin in Settings, either:
   - `size_source = "diagonal"`: diagonal in inches; width and height are computed assuming square pixels: `width_cm = diag × 2.54 × W / √(W² + H²)`, `height_cm = diag × 2.54 × H / √(W² + H²)` (W, H = native pixels); or
   - `size_source = "measured"`: width and height measured with a ruler (more accurate; recommended).
-- **Viewing distance** is entered by the admin. **The app cannot measure it**; before each session the clinician confirms on System Check that the child is seated at that distance with the screen at eye level. Reports state the distance as "entered, not measured".
+- **Viewing distance** is entered by the admin. **The app cannot measure it**; before each session the clinician confirms on System Check that the patient is seated at that distance with the screen at eye level. Reports state the distance as "entered, not measured".
 - **Allowed ranges** (`display_limits` in the config): diagonal, width, height and distance must fall inside configured ranges, otherwise the profile is rejected as implausible.
 - Profile edits go through Settings (admin), are written to the profile file, approved in the same step (§17.8) and audit-logged (`display_profile_change`).
 
@@ -921,6 +964,7 @@ JSON in `StreamingAssets/CogniVision/profiles/`, copied into `config_snapshot`: 
 
 - Camera vertical FOV = `2 × atan((height_cm/2) / viewing_distance_cm)`. A test asserts Unity's resulting horizontal FOV equals `2 × atan((width_cm/2) / viewing_distance_cm)` within 0.1°.
 - Every report and export carries: **"Laptop display session. Results depend on screen size and viewing distance (entered, not measured)."**
+- **[v2.12] Limitations text**, shown on every report, export and the About screen: "The laptop version tests only the central visual field (about 7 degrees from the centre). Wider coverage needs the future VR headset version. There is no eye tracking, so steady central fixation is not verified. Results must be validated against a standard clinical visual field test before clinical use."
 - **Cockpit on laptop:** the cockpit frame is a thin rim at the screen edges (`cockpit_01_laptop`). It must pass §11.6.
 
 ### 11.4 FOV validation [v2.6 — uses the §5.1 convention]
@@ -961,8 +1005,8 @@ v + r + m ≤ (sin θ ≥ 0 ? up_deg : down_deg)
 A PlayMode test also renders the real cockpit and raycasts from the camera to a grid of target positions covering every region (centre angle, both jitter edges, minimum and maximum eccentricity, and the rim of the largest target). It fails if any ray hits cockpit geometry. The raycast test runs for every rocket skin (trim decals included) and every galaxy. Reject the session if either check fails.
 
 ### 11.7 Calibration [v2.5 software-only]
-- There is no head to calibrate. The Calibration screen is a "get ready" step: the fixation marker is shown, the child is asked to sit back and look at the centre, and presses Space when ready; then a clear success state shows for `success_display_ms`.
-- Before START SESSION the clinician confirms on System Check that the child is seated at the profile's viewing distance with the screen at eye level.
+- There is no head to calibrate. The Calibration screen is a "get ready" step: the fixation marker is shown, the patient is asked to sit back and look at the centre, and presses Space when ready; then a clear success state shows for `success_display_ms`.
+- Before START SESSION the clinician confirms on System Check that the patient is seated at the profile's viewing distance with the screen at eye level.
 
 ### 11.8 Assessment-field background luminance check [v2.4, method made exact v2.6]
 Target visibility depends on what is behind it, so every galaxy must present an equivalent background where targets appear.
@@ -987,17 +1031,19 @@ Target visibility depends on what is behind it, so every galaxy must present an 
 
 ## 12. Pre-Session System Check
 
-Gate before the child flow. Shown on the clinician screen.
+Gate before the patient flow. Shown on the clinician screen. **[v2.12]** Before System Check opens, the clinician has already chosen the session mode (assessment or training, §19.1) and the eye under test (§18.1); both are shown at the top of System Check and cannot be changed without restarting System Check.
 ```
 SYSTEM CHECK
+Session: assessment | training  —  Eye under test: left | right
 ✓ Display ready: primary display, exclusive full-screen at native resolution, pixel and physical aspect ratios match (§11.3)
 ✓ Response key works (press SPACE once)
-✓ Child seated at the viewing distance, screen at eye level (clinician ticks)
+✓ Patient seated at the viewing distance, screen at eye level (clinician ticks)
+✓ Other eye covered with an eye patch (clinician ticks)   [v2.12]
 ✓ Database unlocked and writable (foreign keys enabled, cipher verified)
 ✓ Configuration loaded and validated (FOV, destination body, cockpit window)
 ✓ Settings files match the admin-approved versions (§17.8)   [v2.5]
 ✓ Galaxy catalog valid; galaxies offered: N of M (hidden ones listed with reason)   [v2.4]
-✓ Patient selected, code confirmed, guardian consent recorded
+✓ Patient selected, code confirmed, patient consent recorded
 ✓ Analysis engine available (python + script found)   [warning only]
 READY -> START SESSION
 ```
@@ -1015,45 +1061,50 @@ The friends' UI reference images in `/docs/ui_reference/` are the visual target.
 ```
 [Clinician desktop]
 App start -> Unlock / Login -> Home (patient list) -> Patient detail
-  -> Confirm patient code -> (optional) lock galaxy -> System Check -> START SESSION
-[Child view: dedicated full-screen view on the laptop]
+  -> Confirm patient code -> choose session mode (assessment/training) and eye (left/right) [v2.12]
+  -> (optional) lock galaxy -> System Check (incl. eye-patch confirmation) -> START SESSION
+[Patient view: dedicated full-screen view on the laptop]
 Welcome -> Galaxy Selection -> Mission Briefing (+ intro sequence)
   -> Instructions -> Calibration -> Countdown
   -> Full-screen Space Gameplay (controlled target trials, Detection Feedback,
      scenery and mission events between trials only)
+  -> [v2.12] assessment sessions only: if any region flagged, confirmation phase start
+     message -> confirmation + control trials
   -> outro sequence -> Mission Complete + Cosmetic Unlock
 [Clinician desktop]
-Desktop Results Dashboard (Assessment Report + separate Mission Summary card)
-  -> Session Quality -> (optional) Session Comparison
+Desktop Results Dashboard (Assessment Report incl. confirmation results [v2.12], or
+  Training Report [v2.12] for a training session; separate Mission Summary card)
+  -> Session Quality -> (optional) Session Comparison (assessment sessions, same eye, only)
 Settings (admin): accounts, display profile (screen size, viewing distance), backup/restore, export, retention, about
 ```
-- **[v2.5] Child menu input:** Left/Right arrow keys move the highlight between galaxy cards; Space selects. Mouse clicks also work in menus. Menu presses happen before the assessment begins: they are not trials and are not logged as stray presses. Stray-press logging starts when Countdown starts and ends when the last trial window closes.
+- **[v2.5] Patient menu input:** Left/Right arrow keys move the highlight between galaxy cards; Space selects. Mouse clicks also work in menus. Menu presses happen before the assessment begins: they are not trials and are not logged as stray presses. Stray-press logging starts when Countdown starts and ends when the last trial window closes.
 - If the clinician locked the galaxy, Galaxy Selection shows only that galaxy, preselected.
 - Gameplay always opens as a **dedicated full-screen view** (exclusive full-screen).
-- The results dashboard is a separate clinician screen, never shown during the child flow.
-- Clinician screens are hidden during the child flow. **Esc** opens a clinician pause overlay that requires the clinician password before Abort/Resume.
-- The child never sees patient codes, region names, clinical terms, scores, bands or comparisons.
+- The results dashboard is a separate clinician screen, never shown during the patient flow.
+- Clinician screens are hidden during the patient flow. **Esc** opens a clinician pause overlay that requires the clinician password before Abort/Resume.
+- The patient never sees patient codes, region names, clinical terms, scores, bands or comparisons.
 
-### 13.2 Child-facing screens
-All child screens: dark deep-space look (§14.3), large rounded text, accent-blue glows, world-space canvas.
+### 13.2 Patient-facing screens [v2.12 adult tone]
+All patient screens: dark deep-space look (§14.3), calm legible text at the §14.3 minimum sizes, accent-blue glows, world-space canvas. **[v2.12]** Copy is calm, respectful and adult throughout: no childish exclamations, no "Space Explorer"-style address, no treating the patient as a child. "Great job, Space Explorer!" becomes "Mission complete. Well done."
 
 | Screen | Required content |
 |---|---|
 | Welcome | CogniVision logo, **"SPACE ESCAPE"** title, **START** button (rounded rectangle, §14.6). Cockpit view with the Moon ahead and slow forward drift behind the UI. |
 | **Galaxy Selection [v2.4]** | Horizontal row of galaxy cards in catalog order: preview image, title, one-line mission description. Unlocked cards glow; locked cards are dimmed with a padlock and "Finish the previous mission to unlock". The currently selected rocket skin is shown with a small "Change ship" option listing unlocked skins. No scores, rates or clinical words. |
-| **Mission Briefing [v2.4]** | Child-friendly text for the destination (e.g. "Fly through the Crystal Expanse to reach the ringed planet!"), a large view of the destination body and ship exterior, and a one-line controls reminder ("Look at the centre. Press SPACE when you see a space rock."). Then the galaxy's intro sequence plays. |
+| **Mission Briefing [v2.4]** | Calm, plain text for the destination (e.g. "This mission heads through the Crystal Expanse to the ringed planet."), a large view of the destination body and ship exterior, and a one-line controls reminder ("Look at the centre. Press SPACE when you see a space rock."). Then the galaxy's intro sequence plays. |
 | Instructions | Three icon steps: **"Look at the centre"**, **"Spot the asteroid"**, **"Press SPACE"** (keyboard-key icon); START. Shown when `has_seen_tutorial = 0` (clinician can force it). |
-| Calibration ("Get ready") [v2.5] | Central fixation marker; caption **"Sit back, look at the centre, and press SPACE when you're ready"**; on the press, a clear success state ("Great! You're ready", check pulse) for `success_display_ms`. |
+| Calibration ("Get ready") [v2.5] | Central fixation marker; caption **"Sit back, look at the centre, and press SPACE when you're ready"**; on the press, a clear success state ("Ready.", check pulse) for `success_display_ms`. |
 | Countdown | **"GET READY"** and a three-second countdown 3 → 2 → 1 (`countdown_seconds`), soft tick. |
 | Gameplay | First-person cockpit, forward motion (parallax, star streaks), the galaxy's destination body ahead, realistic rocky target asteroids, central fixation always visible, scenery asteroids and inter-trial mission events per §5.3/§5.5. No HUD, no score, no progress bar. |
 | Detection feedback | Subtle: small green check pulse + soft chime near the fixation, lasting `feedback.duration_ms`. Must finish before the next target can appear (validated in §3.3). Nothing at the target location. |
 | Missed target | The target simply disappears at offset. No feedback of any kind. |
-| Paused (child view) | Neutral "Taking a short break…" with the ship idling; no error colors. |
-| Mission Complete + Unlock [v2.4] | Galaxy name, **"MISSION COMPLETE!"**, "Great job, Space Explorer!", **"You flew past N asteroids!"** where N = all target asteroids shown + scenery passes (every asteroid is passed, so this never reveals performance), the rocket skin's completion animation, and any newly unlocked content ("New galaxy unlocked: Crystal Expanse" + "New ship: Explorer"). **CONTINUE** button (same component as START). Triggers save + analysis. Unlocks are decided only by §2.5 rule 2, never by detection results. |
-| Mission Ended Early [v2.4] | Shown when a session ends with `early_exit`: "Your ship is heading home. You can fly this mission again any time!" No unlocks, no negative wording. |
+| Paused (patient view) | Neutral "Taking a short break…" with the ship idling; no error colors. |
+| **[v2.12] Confirmation phase start** | Shown once, between the main phase and the confirmation phase (§18), only when confirmation trials were added: a short neutral message, e.g. "A few more targets." No mention of which regions are flagged. |
+| Mission Complete + Unlock [v2.4] | Galaxy name, **"MISSION COMPLETE."**, "Well done.", **"You flew past N asteroids."** where N = all target asteroids shown + scenery passes (every asteroid is passed, so this never reveals performance), the rocket skin's completion animation, and any newly unlocked content ("New galaxy unlocked: Crystal Expanse." + "New ship: Explorer."). **CONTINUE** button (same component as START). Triggers save + analysis. Unlocks are decided only by §2.5 rule 2, never by detection results. |
+| Mission Ended Early [v2.4] | Shown when a session ends with `early_exit`: "This mission ended early. It can be run again at any time." No unlocks, no negative wording. |
 | Region Demonstration | Documentation only (Settings → About): eight dashed spokes with region labels and one asteroid per region. The only view with multiple targets. Never reachable during a session. |
 
-### 13.3 Keyboard and mouse in the child flow [v2.5]
+### 13.3 Keyboard and mouse in the patient flow [v2.5]
 - Space is the only response key. Arrow keys and mouse clicks work only in menus (Galaxy Selection, Change ship, START/CONTINUE buttons).
 - The mouse cursor is hidden from Countdown until Mission Complete; mouse clicks during gameplay are ignored (they are not responses).
 - The camera never moves with the mouse; there is no head simulation in this version.
@@ -1066,13 +1117,14 @@ All clinician screens: `panel-light`, rounded cards, navy text, band colors. Per
 |---|---|
 | Login | Username + password, "Use recovery key" link, lockout countdown. First run → Setup (§17.4). |
 | Home | Searchable/filterable patient code list (code, session count, last session date); **New patient** (confirmation); **[v2.6]** "Last backup: N days ago" (highlighted after `backup_reminder_days`); recovery dialog for crashed sessions (§16.4). |
-| Patient detail | Code, created date, consent status (record consent), session list (date, platform, galaxy, mission status, quality, report status), unlocked galaxies/skins, actions: Start Assessment (with optional "Lock galaxy" dropdown of unlocked galaxies), View results, Reassign (confirmation), Reset game progress (admin, confirmation, audit `progress_reset`; never touches assessment data), Delete (typed confirmation). |
+| Patient detail | Code, created date, consent status (record consent), session list (date, **eye [v2.12]**, platform, mode [v2.12], galaxy, mission status, quality, report status), unlocked galaxies/skins, actions: Start session (clinician chooses assessment or training and the eye [v2.12], with optional "Lock galaxy" dropdown of unlocked galaxies), View results, Reassign (confirmation), Reset game progress (admin, confirmation, audit `progress_reset`; never touches assessment data), Delete (typed confirmation). |
 | Confirm code | Large code + session count + last session date; Confirm / Back. |
 | System Check | §12. |
-| **Results Dashboard** | **[v2.7] Three separate status badges at the top, never merged into one "completed"/"successful" label:** Mission (Complete / Ended early), Assessment quality (OK / WARNING / INVALID), Report (Ready / Pending / Failed). An INVALID quality is shown prominently even when the mission unlocked new content. **Trial statistics** cards: Total valid trials, Detected, Missed, Late responses, Detection rate, Mean and median reaction time. **Direction-wise performance**: 8 horizontal bars in canonical order with full names, detection-rate % at the right, bar color = band; per bar a small "missed / late" count. **Detection map**: 8-wedge radial chart (Upper at top, labels around, fixation dot center), wedge color = band, soft radial shading; legend "Higher detection / Mixed detection / Lower detection / No data". **Missed-response pattern**: the region(s) with the largest share of not-detected trials, stated descriptively (e.g. "Most not-detected targets were in Bottom-left (4 of 11)"). **Export** button (§17.7). Every session shows the §11.3 laptop banner. "Report generation pending" + Retry when analysis failed. **[v2.4] Provenance line** (small text): config version, display profile (screen size, viewing distance), assessment seed, catalog/asset versions. |
+| **Results Dashboard** | **[v2.7] Three separate status badges at the top, never merged into one "completed"/"successful" label:** Mission (Complete / Ended early), Assessment quality (OK / WARNING / INVALID), Report (Ready / Pending / Failed). An INVALID quality is shown prominently even when the mission unlocked new content. **[v2.12]** Shown only for an assessment session; a training session shows the Training Report instead (below). **[v2.12] Eye badge**: which eye this session tested, shown prominently; never combined with the other eye's data anywhere on this screen. **Trial statistics** cards (main-phase trials only, §18.4): Total valid trials, Detected, Missed, Late responses, Detection rate, Mean and median reaction time. **Direction-wise performance**: 8 horizontal bars in canonical order with full names, detection-rate % at the right, bar color = band; per bar a small "missed / late" count. **Detection map**: 8-wedge radial chart (Upper at top, labels around, fixation dot center), wedge color = band, soft radial shading, **[v2.12]** CONFIRMED regions outlined; legend "Higher detection / Mixed detection / Lower detection / No data". **Missed-response pattern**: the region(s) with the largest share of not-detected trials, stated descriptively (e.g. "Most not-detected targets were in Bottom-left (4 of 11)"). **[v2.12] Confirmation results** (shown only when at least one region was flagged, §18.2): a table of flagged regions with confirmation trial counts, detected/not-detected, and status (CONFIRMED / NOT CONFIRMED / INCONCLUSIVE), plus the plain-language sentence for each CONFIRMED region (§18.4). **Export** button (§17.7). Every session shows the §11.3 laptop banner. "Report generation pending" + Retry when analysis failed. **[v2.4] Provenance line** (small text): config version, display profile (screen size, viewing distance), assessment seed, catalog/asset versions. |
+| **[v2.12] Training Report** | Shown instead of the Results Dashboard for a training session (§19.3): trials per region, detections per region, level changes (region, old level, new level, reason); the fixed disclaimer "Rehabilitation exercises. Effect on vision has not been established."; no bands, no detection map, never shown among assessment statistics. |
 | **Mission Summary card [v2.4]** | A separate, visually distinct card (navy header, labelled "Game summary (not part of the assessment)") at the bottom of the dashboard: galaxy, mission status, rocket skin, newly unlocked content, scenery asteroids and mission events shown. Never placed among the assessment cards; never uses band colors. |
-| Session Quality | Head movement ("not measured"), early exit, invalid trials (with reasons), stray presses (total and during scenery/mission events), window focus losses, low-frame-rate trials, scenery asteroids shown, galaxy, quality OK / WARNING / INVALID. Descriptive only. |
-| Session Comparison *(optional)* | Only if built: two assessment sessions of the same patient, same platform, quality ≠ invalid, same `scene_limits` and `target_appearance`: table (Detection rate, Mean RT) + two mini detection maps; galaxies shown as context. Label: "Descriptive comparison only. It does not adjust for configuration differences." |
+| Session Quality | Head movement ("not measured"), early exit, invalid trials (with reasons), stray presses (total and during scenery/mission events), window focus losses, low-frame-rate trials, scenery asteroids shown, galaxy, quality OK / WARNING / INVALID. Descriptive only; **[v2.12]** counted across all trial phases (§10). |
+| Session Comparison *(optional)* | Only if built: two **assessment** sessions of the same patient, **[v2.12] same eye**, same platform, quality ≠ invalid, same `scene_limits` and `target_appearance`, **[v2.12]** comparing main-phase statistics only: table (Detection rate, Mean RT) + two mini detection maps; galaxies shown as context. Label: "Descriptive comparison only. It does not adjust for configuration differences." Never offered for a training session. |
 | Settings | Accounts (admin), display profile (screen size, viewing distance), backup/restore, export, retention review, change password, about (version, disclaimer, Region Demonstration). |
 
 ### 13.5 Removed screens [v2.3]
@@ -1084,7 +1136,7 @@ Personalized Training Setup and any training recommendation UI are removed.
 | Several target-like asteroids at once | One target at a time; dim moving scenery only between trials | Each target is one controlled trial (§1, §5.3) |
 | "Visual-field map" | "Detection map" | Avoid clinical-instrument wording (§20) |
 | "Needs training" / medical labels | "Higher / Mixed / Lower detection" | Descriptive language (§20) |
-| "Keep looking at the center" (as a monitored step) | "Look at the centre … press SPACE when you're ready" | The instruction is kept, but nothing measures where the child looks (§15) |
+| "Keep looking at the center" (as a monitored step) | "Look at the centre … press SPACE when you're ready" | The instruction is kept, but nothing measures where the patient looks (§15) |
 | Bars in non-canonical order | Canonical order | §1 |
 | Smooth blended heatmap | 8 discrete band-colored wedges with soft shading | Shared band function |
 | Bright Moon or cockpit parts near targets | Small dim Moon in central zone; cockpit clear window validated | §11.5, §11.6 |
@@ -1117,13 +1169,13 @@ Personalized Training Setup and any training recommendation UI are removed.
 ### 14.2 Art direction [v2.9]
 | Layer | Style | Direction |
 |---|---|---|
-| Child menus (Welcome, Galaxy Selection, Mission Briefing, Instructions, Calibration, Countdown, Pause, Mission Complete) | **Spatial-style UI** with soft glass panels and soft rounded buttons | See "Spatial-style child UI" below. Match the reference image's palette, glow and typography. |
+| Patient menus (Welcome, Galaxy Selection, Mission Briefing, Instructions, Calibration, Countdown, Pause, Mission Complete) | **Spatial-style UI** with soft glass panels and soft rounded buttons | See "Spatial-style patient UI" below. Match the reference image's palette, glow and typography. |
 | Gameplay (Countdown end → last trial) | **Minimal** | Only the cockpit at the edges, the fixation target, one target at a time, scenery between trials, and the small detection check. No panels, glass, blur or glow anywhere in the assessment field (§11.8). |
 | Cockpit and space | Realistic 3D (semi-realistic) | First-person cockpit as real geometry, calm cinematic space, destination body ahead. |
 | Target asteroids | Realistic rocky, controlled luminance | §5.2. |
 | Clinician screens | **Minimal, flat, bento grid** | Light background, high contrast, cards of different sizes in a grid; no glass, blur, glow or 3D. Match the reference image's dashboard layout with the §13.6 changes. |
 
-**Spatial-style child UI.** On the laptop, menus are **world-space panels floating inside the cockpit**, in front of the windscreen, so they have real depth instead of being flat overlays. The same panels become true spatial UI in the future headset version (Appendix C) without redesign.
+**Spatial-style patient UI.** On the laptop, menus are **world-space panels floating inside the cockpit**, in front of the windscreen, so they have real depth instead of being flat overlays. The same panels become true spatial UI in the future headset version (Appendix C) without redesign.
 - **Placement:** panels sit at `spatial_ui.panel_distance_m` in front of the camera, centred on the forward axis, slightly curved toward the viewer (`spatial_ui.panel_curve_deg`). Galaxy cards are arranged on a gentle arc (`spatial_ui.card_arc_radius_m`, `spatial_ui.card_spacing_deg`); the highlighted card moves toward the viewer by `spatial_ui.focus_push_m` and grows slightly (`spatial_ui.focus_scale`).
 - **Depth cues:** a soft contact shadow under each panel, a thin bright rim on the panel edge, and the cockpit frame visibly in front of the panels at the screen edges. The camera stays fixed on the laptop (no head movement); a very slow idle float (`spatial_ui.idle_float_amplitude_m`, `spatial_ui.idle_float_period_s`) gives life.
 - **Panels:** soft glass — rounded corners `spatial_ui.panel_radius_px`, tinted navy (`panel-navy`) at `spatial_ui.panel_opacity` (0.80–0.85, so text stays readable over stars), light blur of the background behind the panel (`spatial_ui.panel_blur_px`), thin rim in `accent-blue`.
@@ -1137,7 +1189,7 @@ Personalized Training Setup and any training recommendation UI are removed.
 ### 14.3 Design tokens
 | Token | Value | Use |
 |---|---|---|
-| bg-deep-space | #050915 → #0a1230 radial gradient | child screens |
+| bg-deep-space | #050915 → #0a1230 radial gradient | patient screens |
 | panel-navy | #0d1530, border #1e2b52 | dark cards/headers |
 | panel-light | #f4f7ff, border #dbe3f7 | clinician screens only |
 | accent-blue | #4fb3ff (glow) / #2563eb (solid) | titles, buttons, fixation, progress |
@@ -1148,8 +1200,10 @@ Personalized Training Setup and any training recommendation UI are removed.
 | band-lower | #f0554a | < 60% |
 | band-none | #b8c0d6 | no data |
 | Corner radius | 14–18 px outer, 8–10 px inner | |
+| **[v2.12]** patient_body_font_size_px_min | 28 (at 1080p) | minimum body text size on every patient screen |
+| **[v2.12]** patient_heading_font_size_px_min | 40 (at 1080p) | minimum heading text size on every patient screen |
 
-Update token values to match the reference images if they differ; keep them in `config/design_tokens.json` (§0.3). No hard-coded colors elsewhere; Python's detection map reads the same file.
+Update token values to match the reference images if they differ; keep them in `config/design_tokens.json` (§0.3). No hard-coded colors elsewhere; Python's detection map reads the same file. **[v2.12] Readability for older adult patients:** every patient screen's body text is at least `patient_body_font_size_px_min` and every heading at least `patient_heading_font_size_px_min` at 1080p (scaled proportionally at other resolutions), and every text/background pairing on a patient screen meets WCAG AA (4.5:1 normal text, 3:1 large text) — the same contrast test already required for spatial-style panels (§14.2) is extended to check every patient screen, not only panels.
 
 ### 14.4 Display bands (not medical thresholds) [v2.3 labels]
 One shared function (C# and Python), boundaries read from the config `bands` block (shown here with default values):
@@ -1163,11 +1217,11 @@ One shared function (C# and Python), boundaries read from the config `bands` blo
 
 ### 14.5 Consistency rules
 - One fixation component. START and CONTINUE share one button component.
-- Clinician screens always light; child screens always dark. Never mixed.
-- No red or negative iconography in child screens.
+- Clinician screens always light; patient screens always dark. Never mixed.
+- No red or negative iconography in patient screens.
 - Region order always canonical.
 - Never use "Normal / Abnormal / Defective", "needs treatment", or diagnostic language in UI, code, comments, or reports.
-- **[v2.4]** Game words (mission, galaxy, ship, unlock) appear only in child screens and the Mission Summary card. Assessment words (detection, trial, region) never appear in child screens.
+- **[v2.4]** Game words (mission, galaxy, ship, unlock) appear only in patient screens and the Mission Summary card. Assessment words (detection, trial, region) never appear in patient screens.
 
 ### 14.6 Polish and anti-template rules [v2.10]
 The app must look deliberately designed for this project, not like a generic AI-generated template. These rules apply to every screen and every user-visible string. Where they conflict with the reference image, these rules win.
@@ -1178,7 +1232,7 @@ The app must look deliberately designed for this project, not like a generic AI-
 - **No emoji anywhere** (UI, strings, reports, exports, docs shown to users). Icons come from one consistent icon set (vector sprites listed in `/docs/asset_licenses.md`).
 - **No AI-generated images or artwork** in the shipped app (no AI "slop" photos, illustrations or textures). Use original, CC0 or properly licensed assets, recorded in `/docs/asset_licenses.md`. The reference image is a layout guide only and is never shipped.
 - **No cursor effects or animations** (custom trailing cursors, glow cursors, magnetic buttons).
-- **No gimmick motion:** no scroll-triggered animations, parallax scrolling, bouncing or auto-playing counters on clinician screens. Child-screen motion is limited to §14.2 (depth transitions, idle float) and respects reduced motion.
+- **No gimmick motion:** no scroll-triggered animations, parallax scrolling, bouncing or auto-playing counters on clinician screens. Patient-screen motion is limited to §14.2 (depth transitions, idle float) and respects reduced motion.
 - **No horizontal scrolling or clipped content** on any clinician screen at any supported window size (§22.1). Long tables scroll vertically only.
 
 **Content and numbers**
@@ -1206,7 +1260,7 @@ The app must look deliberately designed for this project, not like a generic AI-
 ## 15. Fixation vs. Head Orientation
 
 No eye tracking. The system measures head orientation relative to the fixation target, not gaze.
-- Calibration copy: "Sit back, look at the centre, and press SPACE when you're ready." The app never claims to check where the child is looking.
+- Calibration copy: "Sit back, look at the centre, and press SPACE when you're ready." The app never claims to check where the patient is looking.
 - Fields are `head_yaw/pitch/roll`, never `gaze_*`.
 - `/docs/head_orientation.md`: "True gaze/fixation monitoring requires eye tracking and is out of scope for this MVP; head orientation is used as a proxy." **[v2.5]** In this software-only version there is no head tracking at all; the report states "Head movement: not measured", so a clinician knows fixation was not monitored.
 
@@ -1215,37 +1269,40 @@ No eye tracking. The system measures head orientation relative to the fixation t
 ## 16. Python Analysis and Error Handling
 
 ### 16.1 Responsibilities
+**[v2.12]** This pipeline runs only for `Session.mode = assessment`; a training session never calls `analyze.py` at all and gets the separate Training Report built directly from `TrainingRegionLevel`/`Trial` rows by Unity (§19.3).
 1. Read the key from stdin; open the DB read-only with §4.1 settings.
 2. Read Session, Trial, SessionEvent and GameplayEvent rows for `session_id`, and the GameplaySession row for context only.
-3. From **Trial rows only**: totals, detected, missed, late, invalid; overall rate; mean and median RT (**detected trials only**); per-region valid trials, detected, missed, late, not-detected share, rate, mean RT — canonical order.
-4. Apply §10 quality rules. Count scenery/mission events and stray presses during them for the quality section only.
-5. Assign bands (§14.4).
-6. Render the 8-wedge detection map (matplotlib polar bars, band colors, Upper at top) to an in-memory PNG.
-7. *(optional)* Comparison with the most recent prior session: same patient, same platform, `quality_flag ≠ invalid`, same `scene_limits` + `target_appearance` hash. Galaxy may differ (§11.8 makes them equivalent) but is reported. Otherwise `comparison: null`.
-8. **[v2.4]** Copy gameplay context and provenance from `config_snapshot` / GameplaySession into `gameplay_context` and `provenance`. These never feed steps 3–7.
-9. Print the envelope (§2.4) to stdout.
+3. From **Trial rows with `phase = 'main'` only**: totals, detected, missed, late, invalid; overall rate; mean and median RT (**detected trials only**); per-region valid trials, detected, missed, late, not-detected share, rate, mean RT — canonical order.
+4. **[v2.12]** From **Trial rows of every phase**: the confirmation results block (§18.3–§18.4) — flag check against the main-phase per-region not-detected counts, then confirmation status per flagged region from `phase = 'confirmation'` trials, plus a summary count of `phase = 'control'` trials shown/detected.
+5. Apply §10 quality rules over trials and events of **every phase**. Count scenery/mission events and stray presses during them for the quality section only.
+6. Assign bands (§14.4) to main-phase regions.
+7. Render the 8-wedge detection map (matplotlib polar bars, band colors, Upper at top, **[v2.12]** CONFIRMED regions outlined) to an in-memory PNG.
+8. *(optional)* Comparison with the most recent prior session: same patient, **[v2.12] same eye**, same platform, `quality_flag ≠ invalid`, same `scene_limits` + `target_appearance` hash, **[v2.12]** `mode = assessment`. Galaxy may differ (§11.8 makes them equivalent) but is reported. Otherwise `comparison: null`. Comparison itself uses main-phase statistics only.
+9. **[v2.4]** Copy gameplay context and provenance from `config_snapshot` / GameplaySession into `gameplay_context` and `provenance`. These never feed steps 3–8.
+10. Print the envelope (§2.4) to stdout.
 
-### 16.2 Report JSON schema [v2.4]
-The report is the **Assessment Report**. The **Mission Summary** is built separately by Unity from GameplaySession/GameplayEvent/PlayerProgress and is never part of `regions`, `detection_map`, `missed_pattern` or any statistic.
+### 16.2 Report JSON schema [v2.4, extended v2.12]
+The report is the **Assessment Report**. The **Mission Summary** is built separately by Unity from GameplaySession/GameplayEvent/PlayerProgress and is never part of `regions`, `detection_map`, `missed_pattern`, `confirmation_results` or any statistic. **[v2.12]** This schema applies to assessment sessions only (§16.1); the Training Report (§19.3) is a separate, simpler structure that never uses `regions`/`detection_map`/bands.
 
-Mandatory: `schema_version`, `generated_at`, `session_id`, `patient_id`, `mode`, `platform`, `quality_flag`, `total_trials`, `valid_trials`, `detected_trials`, `missed_trials`, `late_trials`, `invalid_trials`, `overall_detection_rate`, `mean_rt_ms`, `median_rt_ms`, `regions`, `detection_map`, `missed_pattern`, `comparison`, `provenance` [v2.4].
+Mandatory: `schema_version`, `generated_at`, `session_id`, `patient_id`, `mode`, `eye` [v2.12], `platform`, `quality_flag`, `total_trials`, `valid_trials`, `detected_trials`, `missed_trials`, `late_trials`, `invalid_trials`, `overall_detection_rate`, `mean_rt_ms`, `median_rt_ms`, `regions`, `detection_map`, `missed_pattern`, `confirmation_results` [v2.12], `comparison`, `provenance` [v2.4].
 Additional permitted fields: `analysis_version`, `config_version`, `quality`, `gameplay_context` [v2.4], `warnings`.
 
 ```json
 {
-  "schema_version": "2.1",
-  "analysis_version": "1.1",
-  "config_version": "2.4",
+  "schema_version": "2.2",
+  "analysis_version": "1.2",
+  "config_version": "2.12",
   "generated_at": "ISO-8601",
   "session_id": "GUID",
   "patient_id": "CV-XXXXXX",
   "mode": "assessment",
+  "eye": "left",
   "platform": "laptop_display",
   "quality_flag": "ok",
   "quality": { "head_movement_warnings": null, "early_exit": false, "invalid_ratio": 0.0,
                "stray_presses": 2, "stray_presses_during_scenery": 1, "long_holds": 0,
                "focus_losses": 0, "display_changes": 0, "clinician_pauses": 0, "low_framerate_trials": 0,
-               "planned_trials": 50,
+               "planned_trials": 54,
                "scenery_asteroids_shown": 9, "mission_events_shown": 2 },
   "provenance": { "config_sha256": "…", "display_profile_id": "laptop_display_default",
                   "assessment_seed": 184223, "catalog_version": "1.0",
@@ -1261,15 +1318,22 @@ Additional permitted fields: `analysis_version`, `config_version`, `quality`, `g
                  "mean_rt_ms": 590, "band": "higher" } ],
   "detection_map": [ { "region": "UL", "value": 0.8333, "band": "higher" } ],
   "missed_pattern": { "total_not_detected": 11, "top_regions": ["BL"] },
+  "confirmation_results": {
+    "regions": [ { "region": "BL", "flagged": true, "confirmation_trials": 4,
+                   "detected": 0, "not_detected": 4, "status": "CONFIRMED" } ],
+    "control_trials_shown": 4, "control_trials_detected": 3
+  },
   "comparison": null,
   "warnings": []
 }
 ```
-- `regions`/`detection_map` always have 8 entries in canonical order; no valid trials ⇒ rate, value, band null.
-- `regions[].trials` counts valid trials only.
-- `missed_pattern.top_regions`: region(s) tied for the highest `not_detected_share`; empty if `total_not_detected = 0`.
+- `regions`/`detection_map` always have 8 entries in canonical order; no valid trials ⇒ rate, value, band null. These count `phase = 'main'` trials only.
+- `regions[].trials` counts valid main-phase trials only.
+- `missed_pattern.top_regions`: region(s) tied for the highest `not_detected_share`, computed from main-phase trials only; empty if `total_not_detected = 0`.
+- **[v2.12]** `confirmation_results.regions` lists every region with `flagged = true` (§18.2); unflagged regions are omitted here (they are reported as NOT TESTED by omission — the dashboard shows all 8 regions and fills in NOT TESTED for any region absent from this array). `confirmation_results` itself is `null` when no region was flagged (no confirmation phase ran).
+- `total_trials`, `valid_trials`, `detected_trials`, `missed_trials`, `late_trials`, `invalid_trials` and `overall_detection_rate` count **main-phase trials only** (§18.4); confirmation- and control-phase trial counts live only inside `confirmation_results`.
 - Scenery and mission-event data appear only inside `quality`; galaxy, mission and rocket appear only inside `gameplay_context`. Neither is a clinical variable, and the dashboard labels `gameplay_context` "Game context (not part of the assessment)".
-- The report and dashboard must never infer a diagnosis, disease severity or treatment need from mission progress or directional detection counts.
+- The report and dashboard must never infer a diagnosis, disease severity or treatment need from mission progress, directional detection counts or confirmation status (§20).
 - **[v2.6] Numeric rules shared by C# and Python** (so golden fixtures match exactly):
   - Rates are computed from integer counts using exact decimal arithmetic (C# `decimal`, Python `decimal.Decimal`), then rounded to 4 decimal places with **round-half-to-even**.
   - `mean_rt_ms` = sum of detected trials' `reaction_time_ms` ÷ count, exact decimal, rounded to an integer with round-half-to-even. `median_rt_ms` = middle value of the sorted list; for an even count, the mean of the two middle values, rounded the same way.
@@ -1277,9 +1341,10 @@ Additional permitted fields: `analysis_version`, `config_version`, `quality`, `g
   - Missing values are JSON `null`, never 0, `NaN` or an empty string.
   - Arrays are always in canonical region order; JSON object key order is not significant.
   - Golden fixtures compare parsed JSON for exact equality (no float tolerance is needed because both sides round the same exact decimals).
-- Invariants (unit-tested in both languages):
+- Invariants (unit-tested in both languages), all computed over `phase = 'main'` trials only:
   - `total = detected + missed + late + invalid`
   - `valid_trials = detected + missed + late = Σ regions[].trials`
+  - **[v2.12]** `confirmation_results.regions[].confirmation_trials = confirmation_results.regions[].detected + confirmation_results.regions[].not_detected`; every region in `confirmation_results.regions` has `flagged = true`.
 - Rates rounded to 4 decimals in JSON; displayed as whole percent.
 
 ### 16.3 Error handling [v2.6]
@@ -1293,8 +1358,8 @@ Additional permitted fields: `analysis_version`, `config_version`, `quality`, `g
 | DB write fails | See §16.4. A record that is written successfully on any retry is stored exactly as captured and **stays valid**. |
 | Python analysis fails | `report_status = failed`; "Report generation pending" + Retry; dashboard shows live counts from Trial rows. Never changes session status, quality or mission completion. |
 | App crashes or power is lost | See §16.4 |
-| Any early exit (abort, crash) | `GameplaySession.mission_status = incomplete`; no unlocks; committed trials kept; child sees "Mission Ended Early" when the app is still running |
-| Galaxy/skin assets fail to load | Detected before Countdown; galaxy hidden and clinician told; child returns to Galaxy Selection. Never swap scenes mid-session |
+| Any early exit (abort, crash) | `GameplaySession.mission_status = incomplete`; no unlocks; committed trials kept; patient sees "Mission Ended Early" when the app is still running |
+| Galaxy/skin assets fail to load | Detected before Countdown; galaxy hidden and clinician told; patient returns to Galaxy Selection. Never swap scenes mid-session |
 | Frame rate below `quality.low_framerate_fps` during a trial | Count in `low_framerate_trials`; trial stays valid; shown descriptively |
 | Wrong DB key / corrupt DB | Never overwrite or recreate an existing DB; clear error; point to restore |
 
@@ -1305,7 +1370,7 @@ Additional permitted fields: `analysis_version`, `config_version`, `quality`, `g
 - A Trial row is written once, at `LOG_TRIAL` (after its window closed). There is no partial trial row.
 
 **Write failures during a session**
-1. Retry up to `failure_handling.db_write_max_retries` with `db_retry_backoff_ms`; log `db_write_retry`. Clinician screen shows a neutral "saving…" note; the child flow continues.
+1. Retry up to `failure_handling.db_write_max_retries` with `db_retry_backoff_ms`; log `db_write_retry`. Clinician screen shows a neutral "saving…" note; the patient flow continues.
 2. If retries are exhausted, the record stays in the queue and is retried during every inter-trial interval.
 3. At session end, if anything is still queued: navigation is blocked with "Some results are not saved yet" and two options: **Retry now**, or **Save emergency file**.
 4. **Emergency file:** the queued records are written as an encrypted `.cvd` file (§17.3 format, keys derived from the master key) to the data folder and, if chosen, a second folder (e.g. a USB drive). Audit `emergency_dump_created`.
@@ -1332,10 +1397,10 @@ Additional permitted fields: `analysis_version`, `config_version`, `quality`, `g
 5. Before a session, the clinician confirms the code. Reassigning a session needs explicit confirmation, audit-logged.
 6. Deleting a session or a patient history requires typing the patient code.
 7. Clinicians keep the code → person mapping outside the system. Reminder shown on New patient.
-8. **Guardian consent** (checkbox + consent form version) required before the first session.
+8. **[v2.12]** **Patient consent** (checkbox + consent form version) required before the first session. The clinician ticks "patient is an adult"; no age or date of birth is stored.
 
 ### 17.2 Threat model and constants
-Protect against: a lost or stolen laptop, another Windows user on the same laptop, a child or bystander opening clinician screens, accidental plaintext leaks (logs, temp files, exports), and accidental data loss.
+Protect against: a lost or stolen laptop, another Windows user on the same laptop, a bystander opening clinician screens, accidental plaintext leaks (logs, temp files, exports), and accidental data loss.
 Not in scope: a compromised Windows account with malware running while the app is unlocked.
 
 `Scripts/Security/SecurityConstants.cs` (compile-time, not config):
@@ -1396,7 +1461,7 @@ An attacker-supplied iteration count is never used directly; values outside the 
 No keystore and no DB ⇒ Setup wizard: create admin (password twice) → generate MK → show recovery key → re-type it → create DB with schema → audit `account_create`. If a DB exists without a keystore (or vice versa), **stop with an error**; never create a new key over existing data.
 
 ### 17.5 Accounts, roles and authorization
-- Roles: **admin** and **clinician**. The child never logs in and never sees clinician screens.
+- Roles: **admin** and **clinician**. The patient never logs in and never sees clinician screens.
 - **[v2.7] Lockout persistence:**
   - Every failed login updates `failed_attempts` and, if needed, `locked_until` (UTC epoch ms) in the keystore **before** the error is shown. The keystore is saved atomically: write a new file in the same folder, flush it to disk, then replace the old file (Windows `File.Replace`). A crash or restart can never reset a lockout.
   - Clock rollback: the keystore also stores `last_seen_utc_ms`. Lockout expiry is measured against `max(now, last_seen_utc_ms)`, so setting the Windows clock back does not end a lockout early.
@@ -1410,7 +1475,7 @@ No keystore and no DB ⇒ Setup wizard: create admin (password twice) → genera
 | View patient list and patient detail | ✓ | ✓ | |
 | Create patient, record consent | ✓ | ✓ | confirmation dialog |
 | Start assessment session, lock galaxy | ✓ | ✓ | code confirmed, consent recorded, System Check passed |
-| Pause / abort a running child session | ✓ | ✓ | clinician password re-entered (Esc overlay) |
+| Pause / abort a running patient session | ✓ | ✓ | clinician password re-entered (Esc overlay) |
 | View results, session quality, report | ✓ | ✓ | |
 | Mark crashed session incomplete / discard | ✓ | ✓ | confirmation |
 | Reassign a session to another patient | ✓ | ✓ | confirmation + type the target patient code |
@@ -1427,8 +1492,8 @@ No keystore and no DB ⇒ Setup wizard: create admin (password twice) → genera
 
 - Authorization is checked against the role stored in the keystore entry that unlocked the session; the role cannot be changed from inside a running login.
 - New accounts get the current MK wrapped with their password. Disabling removes the wrapped key. Password change re-wraps; MK unchanged.
-- **Idle lock:** clinician screens lock after `idle_lock_minutes`; MK stays in memory only if a child session is running, otherwise it is zeroed. A running child session is never interrupted.
-- Esc during a child session requires the clinician password.
+- **Idle lock:** clinician screens lock after `idle_lock_minutes`; MK stays in memory only if a patient session is running, otherwise it is zeroed. A running patient session is never interrupted.
+- Esc during a patient session requires the clinician password.
 
 ### 17.6 Data handling rules
 - All patient data lives in the encrypted DB only. No temp files, caches, screenshots, or crash dumps containing it. **[v2.7]** Export and backup files are assembled in memory and written directly to their destination; nothing is staged in a temp folder.
@@ -1495,46 +1560,99 @@ Config files are plain JSON so they are easy to review, but they change what is 
 
 ---
 
-## 18. (reserved)
+## 18. One Eye Per Session and Confirmation Retest [v2.12]
 
-## 19. (reserved)
+### 18.1 One eye at a time
+- Every assessment and training session tests exactly **one eye**: `Session.eye = left | right`, chosen by the clinician before System Check (§12).
+- On System Check the clinician confirms, with a required checkbox, that the other eye is covered with an eye patch. Start is blocked until this is ticked, the same way consent and the response-key check block it (§12).
+- A full assessment visit is one session per eye (two separate `Session` rows, same patient, same `started_by` visit in practice but no schema link beyond `patient_id` — they are two ordinary sessions).
+- The Results Dashboard shows each eye separately: direction bars, detection map and confirmation results are never combined across eyes, and the dashboard's session list/filters let the clinician see left-eye and right-eye sessions distinctly (§13.4).
+- Session Comparison (§13.4, optional), the confirmation logic (§18.2–§18.4) and training region weighting (§19.2) only ever use sessions of the same patient **and** the same eye. A comparison or weighting calculation that would otherwise pick the most recent session of the right eye for a left-eye session simply skips it, exactly as it already skips sessions of a different `scene_limits`/`target_appearance` (§16.1).
+- `eye` is on every assessment and training session row, in `config_snapshot` (§3.3), in the report JSON (§16.2) and in every export (§17.7); `config/schema_enums.json` carries the `session_eye` enum.
+
+### 18.2 Confirmation retest (assessment sessions only)
+After all main-phase trials (`phase = main`) are logged, before the session is treated as complete:
+1. **Flagging.** A region is **flagged** if it has at least `confirmation.trigger_min_not_detected` (default 2) not-detected valid main-phase trials (missed + late, same definition as §9's `not_detected(r)`).
+2. **Extra trials.** For each flagged region, add `confirmation.trials_per_region` (default 4) trials in that region with `phase = confirmation`. Also add `confirmation.control_trials` (default 4, total, not per region) trials with `phase = control`, drawn from unflagged regions, so the patient cannot predict from the trial count alone whether a region is being retested.
+3. **Cap.** The total of confirmation + control trials added is capped at `confirmation.max_extra_trials` (default 24). If flagging more regions than the cap allows, flagged regions are prioritized by **most not-detected main-phase trials first**; ties are broken by canonical region order (UL, U, UR, R, BR, B, BL, L). Control trials are dropped first if the cap is tight, then lowest-priority flagged regions' confirmation trials, always keeping whole regions together (never adding only some of a flagged region's 4 confirmation trials).
+4. **Same rules, continued stream.** Confirmation and control trials use the same stimulus ranges and timing as the main phase (same config, same `size_range_deg`/`brightness_range`/`exposure_ms_range`/windows). They draw from **PRNG stream 1, continuing immediately after the main-phase sequence** (§6.1) — the main-phase trials' own parameters are never redrawn or changed by what follows. Confirmation and control trials are shuffled together as one set (not confirmation-then-control) using the same run-repair rule (`max_consecutive_same_region`, §6.3) applied across this whole extra set.
+5. **Transition.** A short neutral patient-facing message is shown between the main phase and the confirmation phase (§13.2), but only when at least one extra trial was added; if no region was flagged, the session proceeds straight to Mission Complete exactly as before.
+6. **Planned count.** `Session.planned_trial_count` is finalized once (main-phase count, or main-phase count plus the confirmation/control trials actually added after flagging) and is fixed from that point on — an interrupted confirmation trial is not repeated, the same rule as the main phase (§16.4).
+
+### 18.3 Confirmation outcome
+For each **flagged** region:
+- **CONFIRMED** if at least `confirmation.confirm_min_not_detected` (default 3) of its valid confirmation-phase trials are not detected.
+- **NOT CONFIRMED** otherwise, provided at least `confirmation.confirm_min_not_detected` valid confirmation trials exist for that region.
+- **INCONCLUSIVE** if fewer valid confirmation trials remain for that region than `confirmation.confirm_min_not_detected` (e.g. several were invalidated by a focus loss).
+
+Unflagged regions are **NOT TESTED** (no confirmation trials were ever generated for them; control trials do not change this — control trials exist only to avoid revealing which regions are flagged, and are never used to confirm or rule out a region).
+
+**The app never says glaucoma is present, absent, worse or better**, in any of these states, on any screen, report or export (§20).
+
+### 18.4 Reporting
+- Main-phase statistics (§9: rates, reaction times, detection map, bands, `missed_pattern`, Session Comparison) use **main-phase trials only**, unchanged in shape from pre-v2.12 sessions, so sessions stay comparable over time.
+- Confirmation results are a **separate report block**, one entry per region: `region`, `flagged` (bool), `confirmation_trials` (count), `detected`, `not_detected`, `status` (`CONFIRMED` / `NOT_CONFIRMED` / `INCONCLUSIVE` / `NOT_TESTED`). Control-phase trials are reported only as counts (how many were shown, detected) under the confirmation block's summary, never attributed to a specific region's confirmation status.
+- The Results Dashboard (§13.4) outlines CONFIRMED regions on the detection map and lists them in plain descriptive words, e.g. "Reduced detection confirmed in Bottom-left (main: 4 of 6 not detected; confirmation: 4 of 4 not detected)." NOT CONFIRMED and INCONCLUSIVE regions are listed only in the confirmation detail table, not called out on the map.
+- Session quality (§10) is computed over the whole session (all phases). Mission completion (§2.5) requires every planned trial across main, confirmation and control phases to have been presented.
+
+## 19. Rehabilitation Training Sessions [v2.12, restores and adapts the v2.2 Training Mode]
+
+### 19.1 Scope and framing
+- `Session.mode = training` is chosen by the clinician before System Check, instead of `assessment`. A session is never both.
+- Training sessions use the same gameplay, scene, galaxies and rocket skins as assessment sessions; the difference is entirely in **which trial parameters are drawn and from which region**, and in what the session feeds back into.
+- **Wording:** "training session" and "rehabilitation exercises" are allowed, user-facing terms. **Forbidden in all user-visible text:** any claim that training restores, repairs, improves or protects vision, or slows glaucoma (§20 forbidden phrases). Clinician screens that start or show a training session display: "Rehabilitation exercises. Effect on vision has not been established."
+
+### 19.2 Region weighting and per-region levels
+- **Weighting source:** the most recent **eligible** assessment session for the same patient, same eye, same platform, with `quality_flag ≠ invalid`. If none exists, all regions are weighted equally (same as assessment).
+- **Weight formula:** `weight(r) = 1 − main_phase_detection_rate(r)` from that assessment (null-rate regions, i.e. no valid main-phase trials, use the equal-weight fallback for that region only). A region whose confirmation status is **CONFIRMED** (§18.3) has its weight multiplied by `training.confirmed_region_multiplier` (default 1.5). Every weight is then floored at `training.min_region_weight_fraction` (default 0.05) of the maximum weight, so no region is ever fully excluded from training.
+- **Per-region, per-eye difficulty levels** (1–3, `TrainingRegionLevel`, §4): level determines which `training.levels[]` entry's size/brightness/exposure ranges a training trial in that region draws from (level 1 = easiest/largest/brightest/longest, level 3 = hardest). A region with no stored level starts at level 1.
+- **Level changes**, evaluated after each training trial in that region: two **consecutive** valid detections → level up (capped at 3); one valid miss or late → level down (floored at 1), resetting the consecutive-detection counter; an invalid trial changes nothing (same rule as §8's exclusion of invalid trials from any statistic).
+- **Levels are saved only if the session's overall quality (§10) is not invalid** — an invalid training session's level changes are discarded, matching the same principle as §16.4 ("never invented"/never trusted when the session itself was unreliable).
+- Training trial generation never reads an assessment session's config beyond the weighting input above; it never changes the main assessment config, and assessment sessions never read `TrainingRegionLevel` or weighting (§4.1 separation rule).
+
+### 19.3 Reporting, exclusion and mission completion
+- Training sessions are **excluded from every assessment statistic, Session Comparison and confirmation calculation** (§9, §18). A training session never runs the main-phase report pipeline (§16) at all; it has its own, separate report.
+- **Training report:** trials per region, detections per region, and the level changes that occurred (region, old level, new level, reason). No bands, no "higher/mixed/lower detection" language, no detection map — those are assessment-only presentations tied to the §14.4 band function, which training never uses.
+- Training sessions can complete missions and unlock galaxies/rocket skins exactly like assessment sessions (§2.5 rule 2: presenting every planned trial), since progression is already defined to depend only on trial presentation, never on detection performance or on `Session.mode`.
+- Quality rules (§10) apply to training sessions exactly as to assessment sessions (same inputs, same thresholds); a training session can be INVALID, WARNING or OK the same way.
 
 ## 20. Validation and Language Rules
-- Use one phrase everywhere: **"visual-response assessment prototype."** Never "clinical-style visual-field assessment", "visual field test", or "training".
-- Not a clinically validated visual-field instrument; not validated against standard automated perimetry.
-- Never claim or imply diagnostic accuracy, treatment, restoration of vision, or slowing of disease progression. Never state that a region "needs treatment" or "needs training".
-- Descriptive band language only (higher / mixed / lower detection).
+- Use one phrase everywhere for the assessment itself: **"visual-response assessment prototype."** Never "clinical-style visual-field assessment" or "visual field test" for the assessment. **[v2.12]** "Training session" and "rehabilitation exercises" are allowed, but only to name the separate training-mode feature (§19) — never as another name for the assessment phase, and never implying the assessment itself trains or treats anything.
+- Not a clinically validated visual-field instrument; not validated against standard automated perimetry. The app never states a diagnosis; the clinician interprets the results (§1).
+- Never claim or imply diagnostic accuracy, treatment, restoration of vision, or slowing of disease progression. Never state that a region "needs treatment" or "needs training". **[v2.12]** Specifically forbidden, in any user-visible text (screens, reports, exports): any claim that training/rehabilitation exercises restore, repair, improve or protect vision, or slow glaucoma or any disease progression. The only permitted framing is the fixed clinician-facing sentence: "Rehabilitation exercises. Effect on vision has not been established." (§19.1).
+- Descriptive band language only (higher / mixed / lower detection); descriptive confirmation status language only (CONFIRMED / NOT CONFIRMED / INCONCLUSIVE / NOT TESTED, §18.3). **[v2.12]** The app never says glaucoma is present, absent, worse or better, in any band, confirmation status, report or export.
 - Exports and printed reports carry: "For research/screening-support use only; not a substitute for clinical visual-field testing."
-- **[v2.4]** Never mention glaucoma or any condition in child screens, mission text, galaxy/rocket names or the Mission Summary. Clinician-facing text may mention glaucoma only in the About/disclaimer text stating that the prototype does not diagnose it.
-- **[v2.4]** Neither mission completion nor a low regional detection rate may be presented as a diagnosis, a sign of disease, or a reason for treatment.
+- **[v2.4]** Never mention glaucoma or any condition in patient screens, mission text, galaxy/rocket names or the Mission Summary. Clinician-facing text may mention glaucoma only in the About/disclaimer text stating that the prototype does not diagnose it, and in the clinician-facing training disclaimer above.
+- **[v2.4]** Neither mission completion nor a low regional detection rate (nor, **[v2.12]**, a confirmation status) may be presented as a diagnosis, a sign of disease, or a reason for treatment.
 - Formal clinical validation (comparison against an accepted reference assessment) is a separate future workstream.
 
-## 21. Out of Scope for this version [v2.5 revised]
+## 21. Out of Scope for this version [v2.12 revised]
 **Not built:**
-- Personalized vision training, training recommendations and clinical diagnosis.
-- Automatic adjustment of assessment difficulty based on performance, galaxy or progress; adaptive staircases; region weighting; any unvalidated assessment algorithm.
+- Clinical diagnosis of any kind: the app never states a diagnosis (§1); that remains the clinician's interpretation.
+- Automatic adjustment of **assessment**-phase difficulty based on performance, galaxy or progress; adaptive staircases; region weighting inside the assessment phase; any unvalidated assessment algorithm. **[v2.12]** This restriction applies only to the assessment phase (`Trial.phase`/`Session.mode = assessment`). Region weighting and per-region difficulty levels are explicitly permitted, and built, inside rehabilitation **training** sessions (§19) — a separate mode that never feeds back into, or substitutes for, the assessment.
 - Player steering, shooting, combat or obstacle avoidance.
-- **[v2.5] Any hardware:** Bluetooth or USB response buttons, VR headsets, head tracking, OpenXR (all in Appendix C, for later).
+- **[v2.5] Any hardware:** Bluetooth or USB response buttons, VR headsets, head tracking, OpenXR, eye tracking, blink-rate measurement, AI-based monitoring beyond the descriptive statistics in §9/§16/§18/§19 (all in Appendix C or future work, for later).
 - VR hand controllers, hand tracking, free locomotion.
-- Free exploration sessions without an assessment session.
+- Free exploration sessions without an assessment or training session.
 - Multiplayer, online accounts, cloud sync, network features of any kind, multi-device sync.
-- Eye tracking; automated clinical interpretation; AI auto-diagnosis.
+- Automated clinical interpretation; AI auto-diagnosis.
 - Scores, points, stars, leaderboards or rewards derived from detection performance; large persistent HUD.
 - Rocket upgrades that change gameplay (speed, abilities, etc.).
 - Cross-hardware comparisons between desktop and VR results; cross-hardware visual-angle generalization.
-- Claims of diagnosing glaucoma, restoring vision or slowing disease progression; storing personal identifiers.
+- Claims of diagnosing glaucoma, restoring vision or slowing disease progression (§20); storing personal identifiers, ages or dates of birth.
 
-**Permitted in v2.5:** laptop full-screen play with the Space bar, multiple galaxies, mission progression, local unlocks, cosmetic rocket skins, procedural scenery variation, mission events outside active trials, galaxy selection, mission briefing and completion screens.
+**Permitted:** laptop full-screen play with the Space bar, multiple galaxies, mission progression, local unlocks, cosmetic rocket skins, procedural scenery variation, mission events outside active trials, galaxy selection, mission briefing and completion screens, one-eye-at-a-time assessment sessions with a same-session confirmation retest of flagged regions (§18), and rehabilitation training sessions with region weighting and per-region difficulty levels (§19).
 
 ---
 
-## 22. Build Order [v2.6]
+## 22. Build Order [v2.12]
 
 Rules for every step:
 - Finish with: compiles with zero warnings in new files; the step's tests pass; the full existing test suite still passes; `tools/check_hardcoding.py` passes; generated files have no drift; manual test instructions in the step report; `DECISIONS.md` updated.
 - **[v2.7] Every step report lists:** exact Unity version, Python version, SQLCipher version (from `PRAGMA cipher_version`), `sqlcipher3` and other key package versions, OS version, the exact test commands run, and their pass/fail counts.
 - **Compiling is not done.** A step is done only when its exit criteria pass.
 - Prove the risky parts first (dependencies, timing, encryption, one end-to-end slice) before building the full game.
+- **[v2.12]** Steps 0–8 are already built (pre-v2.12) and are not reopened by this spec change except where a later step explicitly says so. Step numbers 9 onward are **renumbered** from the pre-v2.12 build order to make room for Step 10 (per-eye/adult/confirmation) and Step 14 (rehabilitation training); the mapping is: old 9→9 (unchanged), old 10→11, old 11→12, old 12→13, old 13→15, old 14→16, old 15→17, old 16→18, old 17→19, old 18→20.
 
 | Step | Build | Exit criteria |
 |---|---|---|
@@ -1548,15 +1666,17 @@ Rules for every step:
 | 7 | **Scene proof:** base scene, `FixationTarget`, full-screen camera from the display profile, one target rendered per §5.1; post-processing disabled on the gameplay camera | Rendering placement test (±1 px), target luminance consistency test, camera FOV test |
 | 8 | **End-to-end vertical slice:** one patient → consent → System Check → full 50-trial session with plain background (no galaxy art yet) → encrypted storage → Python analysis with stdin key → minimal results screen | Happy-path end-to-end test passes; C#/Python golden-fixture parity passes; **[v2.7] failure paths:** wrong DB key passed to Python → exit code 3, report `failed`; Python killed mid-analysis → `failed` + Retry works; malformed or extra stdout output → rejected, `failed`; in every failure case, trials, session status, quality and mission completion are unchanged |
 | 9 | **Lunar Frontier environment:** shared cockpit interior with clear window, forward-motion starfield, Moon, fixed target set, Scout skin, catalog with one galaxy; luminance reference | §11.5, §11.6 (incl. raycast), §11.8 pass |
-| 10 | **Scenery Director:** procedural scenery (rocky, cratered), streams 2–4, pooling, preload before Countdown, GameplayEvent logging | §23.2 scenery and procedural tests |
-| 11 | **Child screens** for one galaxy (§13.2) incl. Mission Ended Early; sounds | Full child flow end-to-end on the laptop |
-| 12 | **Full analysis + dashboard:** complete `analyze.py`, Results Dashboard, Session Quality, Mission Summary card, backup reminder | Report invariants, parity, dashboard layout tests |
-| 13 | **Data management:** encrypted and plaintext export, `decrypt_export.py`, backup, restore (incl. another Windows account), deletion, retention list, account management | §23.2 deletion and §23.3 export/backup/restore tests |
-| 14 | **Mission progression:** GameplaySession lifecycle, unlock rules, PlayerProgress, Galaxy Selection, Mission Briefing, intro/outro, unlock display, galaxy lock, reset progress | §23.4 tests |
-| 15 | **Rocket skins** | §23.4 cosmetic tests; all skins pass §11.6 and §11.8 |
-| 16 | **Additional galaxies** (Crystal Expanse, Ember Nebula, Horizon Reach), scenery categories, mission events | Every galaxy passes §11.5, §11.6, §11.8; §23.4 tests |
-| 17 | *(optional)* Session Comparison | Comparison tests |
-| 18 | **Polish and final verification:** tutorial, transitions, Region Demonstration (About only), reference-UI details, language test, §14.6 polish rules, privacy notice and terms screens, app icon, splash screen off, `/docs/luminance_report.md`, `/docs/asset_licenses.md` | Full regression + security suites pass; §22.1 release checklist fully ticked |
+| **10 [v2.12]** | **Per-eye sessions, adult wording/consent, and confirmation retest.** Must touch: **schema** — migration adding `Session.eye`, `Session.mode` enum widened to include `training` (column added now; the training code path itself is built in Step 14), `Trial.phase`, renaming `Patient.guardian_consent_recorded` → `Patient.patient_consent_recorded`; **`schema_enums.json`** — add `session_eye`, `trial_phase`; rename `gameplay_session_chosen_by` value `child` → `patient`; **scheduler** (`StimulusSequenceGenerator`/region allocator, Step 3's code) — extend to generate confirmation + control trials continuing PRNG stream 1 after the main-phase sequence, per §18.2, capped and prioritized as specified; **trial/session engine** (Step 4/6/8's code) — support a same-session confirmation phase after the main phase, the patient-facing transition message, and the finalized `planned_trial_count`; **report schema/analysis** (`analyze.py`/`ReportStatistics.cs`, Step 8's code) — main-phase-only statistics, new `confirmation_results` block and confirmation-status logic (§18.3); **consent code** (`PatientRepository`/consent flow, Step 6's code) — rename the field, add the "patient is an adult" checkbox, remove any age/DOB field; **System Check** (data-layer gate today, Step 6/8's code) — add the eye-patch confirmation gate alongside the existing consent gate; **strings** — no `child.*` keys exist yet in committed code (none were built before this step), so there is nothing to rename in string tables yet, but any new string key added in this step uses the `patient.*` prefix, establishing the convention for later UI steps. Galaxy art, spatial menus and the real patient-facing screens stay out of this step (still Steps 11–12) | §23.2/§23.5 extended with: confirmation-trigger/cap/status tests (unit and golden-fixture); eye-separation tests (comparison and training weighting skip a different-eye session); consent-field-rename regression test; a PlayMode test proving a flagged region actually gets confirmation trials in a live session |
+| 11 | **Scenery Director:** procedural scenery (rocky, cratered), streams 2–4, pooling, preload before Countdown, GameplayEvent logging | §23.2 scenery and procedural tests |
+| 12 | **Patient-facing screens** for one galaxy (§13.2) incl. Mission Ended Early, eye/mode selection and eye-patch confirmation UI (§12, §18.1); sounds | Full patient flow end-to-end on the laptop, including a flagged-region confirmation phase and both session modes selectable |
+| 13 | **Full analysis + dashboard:** complete `analyze.py`, Results Dashboard (incl. confirmation results and per-eye display, §18.4), Session Quality, Mission Summary card, backup reminder | Report invariants, parity, dashboard layout tests |
+| **14 [v2.12]** | **Rehabilitation training.** Must touch: **schema** — `TrainingRegionLevel` table (migration); **`schema_enums.json`** — no new enum needed (`Session.mode` already widened in Step 10); **trial scheduler** — a training-mode trial generator reading region weights (§19.2) and `TrainingRegionLevel`, parallel to (not replacing) the assessment scheduler; **report** — a new, separate Training Report path that never calls `analyze.py`'s assessment pipeline (§19.3); **`forbidden_phrases.json`/language test** (§23.3, Step 6+'s generated checker) — remove "training mode" from the forbidden list, add the forbidden vision-improvement/disease-slowing claim phrases; **strings** — the fixed training disclaimer string and training screen wording; **mission/unlock system** (Step 14-old/now-16's code, if already built, otherwise noted for that step) — confirm training sessions complete missions and unlock content the same as assessment sessions | §23.2/§23.4 extended with: weighting-formula tests (confirmed-region multiplier, floor), level-up/down tests, invalid-session-discards-levels test, training-excluded-from-assessment-statistics test, language test passing with the new forbidden phrases and without "training mode" in the forbidden list |
+| 15 | **Data management:** encrypted and plaintext export, `decrypt_export.py`, backup, restore (incl. another Windows account), deletion, retention list, account management | §23.2 deletion and §23.3 export/backup/restore tests |
+| 16 | **Mission progression:** GameplaySession lifecycle, unlock rules, PlayerProgress, Galaxy Selection, Mission Briefing, intro/outro, unlock display, galaxy lock, reset progress | §23.4 tests |
+| 17 | **Rocket skins** | §23.4 cosmetic tests; all skins pass §11.6 and §11.8 |
+| 18 | **Additional galaxies** (Crystal Expanse, Ember Nebula, Horizon Reach), scenery categories, mission events | Every galaxy passes §11.5, §11.6, §11.8; §23.4 tests |
+| 19 | *(optional)* Session Comparison | Comparison tests |
+| 20 | **Polish and final verification:** tutorial, transitions, Region Demonstration (About only), reference-UI details, language test, §14.6 polish rules, privacy notice and terms screens, app icon, splash screen off, `/docs/luminance_report.md`, `/docs/asset_licenses.md` | Full regression + security suites pass; §22.1 release checklist fully ticked |
 
 ### 22.1 Release checklist [v2.10]
 Nothing is called "ready" or shown to anyone outside the team until every item is ticked in `/docs/release_checklist.md`, each with how it was verified:
@@ -1564,7 +1684,7 @@ Nothing is called "ready" or shown to anyone outside the team until every item i
 - [ ] Every button and menu item clicked through manually on every screen; none dead, none placeholder.
 - [ ] Every action shows a success or a clear error message (test by forcing each failure).
 - [ ] No horizontal scrolling or clipped text on clinician screens at 1366×768, 1920×1080 and 2560×1600, at Windows scaling 100%, 125% and 150%.
-- [ ] Child screens checked at the same resolutions in full-screen.
+- [ ] Patient screens checked at the same resolutions in full-screen.
 - [ ] No placeholder text, no emoji, no em dashes, no purple UI gradients, no pill buttons, no fake numbers (automated scans plus a manual pass).
 - [ ] App icon present in the window, taskbar and installer; window titles correct.
 - [ ] Unity splash screen disabled; no "Made with" badges anywhere.
@@ -1580,9 +1700,9 @@ Nothing is called "ready" or shown to anyone outside the team until every item i
 ## 23. Tests
 
 ### 23.1 Unit tests
-PCG32 determinism and four-stream independence; region geometry; scheduler + run repair; FOV, destination body and cockpit checks; galaxy catalog validation; unlock rules; scene-seed derivation; trial classification; quality flag; band function; missed-pattern computation; report generation + invariants; SQLite constraints; keystore wrap/unwrap; lockout; export round-trip.
+PCG32 determinism and four-stream independence; region geometry; scheduler + run repair; FOV, destination body and cockpit checks; galaxy catalog validation; unlock rules; scene-seed derivation; trial classification; quality flag; band function; missed-pattern computation; report generation + invariants; SQLite constraints; keystore wrap/unwrap; lockout; export round-trip. **[v2.12]** Confirmation-trial generation (flagging, cap, prioritization, continued stream-1 draw); confirmation status assignment (CONFIRMED/NOT CONFIRMED/INCONCLUSIVE/NOT TESTED boundary cases at exactly `trigger_min_not_detected` and `confirm_min_not_detected`); training region-weight formula (confirmed-region multiplier, floor, no-prior-assessment fallback); training level transitions.
 
-**Golden fixtures** in `/testdata/`: JSON session descriptions (trials + events + gameplay events + expected summary, quality, bands, missed pattern). C# and Python tests both build a DB from each fixture and must produce identical results.
+**Golden fixtures** in `/testdata/`: JSON session descriptions (trials + events + gameplay events + expected summary, quality, bands, missed pattern). **[v2.12]** Fixtures also cover a confirmation phase (main + confirmation + control trials, expected `confirmation_results`) and a training session (expected Training Report, excluded from every assessment fixture comparison). C# and Python tests both build a DB from each fixture and must produce identical results.
 
 ### 23.2 Acceptance tests
 
@@ -1642,7 +1762,7 @@ PCG32 determinism and four-stream independence; region geometry; scheduler + run
 - Setup refuses to run when a DB exists without a keystore.
 - The analysis launcher's arguments and environment contain no key (unit test on `ProcessStartInfo`).
 - Python creates no files (temp working dir stays empty).
-- Idle lock triggers on clinician screens and never during a child session.
+- Idle lock triggers on clinician screens and never during a patient session.
 - Encrypted export round-trips through `decrypt_export.py`; wrong export password fails the MAC.
 - Plaintext export impossible for the clinician role.
 - Backup opens with MK, fails without; restore keeps a `pre_restore_` copy.
@@ -1651,10 +1771,12 @@ PCG32 determinism and four-stream independence; region geometry; scheduler + run
 - **[v2.5]** A clinician account calling any admin-only action through the `Authorization` service (not just the UI) is refused and audit-logged.
 - **[v2.5]** Editing a config file on disk blocks the next session until an admin approves it; the approval and the diff are audit-logged.
 - **[v2.5]** `tools/check_hardcoding.py` passes on the whole codebase.
-- **[v2.6] User-facing language test** (replaces the old whole-repo word scan, which flagged developer documentation that explains the rules). Scans only what a user can see: every value in `strings/en.json`, generated report JSON text fields, the export `README.txt` and the detection-map labels. It fails on any phrase in `config/forbidden_phrases.json` (e.g. "diagnos", "abnormal", "normal vision", "defective", "you have glaucoma", "needs treatment", "needs training", "vision is improving", "visual field test", "disease", "severity"), matched case-insensitively. String keys under `disclaimer.*` and `about.*` may mention a phrase only inside the approved disclaimer sentences listed in the same file. Source code comments and developer docs are not scanned; code review covers them. **[v2.10]** The same scan also fails on: the em dash character (U+2014); any emoji (Unicode emoji ranges); placeholder text ("lorem ipsum", "TODO", "coming soon", "your text here", "sample text"); and hype words listed in `forbidden_phrases.json` (e.g. "revolutionary", "cutting-edge", "seamless", "unlock your", "next-gen", "empower"). A separate visual check (§22.1) covers purple UI gradients and pill-shaped buttons, and a design-token test asserts `button_radius_px` is at most 12 and no UI token defines a purple gradient.
-- **[v2.6] Child-screen test:** strings used by child screens (keys under `child.*`) additionally may not contain scores, percentages, region names or the word "test". **[v2.7]** This covers every child-visible text: labels, buttons, tooltips, accessibility text, error and pause messages.
+- **[v2.6] User-facing language test** (replaces the old whole-repo word scan, which flagged developer documentation that explains the rules). Scans only what a user can see: every value in `strings/en.json`, generated report JSON text fields, the export `README.txt` and the detection-map labels. It fails on any phrase in `config/forbidden_phrases.json` (e.g. "diagnos", "abnormal", "normal vision", "defective", "you have glaucoma", "needs treatment", "vision is improving", "visual field test", "disease", "severity"), matched case-insensitively. **[v2.12]** Also fails on any claim that training/rehabilitation exercises restore, repair, improve or protect vision, or slow glaucoma or disease progression (e.g. "improves your vision", "slows glaucoma", "protects your eyesight", "restores vision") — see the full list in `forbidden_phrases.json`. **[v2.12]** "training mode"/"training session"/"rehabilitation exercises" are removed from the forbidden list (§19.1, §20) since they now name a real, permitted feature. String keys under `disclaimer.*` and `about.*` may mention a phrase only inside the approved disclaimer sentences listed in the same file. Source code comments and developer docs are not scanned; code review covers them. **[v2.10]** The same scan also fails on: the em dash character (U+2014); any emoji (Unicode emoji ranges); placeholder text ("lorem ipsum", "TODO", "coming soon", "your text here", "sample text"); and hype words listed in `forbidden_phrases.json` (e.g. "revolutionary", "cutting-edge", "seamless", "unlock your", "next-gen", "empower"). A separate visual check (§22.1) covers purple UI gradients and pill-shaped buttons, and a design-token test asserts `button_radius_px` is at most 12 and no UI token defines a purple gradient.
+- **[v2.6] Patient-screen test:** strings used by patient screens (keys under `patient.*`) additionally may not contain scores, percentages, region names or the word "test". **[v2.7]** This covers every patient-visible text: labels, buttons, tooltips, accessibility text, error and pause messages. **[v2.12]** Also fails on any childish address ("Space Explorer", exclamation-heavy phrasing flagged by a fixed list) and on any mention of age, "child" or "guardian".
 - **[v2.7] Dynamic and exported text:** text may only be composed from templates in `strings/en.json` with named placeholders. The test renders every template with sample values (including the longest galaxy name and edge-case numbers) and scans the result. It also scans every text field written into exports, printed reports and the export `README.txt`.
 - **[v2.4]** PlayerProgress and GameplaySession rows are inside the encrypted DB (byte search finds no galaxy unlocks linked to a readable patient code).
+- **[v2.12]** A byte-level search of every file in `<data_dir>` for any age or date-of-birth-shaped field finds nothing (none is ever stored, §17.1).
+- **[v2.12]** Patient-screen font-size and contrast test: every patient screen's rendered body/heading text is at least `patient_body_font_size_px_min`/`patient_heading_font_size_px_min` at 1080p, and every sampled text/background pair meets WCAG AA (§14.3).
 
 ### 23.4 Galaxy, mission and rocket acceptance tests [v2.4]
 | Area | Test | Expected |
@@ -1673,7 +1795,7 @@ PCG32 determinism and four-stream independence; region geometry; scheduler + run
 | Persistence | Unlock content, restart the app, unlock DB | Unlocks and selected skin unchanged |
 | Catalog validation | Catalog referencing a missing asset or mission | That galaxy hidden with a clinician-visible reason; app still runs |
 | Mid-session lock | Attempt to change galaxy or skin after Countdown | Refused |
-| Child wording | String table scan | No detection rates, scores, region names, clinical words or "glaucoma" in child screens or mission text |
+| Patient wording | String table scan | No detection rates, scores, region names, clinical words or "glaucoma" in patient screens or mission text |
 | Mission Summary | Dashboard layout | Mission Summary is a separate labelled card; no band colors; never mixed into assessment cards |
 
 ### 23.5 Timing, recovery, display and parity tests [v2.6]
@@ -1716,6 +1838,17 @@ PCG32 determinism and four-stream independence; region geometry; scheduler + run
 
 **Seeds** — `scene_seed` derivation gives the same value in C# and Python for fixed inputs, including `random_seed` values near 2³² and long galaxy ids.
 
+**[v2.12] Eye, confirmation and training**
+- A session with 2 regions each having exactly `trigger_min_not_detected` not-detected main-phase trials gets confirmation trials for both regions plus `control_trials` control trials; `planned_trial_count` reflects the total only after they are added.
+- A session that would flag enough regions to exceed `max_extra_trials` drops the lowest-priority (fewest not-detected) flagged regions first, then control trials, never splitting one region's confirmation trials.
+- A region with exactly `confirm_min_not_detected` not-detected confirmation trials is CONFIRMED; one fewer is NOT CONFIRMED; a region with fewer than `confirm_min_not_detected` valid confirmation trials remaining (because some were invalidated) is INCONCLUSIVE; an unflagged region is NOT TESTED.
+- Same seed, with and without any region ever flagged (forced via a fixture with no not-detected trials): identical main-phase Trial rows either way.
+- A left-eye and a right-eye session for the same patient are never combined by Session Comparison or training region weighting; each uses only same-eye history.
+- Training region weight for a region with a CONFIRMED status in the source assessment is exactly `(1 − detection_rate) × confirmed_region_multiplier`, floored at `min_region_weight_fraction` of the maximum region weight.
+- Two consecutive valid training detections in a region: level up (capped at 3). One miss or late: level down (floored at 1) and the consecutive counter resets. An invalid trial: level and counter unchanged.
+- A training session whose overall quality is INVALID: `TrainingRegionLevel` rows are unchanged after the session, even though trials were presented (mission still completes if all trials were presented, §19.3).
+- A training session never appears in an assessment Session Comparison, never contributes to `missed_pattern` or bands, and its own report never contains `detection_map` or `regions`.
+
 **[v2.7] Security and consistency**
 - Every negative CV-AE1 vector is rejected identically by C# and Python, and an iteration count outside the accepted list is rejected without running PBKDF2 (timing test: rejection returns in under 50 ms).
 - Recovery key typed in lower case, with spaces or without hyphens unlocks the same as the canonical form; 29 or 31 characters are rejected.
@@ -1745,11 +1878,13 @@ PCG32 determinism and four-stream independence; region geometry; scheduler + run
 
 ```markdown
 # CogniVision — working rules for Claude Code
-- The spec is /docs/SPEC.md (v2.10, software-only). Read the relevant section before each change.
-- Start from an empty project; no existing code is provided.
+- The spec is /docs/SPEC.md (v2.12, software-only). Read the relevant section before each change.
+- CogniVision is a visual field test for glaucoma, made more engaging as a space game, used under clinician supervision by adult patients. The app never states a diagnosis; the clinician interprets the results.
+- Users are adults suspected of or diagnosed with glaucoma, not children. All patient-facing text is calm, respectful and adult (SPEC §13.2) — no childish address, no "Space Explorer"-style exclamations.
 - Software-only: laptop full screen, Space bar as the response key, fixed camera. Do NOT build anything in Appendix C (Bluetooth, VR, head tracking); only keep IResponseInput / IHeadTracker so it can be added later.
+- Every session tests one eye at a time (SPEC §18.1); System Check requires confirming the other eye is patched. Never combine two eyes' statistics.
 - UI visual target: /docs/ui_reference/. The spec wins where they conflict (SPEC §13.6).
-- Build strictly in the order of SPEC §22. One step per session. Stop after each step and report:
+- Build strictly in the order of SPEC §22 (v2.12 renumbering — see the mapping note at the top of §22). One step per session. Stop after each step and report:
   what changed, how to test manually, test results, open questions.
 - Small, single-file increments. Each change must compile and be testable.
 - Pure C# logic with injected IClock / IResponseInput / IRandom / ITrialStore; MonoBehaviours are thin.
@@ -1760,7 +1895,8 @@ PCG32 determinism and four-stream independence; region geometry; scheduler + run
 - Missions complete by presenting all trials, never by detection performance.
 - Scenery and mission events only between trials (or intro/outro); streams 2–4 only; GameplaySession/GameplayEvent/PlayerProgress never used for statistics.
 - Galaxy content comes from galaxy_catalog.json; no galaxy-specific code branches.
-- No training features of any kind.
+- Assessment-phase difficulty is never adaptive (SPEC §21). Region weighting and per-region difficulty levels exist only inside rehabilitation training sessions (SPEC §19) and never feed back into the assessment.
+- A same-session confirmation retest (SPEC §18) adds trials in flagged regions after the main phase; main-phase statistics always use main-phase trials only, so sessions stay comparable.
 - No hardcoding (SPEC §0.3): numbers, keys, text, colors, paths and game content come from config, catalog, profile, string table or design_tokens.json. Only SecurityConstants.cs and UnitConstants.cs are fixed in code. tools/check_hardcoding.py must pass.
 - Every admin-only action goes through the Authorization service (SPEC §17.5), never UI hiding alone.
 - Never UnityEngine.Random / System.Random for stimuli or scenery; use PCG32.
@@ -1774,9 +1910,10 @@ PCG32 determinism and four-stream independence; region geometry; scheduler + run
 - Step 1 is a go/no-go dependency spike. If SQLCipher or sqlcipher3 fails, stop and report.
 - Record every unspecified choice in /docs/DECISIONS.md.
 - Canonical region order: UL, U, UR, R, BR, B, BL, L, everywhere.
+- Never claim training restores, repairs, improves or protects vision, or slows glaucoma (SPEC §19.1, §20). The only permitted training disclaimer: "Rehabilitation exercises. Effect on vision has not been established."
 - Polish rules (SPEC §14.6): no purple UI gradients, no pill buttons, no emoji, no em dashes in user-visible text, no fake data or placeholder text, no vague or hype copy, no AI-generated images, no cursor or scroll gimmicks, every button wired with success and error messages.
 - Never claim something works without running it. Report exactly what was tested, how, and what was not tested. If unsure, say so and ask.
-- Art direction (SPEC §14.2): child menus = spatial-style glass panels in the cockpit; gameplay = minimal, no UI in the assessment field; clinician screens = flat minimal bento grid.
+- Art direction (SPEC §14.2): patient menus = spatial-style glass panels in the cockpit; gameplay = minimal, no UI in the assessment field; clinician screens = flat minimal bento grid.
 - Run EditMode tests and pytest before reporting a step as done.
 ```
 
@@ -1797,7 +1934,7 @@ Recorded so the design stays ready for hardware. Claude Code must not implement 
 - Platform `vr_headset` (already allowed by the schema); XR Plugin Management + OpenXR; camera rig swapped for an OpenXR rig; no hand controllers.
 - Headset display profile (model, resolution, native and usable FOV, IPD handling, seated rig instructions, wider `cockpit_01` layout with its clear window). Placeholder values marked provisional until a headset is chosen.
 - Headset assessment config with the original wider field: eccentricity 5–25°, central exclusion 5°, edge margin 3°, size 0.5–2.0°, destination body max 4.0°.
-- Clinician dashboard stays on the laptop; the child sees only the headset view.
+- Clinician dashboard stays on the laptop; the patient sees only the headset view.
 - Headset disconnect/removed: pause, in-flight trial invalid (`headset_disconnect`), resume within a grace period (e.g. 120 s) or mark the session incomplete.
 - Re-run every §11 check (FOV, destination body, cockpit, background luminance) per galaxy and skin on the headset profile.
 - Headset results are never compared with laptop results.

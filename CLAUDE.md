@@ -1,9 +1,11 @@
 # CogniVision — working rules for Claude Code
-- The spec is /docs/SPEC.md (v2.10, software-only). Read the relevant section before each change.
-- Start from an empty project; no existing code is provided.
+- The spec is /docs/SPEC.md (v2.12, software-only). Read the relevant section before each change.
+- CogniVision is a visual field test for glaucoma, made more engaging as a space game, used under clinician supervision by adult patients. The app never states a diagnosis; the clinician interprets the results.
+- Users are adults suspected of or diagnosed with glaucoma, not children. All patient-facing text is calm, respectful and adult (SPEC §13.2) — no childish address, no "Space Explorer"-style exclamations.
 - Software-only: laptop full screen, Space bar as the response key, fixed camera. Do NOT build anything in Appendix C (Bluetooth, VR, head tracking); only keep IResponseInput / IHeadTracker so it can be added later.
+- Every session tests one eye at a time (SPEC §18.1); System Check requires confirming the other eye is patched. Never combine two eyes' statistics.
 - UI visual target: /docs/ui_reference/. The spec wins where they conflict (SPEC §13.6).
-- Build strictly in the order of SPEC §22. One step per session. Stop after each step and report:
+- Build strictly in the order of SPEC §22 (v2.12 renumbering — see the mapping note at the top of §22). One step per session. Stop after each step and report:
   what changed, how to test manually, test results, open questions.
 - Small, single-file increments. Each change must compile and be testable.
 - Pure C# logic with injected IClock / IResponseInput / IRandom / ITrialStore; MonoBehaviours are thin.
@@ -14,7 +16,8 @@
 - Missions complete by presenting all trials, never by detection performance.
 - Scenery and mission events only between trials (or intro/outro); streams 2–4 only; GameplaySession/GameplayEvent/PlayerProgress never used for statistics.
 - Galaxy content comes from galaxy_catalog.json; no galaxy-specific code branches.
-- No training features of any kind.
+- Assessment-phase difficulty is never adaptive (SPEC §21). Region weighting and per-region difficulty levels exist only inside rehabilitation training sessions (SPEC §19) and never feed back into the assessment.
+- A same-session confirmation retest (SPEC §18) adds trials in flagged regions after the main phase; main-phase statistics always use main-phase trials only, so sessions stay comparable.
 - No hardcoding (SPEC §0.3): numbers, keys, text, colors, paths and game content come from config, catalog, profile, string table or design_tokens.json. Only SecurityConstants.cs and UnitConstants.cs are fixed in code. tools/check_hardcoding.py must pass.
 - Every admin-only action goes through the Authorization service (SPEC §17.5), never UI hiding alone.
 - Never UnityEngine.Random / System.Random for stimuli or scenery; use PCG32.
@@ -28,7 +31,8 @@
 - Step 1 is a go/no-go dependency spike. If SQLCipher or sqlcipher3 fails, stop and report.
 - Record every unspecified choice in /docs/DECISIONS.md.
 - Canonical region order: UL, U, UR, R, BR, B, BL, L, everywhere.
+- Never claim training restores, repairs, improves or protects vision, or slows glaucoma (SPEC §19.1, §20). The only permitted training disclaimer: "Rehabilitation exercises. Effect on vision has not been established."
 - Polish rules (SPEC §14.6): no purple UI gradients, no pill buttons, no emoji, no em dashes in user-visible text, no fake data or placeholder text, no vague or hype copy, no AI-generated images, no cursor or scroll gimmicks, every button wired with success and error messages.
 - Never claim something works without running it. Report exactly what was tested, how, and what was not tested. If unsure, say so and ask.
-- Art direction (SPEC §14.2): child menus = spatial-style glass panels in the cockpit; gameplay = minimal, no UI in the assessment field; clinician screens = flat minimal bento grid.
+- Art direction (SPEC §14.2): patient menus = spatial-style glass panels in the cockpit; gameplay = minimal, no UI in the assessment field; clinician screens = flat minimal bento grid.
 - Run EditMode tests and pytest before reporting a step as done.
