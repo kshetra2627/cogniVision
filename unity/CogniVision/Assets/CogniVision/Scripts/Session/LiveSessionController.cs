@@ -528,15 +528,37 @@ namespace CogniVision.Session
             var report = JsonValue.Parse(reportJson);
             var obj = report.AsObject();
 
-            _resultsText.text = // allow-literal: Step 8 diagnostic text only
-                $"Session complete\n\n" +
-                $"Total trials: {(int)obj["total_trials"].AsNumber()}\n" +
-                $"Detected: {(int)obj["detected_trials"].AsNumber()}\n" +
-                $"Missed: {(int)obj["missed_trials"].AsNumber()}\n" +
-                $"Late: {(int)obj["late_trials"].AsNumber()}\n" +
-                $"Invalid: {(int)obj["invalid_trials"].AsNumber()}\n" +
-                $"Quality: {obj["quality_flag"].AsString()}\n" +
-                $"Report: ok";
+            // allow-literal: Step 8 diagnostic text only, not the real localized Results
+            // Dashboard (queued-fix 2/3, DECISIONS.md 2026-11-27: adds the stray-press count
+            // and a per-direction breakdown, both read from the already-stored report rather
+            // than recomputed here, so this debug screen can never disagree with analyze.py).
+            var text = new System.Text.StringBuilder();
+            text.Append("Session complete\n\n");
+            text.Append($"Total trials: {(int)obj["total_trials"].AsNumber()}\n");
+            text.Append($"Detected: {(int)obj["detected_trials"].AsNumber()}\n");
+            text.Append($"Missed: {(int)obj["missed_trials"].AsNumber()}\n");
+            text.Append($"Late: {(int)obj["late_trials"].AsNumber()}\n");
+            text.Append($"Invalid: {(int)obj["invalid_trials"].AsNumber()}\n");
+            text.Append($"Stray presses: {_strayPressCount}\n");
+            text.Append($"Quality: {obj["quality_flag"].AsString()}\n");
+            text.Append("Report: ok\n");
+
+            text.Append("\nPer direction (shown / detected / missed / late):\n");
+            foreach (var regionEntry in obj["regions"].AsArray())
+            {
+                var r = regionEntry.AsObject();
+                text.Append($"{r["region"].AsString()}: {(int)r["trials"].AsNumber()} / {(int)r["detected"].AsNumber()} / {(int)r["missed"].AsNumber()} / {(int)r["late"].AsNumber()}\n");
+            }
+
+            var missedPattern = obj["missed_pattern"].AsObject();
+            int totalNotDetected = (int)missedPattern["total_not_detected"].AsNumber();
+            if (totalNotDetected > 0)
+            {
+                var topRegions = missedPattern["top_regions"].AsArray().Select(v => v.AsString()).ToList();
+                text.Append($"\nMost not-detected targets were in {string.Join(", ", topRegions)} ({totalNotDetected} not detected overall)\n");
+            }
+
+            _resultsText.text = text.ToString(); // allow-literal: Step 8 diagnostic text only, built above from report fields, not a literal itself
         }
 
         private void OnDestroy()

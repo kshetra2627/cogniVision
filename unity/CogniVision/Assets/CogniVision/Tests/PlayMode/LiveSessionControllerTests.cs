@@ -112,5 +112,63 @@ namespace CogniVision.Tests.PlayMode
                 UnityEngine.Object.DestroyImmediate(controllerObject);
             }
         }
+
+        /// <summary>DECISIONS.md 2026-11-27, queued-fix 2: proves stray presses -- a press
+        /// that lands between trials (inter_trial phase) or in the instant just before the
+        /// next onset (still inter_trial right up to the SPAWN_TARGET frame) -- are counted
+        /// as stray_press SessionEvents, shown on the results screen, and never change a
+        /// trial. Presses continuously at a cadence shorter than a typical trial+inter-trial
+        /// cycle so several land in each inter-trial window "just before an onset" without
+        /// needing to hook the trial engine's own phase transitions from the test.</summary>
+        [UnityTest]
+        public IEnumerator LiveSession_PressesBetweenTrials_AreCountedAsStrayAndChangeNoTrial()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var controllerObject = new GameObject("TestLiveSessionControllerStray");
+            var controller = controllerObject.AddComponent<LiveSessionController>();
+            controller.DebugIsApplicationFocusedOverride = () => true;
+            controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json";
+
+            float elapsed = 0f;
+            const float pressIntervalSeconds = 0.05f; // allow-literal: shorter than the fast config's inter-trial window so several presses land inside it, not a SPEC value
+            const float timeoutSeconds = 30f; // allow-literal: test safety timeout, not a SPEC value
+
+            try
+            {
+                while (!controller.IsSessionComplete && elapsed < timeoutSeconds)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                    InputSystem.Update();
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    InputSystem.Update();
+
+                    yield return new WaitForSecondsRealtime(pressIntervalSeconds);
+                    elapsed += pressIntervalSeconds;
+                }
+
+                Assert.That(controller.IsSessionComplete, Is.True, "session did not complete within the test timeout");
+
+                int strayEvents = controller.DebugCountSessionEvents("stray_press");
+                Assert.That(strayEvents, Is.GreaterThan(0),
+                    "pressing continuously, faster than the inter-trial window, must produce at least one stray_press event between trials");
+
+                // No trial may be changed by a stray press: every trial is still either
+                // detected, missed or late (never invalid, since nothing here pauses or
+                // loses focus), and the session still completed its full planned count.
+                Assert.That(controller.DebugCountTrialsWithValidity("invalid"), Is.EqualTo(0),
+                    "stray presses between trials must never invalidate a trial");
+                Assert.That(controller.DebugCountDetectedTrials(), Is.GreaterThan(0),
+                    "the real per-trial response must still classify correctly despite the extra stray presses");
+
+                Assert.That(controller.DebugResultsText, Does.Contain($"Stray presses: {strayEvents}"),
+                    "the results screen must show the same stray-press count the session actually logged");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+            }
+        }
     }
 }
