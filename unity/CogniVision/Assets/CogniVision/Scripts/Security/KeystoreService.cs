@@ -93,19 +93,19 @@ namespace CogniVision.Security
 
             if (account == null || account.Disabled)
             {
-                // Burn equivalent PBKDF2 work with a dummy salt so timing doesn't reveal
-                // whether the username exists.
-                var dummySalt = new byte[SecurityConstants.SaltBytes];
-                var (dummyKe, dummyKm) = CryptoCvAe1DeriveKeysFromPasswordPublic(password, dummySalt, SecurityConstants.Pbkdf2Iterations);
-                CryptographicOperations.ZeroMemory(dummyKe);
-                CryptographicOperations.ZeroMemory(dummyKm);
-
+                BurnDummyPbkdf2Work(password);
                 BufferFailure(keystore, "unknown", nowUtcMs);
                 return new LoginResult { Success = false, GenericErrorMessage = GenericLoginError };
             }
 
             if (IsLockedOut(account, nowUtcMs, keystore.LastSeenUtcMs))
             {
+                // DECISIONS.md 2026-11-27 (queued-fix 4): a known-but-locked account used to
+                // return here immediately, answering faster than the unknown-username path
+                // above -- a timing side-channel that could reveal a username is registered
+                // even though it is locked. Burn the same dummy PBKDF2 work here too, so a
+                // locked known account takes the same time as an unknown one.
+                BurnDummyPbkdf2Work(password);
                 return new LoginResult { Success = false, GenericErrorMessage = GenericLoginError };
             }
 
@@ -127,6 +127,18 @@ namespace CogniVision.Security
             keystore.LastSeenUtcMs = Math.Max(keystore.LastSeenUtcMs, nowUtcMs);
 
             return new LoginResult { Success = true, Role = account.Role, Mk = mk };
+        }
+
+        /// <summary>SPEC 17.5's intent extended (queued-fix 4, DECISIONS.md 2026-11-27):
+        /// burns one PBKDF2 derivation with a dummy salt, same as the unknown-username path,
+        /// so no login outcome returns faster than a full password-check attempt would.
+        /// Used for both an unknown/disabled username and a known-but-locked account.</summary>
+        private static void BurnDummyPbkdf2Work(string password)
+        {
+            var dummySalt = new byte[SecurityConstants.SaltBytes];
+            var (dummyKe, dummyKm) = CryptoCvAe1DeriveKeysFromPasswordPublic(password, dummySalt, SecurityConstants.Pbkdf2Iterations);
+            CryptographicOperations.ZeroMemory(dummyKe);
+            CryptographicOperations.ZeroMemory(dummyKm);
         }
 
         private static void RecordFailedAttempt(KeystoreData keystore, AccountEntry account, long nowUtcMs)

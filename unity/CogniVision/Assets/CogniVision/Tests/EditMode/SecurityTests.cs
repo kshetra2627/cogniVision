@@ -73,6 +73,35 @@ namespace CogniVision.Tests.EditMode
             Assert.That(result.Success, Is.False);
         }
 
+        /// <summary>DECISIONS.md 2026-11-27 (queued-fix 4): a login against an already
+        /// locked-out known account used to return immediately, answering faster than the
+        /// unknown-username path (which burns a dummy PBKDF2 derivation) -- a timing
+        /// side-channel that could reveal a username is registered even though it is locked.
+        /// Asserts the locked-known-account path now takes real PBKDF2-derivation time
+        /// (hundreds of ms, per the measured ~800ms Editor CNG timing, Step 8), not a
+        /// near-instant return.</summary>
+        [Test]
+        public void LockedKnownAccount_BurnsDummyPbkdf2Work_NotNearInstant()
+        {
+            var (keystore, _, _) = KeystoreService.CreateFirstRun("admin", "correct horse battery", 1000);
+            for (int i = 0; i < SecurityConstants.MaxFailedAttempts; i++)
+            {
+                KeystoreService.TryLogin(keystore, "admin", "wrong", 1000 + i);
+            }
+            Assert.That(keystore.FindAccount("admin").LockedUntilUtcMs, Is.Not.Null, "account must actually be locked for this test to be meaningful");
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var result = KeystoreService.TryLogin(keystore, "admin", "whatever password", 1000 + SecurityConstants.MaxFailedAttempts);
+            sw.Stop();
+
+            Assert.That(result.Success, Is.False);
+            Assert.That(sw.ElapsedMilliseconds, Is.GreaterThan(100),
+                "a locked-known-account login must burn real PBKDF2 work (hundreds of ms), " +
+                "not return in a few ms the way a pre-fix near-instant lockout check did -- " +
+                "a fast return here would again let an attacker distinguish a locked known " +
+                "username from an unknown one by timing alone");
+        }
+
         [Test]
         public void LockoutDuration_DoublesOnSecondLockout()
         {
