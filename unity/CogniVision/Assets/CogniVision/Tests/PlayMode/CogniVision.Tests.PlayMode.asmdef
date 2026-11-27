@@ -16,6 +16,7 @@
         "CogniVision.UI.Child",
         "CogniVision.UI.Clinician",
         "CogniVision.Generated",
+        "CogniVision.Session",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

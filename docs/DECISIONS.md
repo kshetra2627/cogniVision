@@ -2,6 +2,202 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-27 — Step 8 pre-commit checks: Editor Play-mode confirmed; Step 11 must not reuse the test controller
+
+**Editor workflow confirmed, empirically, not just by reasoning about `UNITY_INCLUDE_TESTS`.**
+After gating the entire `LiveSessionController` class behind `#if UNITY_INCLUDE_TESTS` (finding
+1 of the independent review, above), re-ran a genuine compile-only Editor pass
+(`Unity.exe -batchmode -projectPath ... -logFile batchmode-compileonly.log`, no `-runTests`, no
+`-nographics` concern since this is just a compile) and grepped the log for `error CS`: zero
+errors, and the `PlayMode` test assembly (which directly references `LiveSessionController`)
+compiled cleanly in that same pass. A normal Editor session that opens the project and presses
+Play runs exactly this same kind of compilation (not a test run), so this is direct evidence,
+not just citing Unity's documented behavior, that `Step08LiveSession.unity` still opens and
+plays in the Editor with the class gated this way. Full EditMode (165/165) and PlayMode
+(16/16) suites, which also compile and load this same code, both still pass at 0 failed/0
+skipped after the gating change, reinforcing the same point.
+
+**Step 11 must not reuse `LiveSessionController` or its test database key.**
+`LiveSessionController` exists only to prove the Step 8 live vertical slice end-to-end
+(fixture-driven 8-trial quicktest, a hardcoded disposable `_testKeyHex` for a throwaway DB
+deleted in `OnDestroy`, dev-only Python paths under `analysis/.venv`). None of that is a real
+login flow. Step 11's production session flow must go through the real
+`KeystoreService`/`Authorization` login path to obtain the MK (never the test key), and must
+use the config's real `analysis.python_path`/`script_path` (never the dev-only `.venv` path
+this controller hardcodes). `LiveSessionController` and its scene stay dev/test-only tooling,
+not a template to extend.
+
+## 2026-11-27 — First independent review (after Step 8): findings and disposition
+
+Full review at `docs/reviews/review_after_step_08.md` (quality rule 3's first milestone,
+covering Steps 0-8). Summary and what was done with each finding:
+
+1. **Medium, fixed.** `LiveSessionController.cs` had a hardcoded 64-hex-char throwaway DB
+   key, and only its debug accessor members (not the class itself) were gated behind
+   `#if UNITY_INCLUDE_TESTS` — so the class and the key literal would compile into a real
+   release build if the script/scene were ever included there. Also: `check_hardcoding.py`
+   could not see the literal at all (its numeric-literal regex requires a digit run bounded
+   by non-word characters; every digit in a hex string is letter-adjacent). Fixed both:
+   gated the **entire** `LiveSessionController` class behind `#if UNITY_INCLUDE_TESTS`
+   (confirmed this does not break the user's "open the scene and press Play in the Editor"
+   workflow, since `UNITY_INCLUDE_TESTS` is defined for the Editor and development player
+   builds generally, not only while tests are actually executing); and added
+   `HEX_STRING_LITERAL_RE` (`"[0-9a-fA-F]{32,}"`) to `check_hardcoding.py` as a new,
+   independent finding category. Re-ran the checker: it now correctly flagged the literal,
+   confirming the gap is closed; the line now carries a reviewed `allow-literal:` comment
+   since the key itself is fine (a disposable per-run key for a DB that's deleted in
+   `OnDestroy`, never real patient data) once the class is properly gated out of releases.
+2. **Low, fixed with a comment.** The dev controller hardcodes the analysis venv's
+   `python.exe`/`analyze.py` paths instead of the loaded config's `analysis.python_path`/
+   `script_path`. Left the behavior as-is (the config values, "python" on PATH and a
+   deploy-relative path, are not reliable for an in-repo dev session and would silently
+   break the Editor workflow on a machine without a global `python` that has matplotlib
+   installed) but added an explicit comment explaining why, so this is never mistaken for
+   the right pattern to copy into real production wiring later.
+3. **Low, accepted as documented risk, not independently re-verified.** The reviewer
+   correctly notes `UNITY_INCLUDE_TESTS` release-exclusion rests on Unity's own documented
+   behavior, not an empirical build-and-check in this repo. Accepted without a dedicated
+   proof build: (a) this is well-established, version-stable Unity behavior, not something
+   specific to this project's configuration; (b) `Step08LiveSession.unity` is not in
+   `EditorBuildSettings` today, so it structurally cannot ship in any real build of the
+   actual game regardless of this define. Revisit at Step 18's release checklist, which
+   does involve an actual release-configuration build.
+4. **Informational, not changed.** A login attempt against an *already* locked-out known
+   account returns immediately without the dummy-PBKDF2 work or failure-buffering that
+   unknown-username attempts get, which could in principle let a timing-sensitive attacker
+   distinguish "locked" from "wrong password, not locked" for a known username. SPEC §17.5
+   only specifies the dummy-work requirement for unknown usernames, and the stated threat
+   model (SPEC §17.2) excludes an attacker capable of this kind of precision timing attack.
+   Not changed, since adding new security behavior beyond what SPEC specifies is exactly
+   the kind of improvisation CLAUDE.md says to ask about first, not do unilaterally. Noted
+   here as a known, accepted gap for future reference.
+5. **Informational, not changed.** `SessionAnalysisService`'s failure path surfaces raw
+   Python stderr verbatim in the (temporary, diagnostic-only) results text. Confirmed
+   `analyze.py` only ever writes fixed-shape, non-identifying diagnostics to stderr, so this
+   is not a current leak, but nothing tests that invariant going forward. Left as-is for
+   this temporary Step 8 screen; worth a guard test once the real Results Dashboard (Step
+   12) has a permanent error-display path to test against.
+
+## 2026-11-26 — Fast inner-loop workflow (process change, user instruction)
+
+While debugging or building, do NOT run the full EditMode/PlayMode suites for every change.
+Instead: (1) a compile-only check (`Unity.exe -batchmode -nographics -quit -projectPath ...
+-logFile ...`, no `-runTests`, then `grep -c "error CS"` the log), and (2) `-testFilter` to
+run only the tests related to the change. Run the FULL suites (EditMode, PlayMode, pytest,
+hardcoding, drift, language test) only once at the end of a step, before the report. This
+cut iteration time from several minutes per check to under a minute for most changes.
+
+## 2026-11-26 — Two real bugs found via user-directed investigation, not left as flakes
+
+**1. PBKDF2 was genuinely 10-13x too slow, not a flaky timeout.** `CryptoCvAe1Tests` and
+`SecurityTests.FirstRunSetup_ThenLogin_Succeeds` were occasionally exceeding NUnit's 180s
+default timeout. The user correctly refused to accept "system load" as an explanation and
+asked for a direct measurement: one 600,000-iteration PBKDF2-HMAC-SHA256 derivation via
+.NET's `Rfc2898DeriveBytes` (a managed HMAC loop under Unity's Mono runtime) took
+**10.4-11.3 seconds**. Fixed by deriving via Windows CNG instead (`Pbkdf2Native.cs`,
+`BCryptDeriveKeyPBKDF2` in `bcrypt.dll`, P/Invoke, same pattern as the existing
+`DpapiProtector.cs`), with the **same iteration count** (never lowered) and verified
+byte-for-byte against the same OpenSSL-generated `testdata/crypto_vectors.json` this
+project already uses as its independent reference. Measured after the fix: **801 ms** in
+the Unity Editor (`Pbkdf2PerformanceTests`, a permanent regression guard asserting under 2
+seconds). The managed `Rfc2898DeriveBytes` path was removed outright, not kept as a
+fallback -- Windows CNG is a native OS API call, not Mono-JIT-dependent, so there is no
+reason to keep a slower managed alternative on a Windows-only app (SPEC 2.1).
+
+**2. The live input path was silently dropping every response, not a timing-window miss.**
+The first live PlayMode screenshot showed "Detected: 0, Missed: 8" despite continuous
+simulated Space presses throughout the session. Diagnostic logging showed
+`KeyboardResponseInput.OnPerformed` (the `InputAction.performed` callback) never firing at
+all -- zero times across ~70 queued press/release cycles. Root cause, found by re-reading
+this project's own Step 1 history: Step 1 already discovered that `InputAction` callbacks
+do not reliably fire from events injected via `InputSystem.QueueStateEvent` + `Update()` in
+this environment, which is exactly why `InputTimingTests` deliberately uses the low-level
+`InputSystem.onEvent` API instead of an `InputAction` -- `KeyboardResponseInput` was simply
+never updated to the same proven pattern, and nothing had exercised it with real simulated
+input until this step. **First fix attempt** (setting `InputSystem.settings.
+backgroundBehavior = IgnoreFocus` and the Editor-only `editorInputBehaviorInPlayMode`) was
+a reasonable hypothesis but did not work -- confirmed via the same diagnostic logging
+showing zero firings even with those settings changed. **Working fix:** rewrote
+`KeyboardResponseInput` to use `InputSystem.onEvent` directly, edge-detecting the
+configured response key's own value from the raw event (matching `InputTimingTests`'
+mechanism exactly) instead of depending on `InputAction.performed`. Confirmed: all 8 trials
+in the live PlayMode test now show real press timestamps landing inside the valid window
+and `detected=True`.
+
+**Decision: `InputSystem.settings.backgroundBehavior` stays at its Unity default
+(`ResetAndDisableNonBackgroundDevices`) in the shipped app; `IgnoreFocus` is never set in
+production.** The first fix attempt above was reverted once the real fix (the `onEvent`
+rewrite) was confirmed to work without it. SPEC 7.5 already makes focus-loss pause our own
+responsibility; Unity's own device-level focus gating stops background key presses from
+reaching the app at all in production, so there is nothing extra to configure. As a second,
+explicit guarantee (not just reliance on the engine default), `KeyboardResponseInput` also
+checks an injectable `isApplicationFocused` provider (defaulting to `Application.
+isFocused`) and drops any event while it returns false, before even looking at which key it
+is -- proven by `KeyboardResponseInputTests.EventWhileUnfocused_IsNeverRecorded` (the
+provider is injected because `Application.isFocused` itself can't be set directly in a
+test). `KeyboardResponseInputTests` also separately proves: the reported timestamp is the
+input event's own `InputEventPtr.time`, not a clock read when the handler happens to run
+(`ResponseReceived_UsesTheInputEventsOwnTimestamp`); key-up is ignored (`KeyUp_IsIgnored`);
+OS auto-repeat (a resent "still down" state) is ignored (`AutoRepeat_StillDownState_
+IsIgnored`); and only the configured response key counts (`OtherKey_IsIgnored`). Phase-
+scoped debounce (SPEC 7.4) is unchanged -- that logic lives entirely in `KeyEventFilter`
+(untouched by this fix) and remains covered by Step 4's `KeyEventFilterTests`.
+
+All test-only members added to `LiveSessionController` for this investigation
+(`IsSessionComplete`, `DebugResultsText`, `DebugCamera`, `DebugCountSessionEvents`,
+`DebugCountTrialsWithValidity`, `DebugCountDetectedTrials`) are wrapped in `#if
+UNITY_INCLUDE_TESTS`, so none of them compile into a real release build.
+
+## 2026-11-26 — TextMeshPro: temporary legacy-font workaround, then superseded
+
+See the entry below (2026-11-25, point 3) for the original bug and workaround. The user
+imported TMP Essential Resources in the Editor on 2026-11-26 (Window > TextMeshPro > Import
+TMP Essential Resources); `Assets/TextMesh Pro/` is now committed, and
+`LiveSessionController`'s results screen is back on `TextMeshProUGUI` per SPEC 2.2. No
+legacy `UnityEngine.UI.Text` remains anywhere in the project.
+
+## 2026-11-25 — Step 8 live wiring: three real rendering/UI bugs found via screenshots
+
+User asked for real (not just headless) live wiring for Step 8: an actual Play-testable
+scene (`LiveSessionController`, `Step08LiveSession.unity`), a short 8-trial fixture config
+(`assessment_laptop_quicktest.json`) for fast manual checks, a PlayMode test exercising the
+live path with simulated Input System events, and screenshots per the existing quality rule.
+Building and testing this surfaced three real bugs, found only because the user insisted on
+an actual screenshot rather than trusting "the test passed":
+
+1. **A real object-leak bug in `LiveSessionController`.** `BuildScene()` creates the camera,
+   fixation, target and results canvas as separate top-level GameObjects (not children of
+   the controller's own GameObject), so destroying the controller's GameObject alone left
+   them running forever. The first PlayMode run after adding `LiveSessionControllerTests`
+   broke two previously-passing Step 7 `SceneProofTests` (identical "brighter must be
+   brighter" pixel values; a placement centroid off by 25px instead of ≤1px) -- both
+   consistent with a second, leftover camera+target still rendering into later tests'
+   capture. Fixed by having `OnDestroy()` explicitly `DestroyImmediate` every object it
+   created, matching the cleanup pattern `SceneProofTests` itself already used.
+2. **`ScreenCapture.CaptureScreenshotAsTexture()` does not work in batchmode** (needs
+   `WaitForEndOfFrame`, itself unsupported in batchmode -- the same `-nographics` trap from
+   Step 7, one layer further in). Fixed by manually rendering the live session's own camera
+   to an offscreen `RenderTexture` instead, the same approach Step 7's capture test already
+   used.
+3. **The results text was completely invisible** in the first successful screenshot --
+   present in code, active, correctly populated, but zero visible pixels. Cause: this
+   project never ran Unity's "Import TMP Essential Resources" step, so `TextMeshProUGUI`
+   had no default font asset and silently rendered nothing (no error, no warning).
+   Temporarily worked around with the built-in legacy `UnityEngine.UI.Text` and
+   `Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")` so the step could keep moving.
+   **Superseded 2026-11-26:** the user ran Window > TextMeshPro > Import TMP Essential
+   Resources in the Editor themselves; `Assets/TextMesh Pro/` (LiberationSans SDF font
+   asset + materials) is now committed, and the results screen is back on
+   `TextMeshProUGUI` per SPEC 2.2 -- no legacy-font workaround remains anywhere. Also: a
+   `ScreenSpaceOverlay` canvas renders directly to the backbuffer outside any camera's
+   `Render()` call, so capturing it via a manual camera-to-RenderTexture render (needed
+   because of point 2) requires `ScreenSpaceCamera` mode with `worldCamera` set instead --
+   this part of the fix stays regardless of which Text component is used.
+
+All three were caught only because an actual screenshot was captured and looked at, not
+inferred from "the test passed" -- the PlayMode tests for the live path were green through
+every one of these bugs (they assert trial counts and DB state, which were never wrong).
+
 ## 2026-11-25 — Step 7: `-nographics` cannot be used for any PlayMode test that renders;
 "always on top" needs URP's real camera stack, not render-queue/ZTest tricks
 

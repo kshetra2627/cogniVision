@@ -11,7 +11,8 @@
         "CogniVision.Security",
         "CogniVision.Analysis",
         "CogniVision.Adventure",
-        "CogniVision.Generated"
+        "CogniVision.Generated",
+        "CogniVision.Session"
     ],
     "includePlatforms": [
         "Editor"

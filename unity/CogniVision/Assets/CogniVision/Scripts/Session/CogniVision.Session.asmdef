@@ -1,0 +1,25 @@
+{
+    "name": "CogniVision.Session",
+    "rootNamespace": "CogniVision.Session",
+    "references": [
+        "CogniVision.Core",
+        "CogniVision.Assessment",
+        "CogniVision.Data",
+        "CogniVision.Analysis",
+        "CogniVision.Security",
+        "CogniVision.Input",
+        "CogniVision.Scene",
+        "CogniVision.Generated",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

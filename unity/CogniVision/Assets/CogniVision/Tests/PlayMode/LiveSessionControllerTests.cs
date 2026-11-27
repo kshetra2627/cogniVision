@@ -1,0 +1,112 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using CogniVision.Session;
+
+namespace CogniVision.Tests.PlayMode
+{
+    /// <summary>SPEC.md Step 8 (section 22): the live path, exercised with real simulated
+    /// Input System key events and real frame-by-frame elapsed time (not the headless
+    /// SessionRunner, which is covered separately in EditMode). Uses the short 8-trial
+    /// assessment_laptop_quicktest.json config (LiveSessionController's default) so this
+    /// runs in a few real seconds.</summary>
+    public class LiveSessionControllerTests
+    {
+        [UnityTest]
+        public IEnumerator LiveSession_WithRealInputEvents_CompletesAndProducesAStoredReport()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var controllerObject = new GameObject("TestLiveSessionController");
+            var controller = controllerObject.AddComponent<LiveSessionController>();
+            controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
+
+            float elapsed = 0f;
+            const float pressIntervalSeconds = 0.12f; // allow-literal: test-only poll interval, not a SPEC value
+            const float timeoutSeconds = 30f; // allow-literal: test safety timeout, not a SPEC value
+
+            try
+            {
+                while (!controller.IsSessionComplete && elapsed < timeoutSeconds)
+                {
+                    // A real key-down then key-up, exactly as a physical Space press would
+                    // arrive through the Input System -- proves the live wiring (Input
+                    // System event -> KeyboardResponseInput -> KeyEventFilter ->
+                    // TrialClassifier -> TrialRepository) rather than re-testing the
+                    // classification math itself (already proven headlessly).
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                    InputSystem.Update();
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    InputSystem.Update();
+
+                    yield return new WaitForSecondsRealtime(pressIntervalSeconds);
+                    elapsed += pressIntervalSeconds;
+                }
+
+                Assert.That(controller.IsSessionComplete, Is.True, "live session did not complete within the test timeout");
+                Assert.That(controller.DebugResultsText, Does.Contain("Session complete"),
+                    "the analysis step itself must have succeeded, not just the trial loop");
+                // The real regression this test exists to catch: every simulated key press
+                // was once silently dropped (InputAction.performed never fired from
+                // QueueStateEvent in this environment), so every trial came back "missed"
+                // while this test's own assertions stayed green. A session run with presses
+                // on every trial must show at least one detected trial, not zero.
+                Assert.That(controller.DebugCountDetectedTrials(), Is.GreaterThan(0),
+                    "no trial was detected despite a key press on every trial -- the live input path is not reaching the trial engine");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LiveSession_FocusLost_InvalidatesInFlightTrial_AndResumes()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var controllerObject = new GameObject("TestLiveSessionControllerFocus");
+            var controller = controllerObject.AddComponent<LiveSessionController>();
+            controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
+
+            try
+            {
+                // Let the first trial begin, then simulate losing and regaining focus --
+                // exactly the real SPEC 7.5 callback Unity invokes on the main thread.
+                yield return new WaitForSecondsRealtime(0.1f);
+                controller.SendMessage("OnApplicationFocus", false);
+                yield return new WaitForSecondsRealtime(0.2f);
+                controller.SendMessage("OnApplicationFocus", true);
+
+                float elapsed = 0f;
+                const float pressIntervalSeconds = 0.12f;
+                const float timeoutSeconds = 30f;
+                while (!controller.IsSessionComplete && elapsed < timeoutSeconds)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                    InputSystem.Update();
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    InputSystem.Update();
+
+                    yield return new WaitForSecondsRealtime(pressIntervalSeconds);
+                    elapsed += pressIntervalSeconds;
+                }
+
+                Assert.That(controller.IsSessionComplete, Is.True);
+                Assert.That(controller.DebugCountSessionEvents("focus_lost"), Is.EqualTo(1));
+                Assert.That(controller.DebugCountSessionEvents("focus_regained"), Is.EqualTo(1));
+                Assert.That(controller.DebugCountTrialsWithValidity("invalid"), Is.GreaterThanOrEqualTo(1),
+                    "the trial in progress when focus was lost must be recorded invalid (focus_lost), not silently dropped");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+            }
+        }
+    }
+}

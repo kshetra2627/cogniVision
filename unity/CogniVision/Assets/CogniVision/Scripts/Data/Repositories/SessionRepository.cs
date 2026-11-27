@@ -125,6 +125,33 @@ WHERE session_id = $session_id;";
             return System.Convert.ToInt64(cmd.ExecuteScalar());
         }
 
+        /// <summary>SPEC 16.3: report_status is pending/ok/failed, and never changes
+        /// session status, quality or mission completion (section 2.4).</summary>
+        public static void SetReportStatus(SqliteConnection connection, string sessionId, string reportStatus)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE Session SET report_status = $report_status WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$report_status", reportStatus);
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static string GetReportStatus(SqliteConnection connection, string sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT report_status FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            return cmd.ExecuteScalar() as string;
+        }
+
+        public static string GetConfigSnapshot(SqliteConnection connection, string sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT config_snapshot FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            return cmd.ExecuteScalar() as string;
+        }
+
         public static string GetStatus(SqliteConnection connection, string sessionId)
         {
             using var cmd = connection.CreateCommand();

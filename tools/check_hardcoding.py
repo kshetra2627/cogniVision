@@ -30,6 +30,13 @@ HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
 KEY_NAME_RE = re.compile(r"KeyCode\.\w+|\"Space\"|<Keyboard>/")
 ABS_PATH_RE = re.compile(r"[A-Za-z]:\\\\|[A-Za-z]:/(?!/)")
 UI_TEXT_ASSIGN_RE = re.compile(r"\.text\s*=|SetText\s*\(")
+# A hex-key-shaped string literal (e.g. a raw SQLCipher/PBKDF2 key) has every digit
+# letter-adjacent, so NUMERIC_LITERAL_RE's word-boundary requirement never isolates a
+# single digit run inside it -- found by the Step 8 independent review as a real blind
+# spot: a 64-hex-char key embedded in source had no detection path at all. Matches a
+# quoted run of 32+ hex characters (long enough to be key-shaped, short enough to avoid
+# matching unrelated long hex-looking identifiers).
+HEX_STRING_LITERAL_RE = re.compile(r'"[0-9a-fA-F]{32,}"')
 
 
 def is_excluded(path: Path) -> bool:
@@ -118,6 +125,8 @@ def scan_file(path: Path):
             reasons.append(f"key name '{match.group(0)}'")
         for match in ABS_PATH_RE.finditer(code_part):
             reasons.append(f"absolute path '{match.group(0)}'")
+        for match in HEX_STRING_LITERAL_RE.finditer(code_part):
+            reasons.append(f"hex-key-shaped string literal '{match.group(0)}'")
         if UI_TEXT_ASSIGN_RE.search(code_part):
             reasons.append("UI text assignment")
 

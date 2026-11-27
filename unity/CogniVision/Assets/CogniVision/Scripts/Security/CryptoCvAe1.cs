@@ -41,8 +41,11 @@ namespace CogniVision.Security
         {
             var normalized = password.Normalize(NormalizationForm.FormC);
             var passwordBytes = Encoding.UTF8.GetBytes(normalized);
-            using var pbkdf2 = new Rfc2898DeriveBytes(passwordBytes, salt, iterations, HashAlgorithmName.SHA256);
-            var dk = pbkdf2.GetBytes(SecurityConstants.MasterKeyBytes * 2);
+            // Windows CNG (bcrypt.dll), not Rfc2898DeriveBytes: measured 11.3s per derivation
+            // under Unity's Mono runtime at this iteration count -- see Pbkdf2Native.cs and
+            // DECISIONS.md. Same iteration count, byte-for-byte verified against the same
+            // OpenSSL-generated test vectors.
+            var dk = Pbkdf2Native.DeriveBytes(passwordBytes, salt, iterations, SecurityConstants.MasterKeyBytes * 2);
             var ke = new byte[SecurityConstants.MasterKeyBytes];
             var km = new byte[SecurityConstants.MasterKeyBytes];
             Array.Copy(dk, 0, ke, 0, SecurityConstants.MasterKeyBytes);

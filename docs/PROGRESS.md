@@ -2,14 +2,16 @@
 
 **If resuming a new session:** read `/CLAUDE.md`, `/docs/SPEC.md`, `/docs/DECISIONS.md`,
 this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Current step"
-below. Autonomous mode is active (see `docs/DECISIONS.md`, 2026-10-25 entry) — do not stop
-between steps unless one of the stop conditions in that entry applies.
+below. **MANUAL MODE is active as of 2026-11-27 (user instruction, supersedes the prior
+autonomous-mode default): after Step 8 is committed, do not start Step 9 or any later step
+until the user explicitly says "go ahead."**
 
-## Status: not stopped. Proceeding to Step 7. New quality rules active as of 2026-11-24
-(see "Active quality rules" below) — zero skipped tests, visual reference matching from
-Step 7 on, independent-reviewer milestones after Steps 8/11/13/16/18, and a hard STOP before
-Step 11 to confirm the user population (children vs. adults with glaucoma) before building
-any child-facing screen or consent wording.
+## Status: STOPPED after Step 8, per MANUAL MODE. Waiting for the user to say "go ahead"
+before starting Step 9. New quality rules active as of 2026-11-24 (see "Active quality
+rules" below) — zero skipped tests, visual reference matching from Step 7 on,
+independent-reviewer milestones after Steps 8/11/13/16/18, and a hard STOP before Step 11 to
+confirm the user population (children vs. adults with glaucoma) before building any
+child-facing screen or consent wording.
 
 ## Active quality rules (2026-11-24, additive to CLAUDE.md/SPEC.md — see DECISIONS.md)
 1. No skipped/ignored tests accepted from Step 7 on; every step report shows 0 failed and
@@ -31,8 +33,9 @@ any child-facing screen or consent wording.
 5. STOP before starting Step 11 to ask the user to confirm the user population.
 
 ## Current step
-Step 7 complete, committing now. Moving to Step 8 (end-to-end vertical slice), after which
-the first independent-reviewer milestone fires (quality rule 3).
+Step 8 complete and committed, including the independent review (quality rule 3's first
+milestone) and all fixes from its findings. **Stopped here per MANUAL MODE — do not start
+Step 9 until the user says "go ahead."**
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -100,24 +103,42 @@ the first independent-reviewer milestone fires (quality rule 3).
   (real GPU rendering), 56/56 pytest, all 0 failed/0 skipped. First screenshot captured and
   compared against the reference (`docs/step_reports/step_07.md`); all differences traced
   to explicit SPEC §13.6/§11.8 deviations or later-step deferrals, none are bugs.
+- Step 8: End-to-end vertical slice — real Python `analyze.py` (full §16.2 report math,
+  exact decimal/round-half-even, detection-map PNG), C#/Python golden-fixture parity
+  (`ReportStatistics.cs`/`metrics.py` against the same fixture), `SessionAnalysisService`
+  (real subprocess launch, stdin-only key, envelope validation, timeout+kill), a headless
+  `SessionRunner` (full 50-trial config) AND a real live `LiveSessionController` (real
+  Input System events, real onset/offset timing, real focus-loss pause, 8-trial quicktest
+  config) wired into `Step08LiveSession.unity`. Found and fixed two real bugs the user
+  caught by insisting on real timing data and real screenshots instead of green tests: (1)
+  PBKDF2 was genuinely 10-13x too slow under Mono (10.4-11.3s per derivation) — fixed with
+  Windows CNG (`Pbkdf2Native.cs`, `bcrypt.dll`), same iteration count, measured 801ms
+  (Editor) / 614ms (standalone player build) after; (2) every live key press was silently
+  dropped because `InputAction.performed` doesn't fire from simulated events in this
+  environment (something Step 1 had already found) — fixed by rewriting
+  `KeyboardResponseInput` onto the same low-level `InputSystem.onEvent` API
+  `InputTimingTests` already used. `IgnoreFocus` is not used in production (full reasoning
+  in DECISIONS.md). User also imported TMP Essential Resources; results screen uses real
+  TextMeshPro per SPEC §2.2 (no legacy-font workaround remains). Adopted a faster
+  inner-loop workflow (compile-only + `-testFilter` while debugging, full suites once at
+  the end) — recorded in DECISIONS.md. 165/165 EditMode, 16/16 PlayMode, 76/76 pytest, all
+  0 failed/0 skipped.
 
 ## Next
-Step 8 (SPEC §22): End-to-end vertical slice — one patient → consent → System Check → full
-50-trial session with plain background (no galaxy art yet) → encrypted storage → Python
-analysis with stdin key → minimal results screen. Exit criteria: happy-path end-to-end test,
-C#/Python golden-fixture parity, and the §2.7 failure paths (wrong DB key, Python killed
-mid-analysis, malformed stdout). This is also the point where Step 4's deferred live
-Update-loop wiring (pause/focus-loss/display-change, SessionEvent logging) finally has a
-scene and a data layer to attach to. **After Step 8 finishes: the first independent-reviewer
-milestone (quality rule 3) — spawn a reviewer subagent that did not write this code.**
+**Waiting for the user to say "go ahead" (MANUAL MODE).** Once given, Step 9 (SPEC §22):
+Lunar Frontier environment — shared cockpit interior with clear window, forward-motion
+starfield, Moon, fixed target set, Scout skin, catalog with one galaxy, luminance
+reference. Exit criteria: §11.5, §11.6 (incl. raycast), §11.8 pass.
 
 ## Open questions
-None blocking. See `docs/step_reports/step_07.md` "What I did NOT test" for scope notes —
-real target/cockpit/starfield art and whether the camera-stack approach holds up once a
-cockpit model exists are Step 9/10 territory. Carried over from Step 6: background
-writer-queue threading, emergency-file import-on-unlock, config-approval UI, and the
-restore-marker crash protocol need later steps' UI/scene/backup-restore wiring. The Step 5
-DPAPI-cross-user manual check (needs a second Windows account) is still open too.
+None blocking. See `docs/step_reports/step_08.md` "What I did NOT test" for scope notes —
+Countdown/Calibration screens, clinician Esc-pause, and the real Results Dashboard are
+Steps 9-13 territory. Carried over from Step 6: background writer-queue threading,
+emergency-file import-on-unlock, config-approval UI, and the restore-marker crash protocol
+need later steps' UI/scene/backup-restore wiring. The Step 5 DPAPI-cross-user manual check
+(needs a second Windows account) is still open too. **Reminder for Step 11: the STOP
+condition to confirm the user population (children vs. adults with glaucoma) before
+building any child-facing screen or consent wording still applies (quality rule 5).**
 
 ## Known residual items
 - The original OneDrive copy of this repo
