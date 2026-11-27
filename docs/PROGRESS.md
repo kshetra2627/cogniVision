@@ -130,6 +130,35 @@ Lunar Frontier environment — shared cockpit interior with clear window, forwar
 starfield, Moon, fixed target set, Scout skin, catalog with one galaxy, luminance
 reference. Exit criteria: §11.5, §11.6 (incl. raycast), §11.8 pass.
 
+## Queued fixes (do after v2.12 is approved, before Step 9)
+
+Checked against git log and current code on 2026-11-27: **none of these four are done yet.**
+
+1. **Manual quicktest timing.** `assessment_laptop_quicktest.json` currently uses
+   `exposure_ms_range: [300, 400]`, `timeout_ms: 700`, `inter_trial_interval_ms: [300, 500]`
+   — fast values meant for automated tests, too fast for a person to react to manually.
+   Change it to the real SPEC §3.1 timing (`exposure_ms_range: [500, 1500]`,
+   `response_grace_ms: 200`, `timeout_ms: 2000`, `inter_trial_interval_ms: [800, 1500]`),
+   keep 8 trials. Keep a separate fast-timing config for automated PlayMode tests only; do
+   not change the real `assessment_laptop.json`.
+2. **Stray presses.** `LiveSessionController` already tracks `_strayPressCount` (used in
+   the quality-flag calculation) but never shows it on the Step 8 debug results screen.
+   Add it to the displayed text, plus a test that presses Space between trials and just
+   before an onset, asserting those presses are counted as strays and change no trial.
+3. **Per-direction results.** The debug results screen only shows session-wide totals.
+   Add, per direction in canonical order (UL, U, UR, R, BR, B, BL, L), from the stored
+   report (not recomputed): targets shown, detected, missed, late, plus the missed-response
+   summary sentence (SPEC §9/§16.2 `missed_pattern`). Temporary until the real dashboard
+   step.
+4. **Lockout timing side-channel.** `KeystoreService.TryLogin` — a login against an
+   *already locked-out* known account (`IsLockedOut` true) returns immediately, skipping
+   the dummy PBKDF2 work that the unknown-username path does. This answers faster than an
+   unknown-username attempt, which can reveal that the username exists even though it is
+   locked. Make the locked-known-account path burn the same dummy PBKDF2 work (matching
+   SPEC §17.5's intent, even though the literal text only requires it for unknown
+   usernames). Add a timing-behavior test; record the change in DECISIONS.md (supersedes
+   the "accepted gap" note from the Step 8 independent review).
+
 ## Open questions
 None blocking. See `docs/step_reports/step_08.md` "What I did NOT test" for scope notes —
 Countdown/Calibration screens, clinician Esc-pause, and the real Results Dashboard are
