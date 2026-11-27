@@ -11,8 +11,10 @@ namespace CogniVision.Tests.PlayMode
     /// <summary>SPEC.md Step 8 (section 22): the live path, exercised with real simulated
     /// Input System key events and real frame-by-frame elapsed time (not the headless
     /// SessionRunner, which is covered separately in EditMode). Uses the short 8-trial
-    /// assessment_laptop_quicktest.json config (LiveSessionController's default) so this
-    /// runs in a few real seconds.</summary>
+    /// assessment_laptop_quicktest_fast.json config (DECISIONS.md 2026-11-27, queued-fix 1:
+    /// the scene's own default quicktest config now runs real SPEC 3.1 timing for a human
+    /// manually pressing Space, so automated tests use this separate fast-timing config
+    /// instead) so this runs in a few real seconds.</summary>
     public class LiveSessionControllerTests
     {
         [UnityTest]
@@ -22,6 +24,7 @@ namespace CogniVision.Tests.PlayMode
             var controllerObject = new GameObject("TestLiveSessionController");
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
+            controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json"; // allow-literal: test-only fast-timing config, never used by the real scene
 
             float elapsed = 0f;
             const float pressIntervalSeconds = 0.12f; // allow-literal: test-only poll interval, not a SPEC value
@@ -71,6 +74,7 @@ namespace CogniVision.Tests.PlayMode
             var controllerObject = new GameObject("TestLiveSessionControllerFocus");
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
+            controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json"; // allow-literal: test-only fast-timing config, never used by the real scene
 
             try
             {

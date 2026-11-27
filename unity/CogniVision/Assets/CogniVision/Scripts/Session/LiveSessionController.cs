@@ -56,6 +56,14 @@ namespace CogniVision.Session
         /// this, so the real app always uses genuine OS focus.</summary>
         public System.Func<bool> DebugIsApplicationFocusedOverride;
 
+        /// <summary>Test setup only (DECISIONS.md 2026-11-27, queued-fix 1): the scene's own
+        /// `_configFileName` default is real SPEC 3.1 timing, meant for a person pressing
+        /// Space during a manual Play-mode check. Automated PlayMode tests set this to a
+        /// separate fast-timing config instead, so the full test suite doesn't have to wait
+        /// out real exposure/grace/timeout/ITI values for every simulated trial. Production
+        /// code never sets this.</summary>
+        public string DebugConfigFileNameOverride;
+
         // Dev/test-only scene: this component creates its own disposable encrypted DB under
         // a fresh GUID filename and deletes it in OnDestroy (see below). There is no real
         // keystore/login flow yet (Step 11+), so a fixed key is used for this throwaway DB
@@ -108,7 +116,8 @@ namespace CogniVision.Session
 
         private void Start()
         {
-            string configText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", _configFileName));
+            string configFileName = DebugConfigFileNameOverride ?? _configFileName;
+            string configText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", configFileName));
             string profileText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "profiles", "laptop_display_default.json"));
             string tokensText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "design_tokens.json"));
             var config = JsonValue.Parse(configText);

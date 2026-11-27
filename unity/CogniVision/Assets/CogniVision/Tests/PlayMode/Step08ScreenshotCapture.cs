@@ -55,6 +55,7 @@ namespace CogniVision.Tests.PlayMode
             var controllerObject = new GameObject("ScreenshotLiveSessionController");
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
+            controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json"; // allow-literal: test-only fast-timing config, never used by the real scene
 
             string outDir = Path.Combine(RepoRoot, "docs", "screenshots", "step_08");
             Directory.CreateDirectory(outDir);
