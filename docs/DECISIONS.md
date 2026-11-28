@@ -2,6 +2,33 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-28 — SPEC v2.13: glaucoma screening result, VR readiness, future-model prep
+
+Full plain-language summary: `docs/spec_changes_v2_13.md`. Docs-only change; no code,
+schema, or shipped config touched. Key decisions not already covered in that summary:
+
+- **Screening thresholds (`screening.<platform>.*`) are first-pass engineering values, not
+  clinically validated.** They need review by the project's faculty guides or an eye doctor
+  before any real screening use. Every screening result says so on screen (SPEC §20); this
+  is the same category of open item as the SPEC v2.12 assessment-timing defaults.
+- **The between-eye/visit screening combination is computed at dashboard display time, not
+  stored.** Considered adding a new "Visit" table or a stored visit-level result, but
+  rejected it: a session can be reassigned, discarded or deleted, and a stored visit result
+  would then need invalidation logic with no clear trigger. Recomputing from the two most
+  recent same-visit per-eye reports at display time is simpler, always current, and avoids
+  a schema concept (a persisted "visit") the rest of the schema doesn't otherwise have.
+- **`Patient.follow_up_outcome` is write-mostly and never an input to anything the app
+  computes.** This was a deliberate design constraint, not just a default: the app must
+  never create even the appearance of using the eventual diagnosis to tune or validate its
+  own screening logic in this version, since the thresholds are explicitly unvalidated and
+  doing so would blur the line between "pending future offline research" and "an
+  undisclosed feedback loop in a decision that recommends referring someone to an eye
+  doctor." The SPEC states this explicitly (§18.5, §21) and a test proves it has zero effect
+  on the computed result (§23.5).
+- **The VR headset step is deliberately left unnumbered in §22**, rather than inserted at a
+  fixed position, specifically to avoid forcing yet another full renumbering of the build
+  order (as v2.12 already had to do once) before there is even a headset to build against.
+
 ## 2026-11-27 — Four queued pre-Step-9 fixes (code, each committed separately)
 
 Fixes recorded in `docs/PROGRESS.md` "Queued fixes" after Step 8's commit, done once SPEC
