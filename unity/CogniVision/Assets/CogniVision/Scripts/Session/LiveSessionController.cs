@@ -61,8 +61,11 @@ namespace CogniVision.Session
         /// Space during a manual Play-mode check. Automated PlayMode tests set this to a
         /// separate fast-timing config instead, so the full test suite doesn't have to wait
         /// out real exposure/grace/timeout/ITI values for every simulated trial. Production
-        /// code never sets this.</summary>
-        public string DebugConfigFileNameOverride;
+        /// code never sets this. [NonSerialized]: being a plain public string, Unity would
+        /// otherwise serialize it -- an already-open Editor scene can then round-trip an
+        /// unset string field to "" (not null) across a domain reload, which a "??" null
+        /// check would miss and silently resolve to an empty config file name.</summary>
+        [System.NonSerialized] public string DebugConfigFileNameOverride;
 
         // Dev/test-only scene: this component creates its own disposable encrypted DB under
         // a fresh GUID filename and deletes it in OnDestroy (see below). There is no real
@@ -116,7 +119,14 @@ namespace CogniVision.Session
 
         private void Start()
         {
-            string configFileName = DebugConfigFileNameOverride ?? _configFileName;
+            // string.IsNullOrEmpty, not "??": DebugConfigFileNameOverride is a plain public
+            // field, which Unity serializes -- after a domain reload in an already-open
+            // Editor scene, an unset string field can come back as "" rather than null
+            // (confirmed: this silently resolved to the StreamingAssets/config folder itself
+            // with no filename, and File.ReadAllText on a directory throws
+            // UnauthorizedAccessException, not the more obvious "file not found"). A plain
+            // "??" null-check does not catch that case.
+            string configFileName = string.IsNullOrEmpty(DebugConfigFileNameOverride) ? _configFileName : DebugConfigFileNameOverride;
             string configText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", configFileName));
             string profileText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "profiles", "laptop_display_default.json"));
             string tokensText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "design_tokens.json"));
