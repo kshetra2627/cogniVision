@@ -2,6 +2,52 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-28 — Step 9: Lunar Frontier environment, and a real shader color-space bug
+
+Built the real cockpit/starfield/Moon/target-set environment (SPEC §22 Step 9, §5.2, §5.3,
+§11.5, §11.6, §11.8, §14.1). Full narrative in `docs/step_reports/step_09.md`. Decisions not
+already covered there:
+
+- **Real bug: ShaderLab `Color`-type properties are auto-gamma-decoded by Unity in Linear
+  color space.** `CvFixedUnlit.shader` and the new `CvSolidUnlit.shader` both declared
+  `_Color ("Color", Color)`; every brightness-scaled value set via `material.SetColor(...)`
+  was silently sRGB-decoded before reaching the shader, so `brightness * baseColor` was never
+  the literal linear multiply SPEC §5.2/§11.8 assume. Found by Step 9's own target-consistency
+  test, which requires that exact relationship; the measured value matched an sRGB decode of
+  the expected value to within 1%, confirming the cause rather than guessing. Fixed by
+  changing both shaders' `_Color` property type from `Color` to `Vector` (plain numeric data,
+  no implicit conversion) — the correct fix is at the property-type level, not by pre-
+  compensating the literal values call sites pass in. This also required fixing Step 7's
+  `TargetLuminance_ScalesWithBrightness_AndIgnoresSceneLighting` test, whose old gamma-space
+  readback had been passing only by coincidence (tolerance wide enough to swallow the
+  distortion), not because the underlying math was correct — it now reads back in linear
+  space and checks the true ratio.
+- **`TargetAsteroidPlaceholder` moved onto `SceneLayers.FixationLayer`** (the same always-
+  on-top overlay camera `FixationTarget` uses), rather than relying only on
+  `CvFixedUnlit.shader`'s own ZTest-Always/Queue-Overlay trick. This project's own history
+  (the original fixation "always on top" fix) already found that trick unreliable under
+  URP's Render Graph once real competing opaque geometry shares the base camera — which
+  Step 9's cockpit frame is the first to introduce. Moving the target to the proven overlay
+  path avoids reintroducing that same class of bug now that the precondition for it (real
+  opaque scene geometry) finally exists.
+- **Cockpit rim is a few edge pixels, not a thick border, and this is correct, not a bug**:
+  the laptop display profile's actual camera FOV is only ~0.5° wider than the configured
+  `cockpit_window` clear-window angles, so the frame's visible sliver (inner edge pinned to
+  the clear-window boundary, same boundary the §11.6 raycast test checks) is necessarily
+  thin. Confirmed correct by the passing raycast test, not just by appearance; left as-is
+  rather than fattening the frame in a way that would either violate the clear-window
+  contract or require faking a different FOV than the real profile reports.
+- **Starfield distribution is full-sphere, not frustum-biased** (SPEC §5.3 only requires
+  streaming outward under a brightness cap for Step 9; a denser, camera-facing distribution
+  is a deferred polish item, see the step report's "What I did not test").
+- **`GalaxyCatalog` startup validation is scoped to what has a real asset pipeline today**
+  (galaxy/mission/rocket-skin cross-references only) — mission events, scenery categories
+  and intro/outro sequences are not existence-checked until Steps 11/16 build something real
+  to check them against. Checking fields no step has populated yet would either be a
+  trivial always-pass (no value) or require fabricating placeholder "assets" with no actual
+  content behind them, which §14.6 and this project's own anti-placeholder stance both argue
+  against.
+
 ## 2026-11-28 — SPEC v2.13 clarification: exports and the dashboard share one visit-result code path
 
 User-requested, approved right after v2.13: the visit-level screening result and the

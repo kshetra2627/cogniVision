@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cognivision://schemas/galaxy_catalog.schema.json",
+  "title": "CogniVision galaxy catalog (galaxy_catalog.json), SPEC.md section 3.4",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "catalog_version", "asset_library_version", "procgen_algorithm_version",
+    "default_galaxy_id", "galaxies", "missions", "rocket_skins"
+  ],
+  "properties": {
+    "catalog_version": { "type": "string" },
+    "asset_library_version": { "type": "string" },
+    "procgen_algorithm_version": { "type": "string" },
+    "default_galaxy_id": { "type": "string" },
+    "galaxies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "order", "display_name", "unlock_requirement", "environment_asset_id",
+          "destination_body_id", "scenery_asteroid_categories", "scene_seed_policy",
+          "scenery_complexity", "unlocks_rocket_skin_id", "mission_id"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "order": { "type": "integer", "exclusiveMinimum": 0 },
+          "display_name": { "type": "string" },
+          "unlock_requirement": { "enum": ["default", "previous_mission_complete"] },
+          "environment_asset_id": { "type": "string" },
+          "destination_body_id": { "type": "string" },
+          "scenery_asteroid_categories": {
+            "type": "array",
+            "items": { "enum": ["rocky", "cratered", "icy", "volcanic", "metallic"] }
+          },
+          "scene_seed_policy": { "type": "string" },
+          "scenery_complexity": { "enum": ["low", "moderate", "high"] },
+          "unlocks_rocket_skin_id": { "type": "string" },
+          "mission_id": { "type": "string" }
+        }
+      }
+    },
+    "missions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "briefing_key", "intro_sequence_id", "outro_sequence_id", "mission_event_ids"],
+        "properties": {
+          "id": { "type": "string" },
+          "briefing_key": { "type": "string" },
+          "intro_sequence_id": { "type": "string" },
+          "outro_sequence_id": { "type": "string" },
+          "mission_event_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "rocket_skins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "display_name", "exterior_asset_id", "engine_glow", "completion_animation_id"],
+        "properties": {
+          "id": { "type": "string" },
+          "display_name": { "type": "string" },
+          "exterior_asset_id": { "type": "string" },
+          "engine_glow": { "type": "string" },
+          "completion_animation_id": { "type": "string" }
+        }
+      }
+    }
+  }
+}

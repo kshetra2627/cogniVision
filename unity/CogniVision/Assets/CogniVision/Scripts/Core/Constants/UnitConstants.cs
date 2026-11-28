@@ -19,6 +19,12 @@ namespace CogniVision.Core.Constants
         /// <summary>Full turn, used for angle wraparound candidate generation (section 11.4).</summary>
         public const double FullTurnDeg = 360.0;
 
+        /// <summary>SPEC.md section 11.8 exact formula: "Y = 0.2126*R + 0.7152*G + 0.0722*B"
+        /// (Rec. 709 relative luminance on linear values).</summary>
+        public const double LuminanceRedWeight = 0.2126;
+        public const double LuminanceGreenWeight = 0.7152;
+        public const double LuminanceBlueWeight = 0.0722;
+
         /// <summary>Axis angles (right/up/left/down) used by the FOV and cockpit-window checks (section 11.4/11.6).</summary>
         public static readonly double[] AxisAnglesDeg = { 0.0, 90.0, 180.0, 270.0 };
 

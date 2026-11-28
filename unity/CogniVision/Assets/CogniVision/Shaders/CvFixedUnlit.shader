@@ -5,9 +5,18 @@ Shader "CogniVision/FixedUnlit"
     // FixationTarget (section 14.1), which must always be "drawn on top" of scene geometry
     // (ZTest Always, ZWrite Off) -- _RenderQueueOffset lets code order fixation above target
     // above everything else without needing two separate shader assets.
+    //
+    // _Color is declared as "Vector", not "Color": a ShaderLab property of type "Color" is
+    // automatically treated as an artist-authored sRGB value and gamma-decoded by Unity
+    // before reaching the shader whenever the project uses Linear color space -- found via
+    // SPEC 11.8's target-consistency test (Step 9), which requires an exact linear multiply
+    // ("mean linear Y must equal brightness * normalized_albedo_Y"): the measured value was
+    // off by exactly an sRGB decode curve applied to `brightness * baseColor`. "Vector" is
+    // plain numeric data with no implicit color-space conversion, matching every caller's
+    // actual intent (section 5.2: "brightness scales the final color uniformly").
     Properties
     {
-        _Color ("Color", Color) = (1, 1, 1, 1)
+        _Color ("Color", Vector) = (1, 1, 1, 1)
     }
     SubShader
     {

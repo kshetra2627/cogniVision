@@ -47,7 +47,7 @@ namespace CogniVision.Tests.PlayMode
 
             var targetObject = new GameObject("Target");
             var placeholder = targetObject.AddComponent<TargetAsteroidPlaceholder>();
-            placeholder.Place(angleDeg: 45.0, eccentricityDeg: 5.0, sizeDeg: 0.8, brightness: 0.9, renderDistanceM: RenderDistanceM);
+            placeholder.Place(asteroidIndex: 0, angleDeg: 45.0, eccentricityDeg: 5.0, sizeDeg: 0.8, brightness: 0.9, renderDistanceM: RenderDistanceM);
 
             var rt = new RenderTexture(ScreenshotWidth, ScreenshotHeight, 24);
             cam.targetTexture = rt;

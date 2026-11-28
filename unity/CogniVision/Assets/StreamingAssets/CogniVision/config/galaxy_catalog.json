@@ -1,0 +1,27 @@
+{
+  "catalog_version": "1.0",
+  "asset_library_version": "1.0",
+  "procgen_algorithm_version": "1.0",
+  "default_galaxy_id": "lunar_frontier",
+  "galaxies": [
+    {
+      "id": "lunar_frontier",
+      "order": 1,
+      "display_name": "Lunar Frontier",
+      "unlock_requirement": "default",
+      "environment_asset_id": "environment_lunar_01",
+      "destination_body_id": "moon_01",
+      "scenery_asteroid_categories": ["rocky", "cratered"],
+      "scene_seed_policy": "derived_from_session_seed",
+      "scenery_complexity": "low",
+      "unlocks_rocket_skin_id": "scout",
+      "mission_id": "mission_01"
+    }
+  ],
+  "missions": [
+    { "id": "mission_01", "briefing_key": "brief.lunar", "intro_sequence_id": "intro_lunar", "outro_sequence_id": "outro_lunar", "mission_event_ids": [] }
+  ],
+  "rocket_skins": [
+    { "id": "scout", "display_name": "Scout", "exterior_asset_id": "rocket_scout_01", "engine_glow": "#4fb3ff", "completion_animation_id": "anim_scout" }
+  ]
+}

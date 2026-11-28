@@ -197,7 +197,7 @@ namespace CogniVision.Tests.PlayMode
                              (225.0, 7.0),  // Bottom-left, diagonal, larger eccentricity
                          })
                 {
-                    placeholder.Place(angleDeg, eccentricityDeg, sizeDeg: 1.0, brightness: 1.0, renderDistanceM: RenderDistanceM);
+                    placeholder.Place(asteroidIndex: 0, angleDeg, eccentricityDeg, sizeDeg: 1.0, brightness: 1.0, renderDistanceM: RenderDistanceM);
 
                     var worldPos = targetObject.transform.position;
                     Vector3 predictedScreen = cam.WorldToScreenPoint(worldPos);
@@ -240,7 +240,12 @@ namespace CogniVision.Tests.PlayMode
 
             const int width = 400;
             const int height = 300;
-            var rt = new RenderTexture(width, height, 24);
+            // Linear read/write (not the default gamma RenderTexture): SPEC 5.2's
+            // "brightness scales the final color uniformly" is a claim about the linear
+            // multiply the shader actually performs (Step 9 fixed CvFixedUnlit's _Color to
+            // not be gamma-decoded, SPEC 11.8); measuring through a gamma-space readback no
+            // longer reflects that relationship 1:1.
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
             cam.targetTexture = rt;
             cam.pixelRect = new Rect(0, 0, width, height);
 
@@ -286,16 +291,16 @@ namespace CogniVision.Tests.PlayMode
 
         private static float RenderAndMeasureCenterLuminance(Camera cam, RenderTexture rt, TargetAsteroidPlaceholder placeholder, double brightness)
         {
-            placeholder.Place(angleDeg: 90.0, eccentricityDeg: 0.0, sizeDeg: 2.0, brightness: brightness, renderDistanceM: RenderDistanceM);
+            placeholder.Place(asteroidIndex: 0, angleDeg: 90.0, eccentricityDeg: 0.0, sizeDeg: 2.0, brightness: brightness, renderDistanceM: RenderDistanceM);
 
             RenderTexture.active = rt;
             cam.Render();
-            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBAHalf, false, true);
             tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
             tex.Apply();
 
             var center = tex.GetPixel(rt.width / 2, rt.height / 2);
-            UnityEngine.Object.Destroy(tex);
+            UnityEngine.Object.DestroyImmediate(tex);
             RenderTexture.active = null;
 
             return center.grayscale;

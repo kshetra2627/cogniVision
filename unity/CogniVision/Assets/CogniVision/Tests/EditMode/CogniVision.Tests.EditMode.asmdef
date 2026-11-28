@@ -12,7 +12,9 @@
         "CogniVision.Analysis",
         "CogniVision.Adventure",
         "CogniVision.Generated",
-        "CogniVision.Session"
+        "CogniVision.Session",
+        "CogniVision.Scene",
+        "CogniVision.Scene.Galaxy"
     ],
     "includePlatforms": [
         "Editor"

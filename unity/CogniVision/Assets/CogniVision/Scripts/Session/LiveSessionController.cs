@@ -267,7 +267,8 @@ namespace CogniVision.Session
             var stim = _stimuli[_trialIndex];
             _onsetMs = NowMs();
             _firstEligiblePressMsThisTrial = null;
-            _targetPlaceholder.Place(stim.AngleDeg, stim.EccentricityDeg, stim.SizeDeg, stim.Brightness, _renderDistanceM);
+            int asteroidIndex = TargetAsteroidMeshLibrary.ParseIndexFromAsteroidId(stim.AsteroidId);
+            _targetPlaceholder.Place(asteroidIndex, stim.AngleDeg, stim.EccentricityDeg, stim.SizeDeg, stim.Brightness, _renderDistanceM);
             _targetPlaceholder.gameObject.SetActive(true);
             _phase = Phase.Trial;
             _keyFilter.SetPhase();

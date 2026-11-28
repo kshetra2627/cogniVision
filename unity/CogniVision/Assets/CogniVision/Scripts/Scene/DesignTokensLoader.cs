@@ -25,6 +25,15 @@ namespace CogniVision.Scene
                 color: color);
         }
 
+        /// <summary>SPEC.md section 14.3 "accent-blue", glow stop. Reused for the Step 9
+        /// cockpit dashboard's static glow panel (section 14.1: "softly glowing (non-
+        /// flashing, static) panels") so its color is not hard-coded (section 0.3).</summary>
+        public static Color LoadAccentBlueGlowColor(JsonValue designTokens)
+        {
+            var accentBlue = RequireObject(RequireObject(designTokens, "colors"), "accent-blue");
+            return ParseHexColor(RequireString(accentBlue, "glow"));
+        }
+
         /// <summary>SPEC.md section 14.3 design token bg-deep-space, "from" stop: the
         /// darkest point of the child-screen background gradient. Step 7 has no galaxy art
         /// or cockpit yet (deferred to Steps 9/10 -- see DECISIONS.md), so the gameplay

@@ -6,8 +6,8 @@ below. **MANUAL MODE is active as of 2026-11-27 (user instruction, supersedes th
 autonomous-mode default): after Step 8 is committed, do not start Step 9 or any later step
 until the user explicitly says "go ahead."**
 
-## Status: STOPPED after Step 8, per MANUAL MODE. Waiting for the user to say "go ahead"
-before starting Step 9. New quality rules active as of 2026-11-24 (see "Active quality
+## Status: STOPPED after Step 9, per MANUAL MODE. Waiting for the user to say "go ahead"
+before starting Step 10. New quality rules active as of 2026-11-24 (see "Active quality
 rules" below) — zero skipped tests, visual reference matching from Step 7 on, and
 independent-reviewer milestones (originally after Steps 8/11/13/16/18 — **after the SPEC
 v2.12 renumbering (2026-11-27, see DECISIONS.md), these are now after Steps 8/12/13/15/18/20**;
@@ -39,9 +39,10 @@ resolved: the user confirmed adults suspected of or diagnosed with glaucoma, not
    children.** No stop needed before the new Step 12 (patient-facing screens).
 
 ## Current step
-Step 8 complete and committed, including the independent review (quality rule 3's first
-milestone) and all fixes from its findings. **Stopped here per MANUAL MODE — do not start
-Step 9 until the user says "go ahead."**
+Step 9 complete and committed (Lunar Frontier environment — cockpit, forward-motion
+starfield, Moon, real six-shape target set, one-galaxy catalog with the Scout skin). Found
+and fixed a real shader color-space bug along the way (see Done list and DECISIONS.md).
+**Stopped here per MANUAL MODE — do not start Step 10 until the user says "go ahead."**
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -129,12 +130,27 @@ Step 9 until the user says "go ahead."**
   inner-loop workflow (compile-only + `-testFilter` while debugging, full suites once at
   the end) — recorded in DECISIONS.md. 165/165 EditMode, 16/16 PlayMode, 76/76 pytest, all
   0 failed/0 skipped.
+- Step 9: Lunar Frontier environment — `CockpitInterior` (procedural window frame/struts/
+  dashboard built from the real `cockpit_window` angles, with real `BoxCollider`s),
+  `StarfieldController` (forward-motion, seeded, brightness-capped), `DestinationBodyMoon`
+  (the Moon, sized/positioned from `scene_limits.destination_body`), `TargetAsteroidMeshLibrary`
+  (real 6-shape target set replacing the Step 7 placeholder sphere), `GalaxyCatalog` +
+  `galaxy_catalog.json` (one galaxy: `lunar_frontier`, Scout skin), `LuminanceMeasurement`
+  (real SPEC §11.8 field measurement via linear `AsyncGPUReadback`, writes
+  `docs/luminance_report.md`), `Step09LunarFrontier.unity` scene. Found and fixed a real bug:
+  Unity auto-gamma-decodes ShaderLab `Color`-type properties in Linear color space, silently
+  distorting every brightness value both target/scene shaders used — fixed by declaring
+  `_Color` as `Vector` instead (full narrative in DECISIONS.md); this also corrected a Step 7
+  test that had been passing only by coincidence, not because the underlying math was right.
+  `docs/asset_licenses.md` started (all Step 9 assets are original/procedural, no AI-generated
+  images, no unclear licenses). 176/176 EditMode, 23/23 PlayMode (real GPU rendering, real
+  raycasts, real `AsyncGPUReadback`), 76/76 pytest, all 0 failed/0 skipped.
 
 ## Next
-**Waiting for the user to say "go ahead" (MANUAL MODE).** Once given, Step 9 (SPEC §22):
-Lunar Frontier environment — shared cockpit interior with clear window, forward-motion
-starfield, Moon, fixed target set, Scout skin, catalog with one galaxy, luminance
-reference. Exit criteria: §11.5, §11.6 (incl. raycast), §11.8 pass.
+**Waiting for the user to say "go ahead" (MANUAL MODE).** Once given, Step 10 (SPEC §22):
+per-eye sessions, adult wording/consent changes to existing code, and the confirmation
+retest engine (SPEC §18.2-§18.4, §10 v2.12/v2.13's Step 10 row lists exactly which existing
+Step 3/4/6/8 code it must touch).
 
 ## Queued fixes (done 2026-11-27, after v2.12 was approved, before Step 9)
 
@@ -164,7 +180,9 @@ background writer-queue threading, emergency-file import-on-unlock, config-appro
 the restore-marker crash protocol need later steps' UI/scene/backup-restore wiring. The
 Step 5 DPAPI-cross-user manual check (needs a second Windows account) is still open too.
 The user-population STOP (quality rule 5) is resolved — see above and `DECISIONS.md`
-(2026-11-27, SPEC v2.12).
+(2026-11-27, SPEC v2.12). Carried over from Step 9: starfield visual density is a basic,
+luminance-safe placeholder (full-sphere scatter), not yet biased toward the camera's actual
+view cone — a polish item, not a Step 9 exit-criterion gap (see `step_09.md`).
 
 ## Known residual items
 - The original OneDrive copy of this repo

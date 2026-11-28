@@ -15,22 +15,45 @@ namespace CogniVision.Scene
         public readonly double HeightCm;
         public readonly double ViewingDistanceCm;
         public readonly double RenderDistanceM;
+        public readonly double CockpitWindowLeftDeg;
+        public readonly double CockpitWindowRightDeg;
+        public readonly double CockpitWindowUpDeg;
+        public readonly double CockpitWindowDownDeg;
 
-        public DisplayProfile(double widthCm, double heightCm, double viewingDistanceCm, double renderDistanceM)
+        public DisplayProfile(double widthCm, double heightCm, double viewingDistanceCm, double renderDistanceM,
+            double cockpitWindowLeftDeg, double cockpitWindowRightDeg, double cockpitWindowUpDeg, double cockpitWindowDownDeg)
         {
             WidthCm = widthCm;
             HeightCm = heightCm;
             ViewingDistanceCm = viewingDistanceCm;
             RenderDistanceM = renderDistanceM;
+            CockpitWindowLeftDeg = cockpitWindowLeftDeg;
+            CockpitWindowRightDeg = cockpitWindowRightDeg;
+            CockpitWindowUpDeg = cockpitWindowUpDeg;
+            CockpitWindowDownDeg = cockpitWindowDownDeg;
         }
 
         public static DisplayProfile FromJson(JsonValue profileJson)
         {
+            var cockpitWindow = RequireObject(profileJson, "cockpit_window");
             return new DisplayProfile(
                 widthCm: RequireNumber(profileJson, "screen_width_cm"),
                 heightCm: RequireNumber(profileJson, "screen_height_cm"),
                 viewingDistanceCm: RequireNumber(profileJson, "viewing_distance_cm"),
-                renderDistanceM: RequireNumber(profileJson, "render_distance_m"));
+                renderDistanceM: RequireNumber(profileJson, "render_distance_m"),
+                cockpitWindowLeftDeg: RequireNumber(cockpitWindow, "left_deg"),
+                cockpitWindowRightDeg: RequireNumber(cockpitWindow, "right_deg"),
+                cockpitWindowUpDeg: RequireNumber(cockpitWindow, "up_deg"),
+                cockpitWindowDownDeg: RequireNumber(cockpitWindow, "down_deg"));
+        }
+
+        private static JsonValue RequireObject(JsonValue obj, string key)
+        {
+            if (!obj.TryGet(key, out var value) || value.Kind != JsonKind.Object)
+            {
+                throw new ArgumentException($"display profile missing object '{key}'");
+            }
+            return value;
         }
 
         private static double RequireNumber(JsonValue obj, string key)
