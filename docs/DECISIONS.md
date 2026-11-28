@@ -2,6 +2,16 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-11-28 — SPEC v2.13 clarification: exports and the dashboard share one visit-result code path
+
+User-requested, approved right after v2.13: the visit-level screening result and the
+between-eye check are computed on demand (§18.5), not stored — but that was under-specified
+for exports and any future printed report. Clarified: the Results Dashboard, encrypted/
+plaintext exports and any future printed report **all call the exact same shared function**
+(§17.7, §18.5, §22 Step 13/15) — never a separate implementation, never re-worded. A new
+test (§23.5) proves the dashboard and export code paths produce byte-for-byte identical
+`result`/`reasons`/wording for the same fixture pair of sessions.
+
 ## 2026-11-28 — SPEC v2.13: glaucoma screening result, VR readiness, future-model prep
 
 Full plain-language summary: `docs/spec_changes_v2_13.md`. Docs-only change; no code,
