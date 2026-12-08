@@ -2,6 +2,43 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-08 — Switch to CONTINUOUS MODE; build order reordered for a deadline-driven demo
+
+**Decision:** User set a deadline (complete product by evening of 2026-12-09, final
+check/demo 2026-12-10) and switched from MANUAL MODE (stop for approval between every step)
+to CONTINUOUS MODE (build every remaining step in order without waiting). The *build order*
+was also changed from SPEC §22's plain numeric sequence to a reordering that produces a
+complete, demo-ready, end-to-end product as early as possible ("Milestone A": Steps
+10, 12, 13, 15, 14, partial 20, Windows build + demo guide), with everything else
+("Milestone B": Steps 16, 11, 18, 17, 19, rest of 20 + full §22.1 checklist) after.
+
+**Reason:** nothing in the SPEC is dropped, simplified, or lowered in quality — only the
+*order* changes, so that whatever is finished at the deadline is a working whole rather than
+several disconnected pieces (e.g. having Step 18's three extra galaxies built but no export/
+backup, or training sessions built but no screening result card to show a clinician).
+
+**Consequence for standing quality rules:** the independent-reviewer-subagent milestones
+(`docs/PROGRESS.md` quality rule 3, after Steps 8/12/13/15/18/20) still apply, but now trigger
+in the *reordered* sequence — e.g. the "after Step 15" review happens once Step 15 is built
+in this new order, which is earlier in calendar time than Step 18's review, even though 15
+is SPEC-numbered before 18 already. No milestone is skipped or merged.
+
+**Where a later step's feature is needed earlier:** built correctly and minimally for what's
+needed now, not faked. E.g. Step 12 (Milestone A) needs a "Galaxy Selection" screen before
+Step 16 (Milestone B, mission progression/unlocks) exists — Step 12 builds it correctly for
+the one galaxy that exists (Lunar Frontier) with real data from `galaxy_catalog.json`, and
+Step 16 extends it later (more galaxies, real unlock state) without rewriting it. No
+hardcoded "galaxy 1 of 1" or placeholder unlock logic.
+
+**Feasibility flagged to the user at the time of this decision, honestly:** the full
+Milestone A list (5 steps including two full UI builds, one of them a clinician-facing
+analysis dashboard, plus a Windows build and demo guide) by 2026-12-09 14:00 is tight but
+judged achievable if no major unexpected bug consumes a full step's budget, same pattern as
+Steps 0-9. Milestone B (3 more galaxies with independent luminance validation each, plus the
+full §22.1 manual-heavy release checklist) is explicitly NOT expected to fully fit before
+2026-12-10 and will be reported honestly as in-progress if so, per the user's own "tell me at
+once if A is at risk" instruction.
+
 ## 2026-12-08 — Data note: the sRGB/linear shader fix does not affect any stored data
 
 The 2026-11-28 shader fix (ShaderLab `Color`-type properties being auto-gamma-decoded,

@@ -71,22 +71,27 @@ written until the team knows which headset model will be used.
 | 7 | First real 3D rendering proof | ✅ Done | `9cf8274` |
 | 8 | First full working session, end to end | ✅ Done | `4f3a190` (+`c8633c7`) |
 | 9 | Lunar Frontier environment (cockpit, starfield, Moon, targets) + visual-quality pass | ✅ Done | `948b106` (+`cd94179`) |
-| 10 | Per-eye sessions, adult wording/consent, confirmation retest | ⏭️ Next (waiting for "go ahead") | — |
-| 11 | Scenery Director (background asteroids between trials) | ⬜ Not started | — |
-| 12 | Patient-facing screens for one galaxy | ⬜ Not started | — |
-| 13 | Full analysis + Results Dashboard | ⬜ Not started | — |
-| 14 | Rehabilitation training sessions | ⬜ Not started | — |
-| 15 | Data management: export, backup, restore, deletion | ⬜ Not started | — |
-| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started | — |
-| 17 | Rocket skins | ⬜ Not started | — |
-| 18 | Additional galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) | ⬜ Not started | — |
-| 19 | *(optional)* Session Comparison | ⬜ Not started | — |
-| 20 | Polish and final verification (release checklist) | ⬜ Not started | — |
+| 10 | Per-eye sessions, adult wording/consent, confirmation retest | ⏭️ Building now (Milestone A, 1/5) | — |
+| 12 | Patient-facing screens for one galaxy | ⬜ Not started (Milestone A, 2/5) | — |
+| 13 | Full analysis + Results Dashboard | ⬜ Not started (Milestone A, 3/5) | — |
+| 15 | Data management: export, backup, restore, deletion | ⬜ Not started (Milestone A, 4/5) | — |
+| 14 | Rehabilitation training sessions | ⬜ Not started (Milestone A, 5/5) | — |
+| 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⬜ Not started (Milestone A) | — |
+| — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⬜ Not started (Milestone A, final) | — |
+| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 1/6) | — |
+| 11 | Scenery Director (background asteroids between trials) | ⬜ Not started (Milestone B, 2/6) | — |
+| 18 | Additional galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) | ⬜ Not started (Milestone B, 3/6) | — |
+| 17 | Rocket skins | ⬜ Not started (Milestone B, 4/6) | — |
+| 19 | *(optional)* Session Comparison | ⬜ Not started (Milestone B, 5/6) | — |
+| 20 (rest) | Remaining polish + full §22.1 release checklist | ⬜ Not started (Milestone B, 6/6) | — |
 | VR | VR headset version (the final intended product) | ⬜ Not started — planned, unscheduled; waiting to be told which headset has arrived | — |
 
-**Current status:** the project is in **manual mode** — the user explicitly stops the build
-after every step and must say "go ahead" before the next one starts. Step 9's visual-quality
-pass is the most recent finished work; Step 10 has not begun.
+**Current status:** the project switched to **CONTINUOUS MODE** on 2026-12-08 (deadline:
+complete product by evening 2026-12-09, final check/demo 2026-12-10) — building every
+remaining step in order, without stopping for approval between steps. The build order was
+also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete, demo-ready
+product exists as early as possible ("Milestone A"), with the rest ("Milestone B") after.
+Step 10 is in progress now.
 
 ---
 

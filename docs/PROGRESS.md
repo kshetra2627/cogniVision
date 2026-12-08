@@ -2,19 +2,49 @@
 
 **If resuming a new session:** read `/CLAUDE.md`, `/docs/SPEC.md`, `/docs/DECISIONS.md`,
 this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Current step"
-below. **MANUAL MODE is active as of 2026-11-27 (user instruction, supersedes the prior
-autonomous-mode default): after Step 8 is committed, do not start Step 9 or any later step
-until the user explicitly says "go ahead."**
+below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
+MODE): build every remaining step in order, without waiting for per-step approval. Deadline:
+complete product by evening of 2026-12-09, final check/demo on 2026-12-10. See the "Build
+order (reordered 2026-12-08)" section below for the actual step sequence — it is NOT the
+plain SPEC §22 numeric order.**
 
-## Status: STOPPED after Step 9, per MANUAL MODE. Waiting for the user to say "go ahead"
-before starting Step 10. New quality rules active as of 2026-11-24 (see "Active quality
-rules" below) — zero skipped tests, visual reference matching from Step 7 on, and
-independent-reviewer milestones (originally after Steps 8/11/13/16/18 — **after the SPEC
-v2.12 renumbering (2026-11-27, see DECISIONS.md), these are now after Steps 8/12/13/15/18/20**;
-the old-to-new step mapping is in SPEC §22's header note). **The quality-rule-5 STOP before
-building any patient-facing screen or consent wording to confirm the user population is now
-resolved: the user confirmed adults suspected of or diagnosed with glaucoma, not children
-(SPEC v2.12, 2026-11-27) — no further stop needed before the new Step 12.**
+## Status: CONTINUOUS MODE, building toward Milestone A (target 2026-12-09 14:00).
+New quality rules active as of 2026-11-24 (see "Active quality rules" below) — zero skipped
+tests, visual reference matching from Step 7 on, and independent-reviewer milestones
+(originally after Steps 8/11/13/16/18 — **after the SPEC v2.12 renumbering (2026-11-27, see
+DECISIONS.md), these are now after Steps 8/12/13/15/18/20**; the old-to-new step mapping is
+in SPEC §22's header note). These milestones are now reached in the reordered sequence below
+(e.g. the "after Step 15" review happens once Step 15 is built, regardless of calendar
+order). **The quality-rule-5 STOP before building any patient-facing screen or consent
+wording to confirm the user population is resolved: adults suspected of or diagnosed with
+glaucoma, not children (SPEC v2.12, 2026-11-27).**
+
+## Build order (reordered 2026-12-08 — see DECISIONS.md for why)
+User-directed reorder: ship a complete, demo-ready product by the deadline rather than
+following SPEC §22's plain numeric order. Nothing is dropped or lowered in quality — only
+the order changes. Where a later step's feature is needed earlier (e.g. Galaxy Selection
+before progression exists), it is built correctly for one galaxy so the later step extends
+it without rewriting.
+
+**Milestone A — complete, demo-ready product (target 2026-12-09 14:00):**
+1. Step 10 — per-eye sessions, adult consent, confirmation retest, screening rules
+2. Step 12 — patient-facing screens (one galaxy: Lunar Frontier only)
+3. Step 13 — full analysis, Results Dashboard, Session Quality, screening result card
+4. Step 15 — export, backup, restore, deletion, retention, account management
+5. Step 14 — rehabilitation training sessions
+6. Step 20 (partial) — privacy policy/terms screens, app icon, splash off, tutorial, §20
+   language test, asset licences complete (rest of Step 20 deferred to Milestone B)
+7. Windows standalone build (gitignored `Builds/`), full end-to-end session test, and
+   `docs/DEMO_GUIDE.md`
+
+**Milestone B — after A, same quality bar, in this order:**
+8. Step 16 — mission progression and unlocks
+9. Step 11 — Scenery Director (background asteroids)
+10. Step 18 — the 3 other galaxies, one at a time, each independently validated against
+    §11.5/§11.6/§11.8 and committed before the next starts
+11. Step 17 — rocket skins
+12. Step 19 — session comparison (optional per SPEC)
+13. Rest of Step 20, and the full §22.1 release checklist item by item
 
 ## Active quality rules (2026-11-24, additive to CLAUDE.md/SPEC.md — see DECISIONS.md)
 1. No skipped/ignored tests accepted from Step 7 on; every step report shows 0 failed and
@@ -43,10 +73,10 @@ resolved: the user confirmed adults suspected of or diagnosed with glaucoma, not
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 9 complete and committed (Lunar Frontier environment — cockpit, forward-motion
-starfield, Moon, real six-shape target set, one-galaxy catalog with the Scout skin). Found
-and fixed a real shader color-space bug along the way (see Done list and DECISIONS.md).
-**Stopped here per MANUAL MODE — do not start Step 10 until the user says "go ahead."**
+Step 9 (incl. 2026-12-08 visual-quality pass) and `docs/PROJECT_GUIDE.md` complete and
+committed. **CONTINUOUS MODE active — building Step 10 now** (per-eye sessions, adult
+consent, confirmation retest, screening rules), first item of Milestone A above. No stop
+between steps; status posted every 2 steps and immediately if Milestone A is at risk.
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -161,10 +191,11 @@ and fixed a real shader color-space bug along the way (see Done list and DECISIO
   176/176 EditMode, 32/32 PlayMode, 76/76 pytest, all 0 failed/0 skipped.
 
 ## Next
-**Waiting for the user to say "go ahead" (MANUAL MODE).** Once given, Step 10 (SPEC §22):
-per-eye sessions, adult wording/consent changes to existing code, and the confirmation
-retest engine (SPEC §18.2-§18.4, §10 v2.12/v2.13's Step 10 row lists exactly which existing
-Step 3/4/6/8 code it must touch).
+**Building now, CONTINUOUS MODE, no stop.** Step 10 (SPEC §22): per-eye sessions, adult
+wording/consent changes to existing code, and the confirmation retest engine
+(SPEC §18.2-§18.4; §10 v2.12/v2.13's Step 10 row lists exactly which existing Step 3/4/6/8
+code it must touch). Then Step 12, 13, 15, 14, partial 20, Windows build + demo guide
+(Milestone A) — see "Build order (reordered 2026-12-08)" above.
 
 ## Queued fixes (done 2026-11-27, after v2.12 was approved, before Step 9)
 
