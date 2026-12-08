@@ -78,6 +78,25 @@ committed. **CONTINUOUS MODE active — building Step 10 now** (per-eye sessions
 consent, confirmation retest, screening rules), first item of Milestone A above. No stop
 between steps; status posted every 2 steps and immediately if Milestone A is at risk.
 
+**Step 10 progress (2026-12-08): part 1/4 done, committed `5eb0c23`.** Step 10 is
+substantially larger than any single earlier step (SPEC §22's Step 10 row touches schema,
+scheduler, trial engine, analysis/screening-rule, consent code and System Check), so it is
+being built and reported in four parts rather than one commit:
+- **Part 1/4 (done, `5eb0c23`):** schema/data layer — `Migration0002` (Session.eye,
+  Trial.phase, Patient consent rename, research-consent/follow_up_outcome with the
+  cross-column CHECK), `schema_enums.json` additions, `PatientRepository`/`SessionRepository`/
+  `TrialRepository` updates, `config_snapshot` now carries `eye`. 180/180 EditMode, 76/76
+  pytest.
+- **Part 2/4 (next):** scheduler extension (confirmation + control trial generation,
+  §18.2's flagging/capping/prioritization rules, continuing PRNG stream 1) and the trial/
+  session engine's confirmation phase (transition message, finalized `planned_trial_count`).
+- **Part 3/4:** `analyze.py`/`ReportStatistics.cs` — main-phase-only statistics (unchanged
+  shape), `confirmation_results` block (§18.3-§18.4), the per-eye `screening` block and
+  §18.5 result rules, golden-fixture parity for every rule and boundary.
+- **Part 4/4:** consent-flow wiring (research consent, gated `follow_up_outcome`, audit
+  entries), System Check eye-patch gate, the four fixed screening sentences as string-table
+  entries, PlayMode test proving a flagged region gets confirmation trials in a live session.
+
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
   Assessment/Adventure separation proven, config/schema skeleton, `tools/generate.py` +

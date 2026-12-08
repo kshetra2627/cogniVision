@@ -2,6 +2,26 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-08 — PROVISIONAL (needs mentor review): Migration0002 backfill for Session.eye
+
+**Decision:** SPEC §22's Step 10 row says the migration adds `Session.eye`, but does not say
+what a pre-existing Session row (one logged before `eye` existed) should get. `Trial.phase`
+has an obviously correct backfill (`'main'` — no other phase existed yet, so every old trial
+genuinely was a main-phase trial), but `Session.eye` does not: no pre-migration session was
+ever tagged with an eye, so there is no historically correct value to backfill. Chose an
+arbitrary placeholder (`'left'`) rather than leaving the column nullable, because SPEC §18.1
+treats `eye` as a required field on every session going forward and nothing else in the
+schema distinguishes "really left" from "backfilled, unknown."
+
+**Reason this is safe despite being arbitrary:** every database that exists anywhere right
+now is disposable dev/test data (see the "Data note" entry below) — never a real patient's
+session — so no real person's data is mislabeled by this choice.
+
+**Needs mentor review:** confirm this is an acceptable approach for any future migration that
+adds a required field with no correct historical value, or whether such columns should stay
+nullable with application-code enforcement instead. Added to `PROJECT_GUIDE.md`'s open
+questions.
+
 ## 2026-12-08 — Switch to CONTINUOUS MODE; build order reordered for a deadline-driven demo
 
 **Decision:** User set a deadline (complete product by evening of 2026-12-09, final
