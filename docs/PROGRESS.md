@@ -8,6 +8,33 @@ complete product by evening of 2026-12-09, final check/demo on 2026-12-10. See t
 order (reordered 2026-12-08)" section below for the actual step sequence — it is NOT the
 plain SPEC §22 numeric order.**
 
+**PARALLEL EXECUTION is active as of 2026-12-08, user-approved, three git worktrees, each
+with its own imported Unity project + Python venv, branched from master @ `37045d9`:**
+- `C:\Dev\CogniVision` (main checkout), branch `line1-step12` — Step 12 (patient screens).
+  Being driven directly by this session. WIP checkpoint commit `ad1e286` (design-token
+  loader additions for the spatial-UI glass panels/buttons; SpatialPanel/CogniButton
+  components, screens, flow controller and screenshots are still to build).
+- `C:\Dev\CogniVision-line2`, branch `line2-step15-14` — Step 15 (export/backup/restore/
+  deletion/retention/accounts) then Step 14 (training). Driven by a background subagent
+  (resumable via the orchestrating session if it stops).
+- `C:\Dev\CogniVision-line3`, branch `line3-step20-13` — Step 20-partial (language-test
+  infra + privacy/terms screens + licences) then Step 13 (full analysis + dashboard, incl.
+  the §18.5 between-eye/visit combination). Driven by a background subagent.
+- **Coordination rules (must be followed by whoever resumes any line):** a GPU/rendering
+  mutex at `C:\CogniVisionGPULock` (a plain directory, created via `mkdir` as an atomic
+  lock before any Unity run that renders real pixels, removed right after) — only one line
+  may render at a time, because concurrent batch-mode Unity instances fighting over one GPU
+  reproduces a real, already-seen failure (`RenderTexture.Create failed`, a null graphics
+  device) that looks exactly like a real bug. EditMode and non-rendering PlayMode runs need
+  no lock. `schema_enums.json`, `strings/en.json`, `design_tokens.json`,
+  `assessment_laptop*.json`/schemas, and everything under `Scripts/Generated/`/
+  `cv_analysis/generated/` are owned by this (Line 1/orchestrating) session only — Line 2
+  and Line 3 must not edit them; they report what they need instead. Each line merges into
+  master only after master's own full suites pass (0 failed/0 skipped) post-merge, one line
+  at a time, never merging red.
+- See `docs/DECISIONS.md` 2026-12-08 for the full numeric justification (safe but partial
+  speedup; the deadline is still missed either way, by less).
+
 ## Status: CONTINUOUS MODE, building toward Milestone A (target 2026-12-09 14:00).
 New quality rules active as of 2026-11-24 (see "Active quality rules" below) — zero skipped
 tests, visual reference matching from Step 7 on, and independent-reviewer milestones

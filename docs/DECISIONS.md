@@ -2,6 +2,41 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-08 — Switched to 3-line parallel execution (git worktrees) for Milestone A
+
+**Decision:** after Step 10, gave the user a numeric estimate for the rest of Milestone A
+(Steps 12, 13, 15, 14, partial 20, Windows build+E2E+DEMO_GUIDE): 50 hours of work at
+Step 10's own measured rate (8.08h for its scope), against 18.7 hours of calendar time left
+to the 2026-12-09 14:00 deadline — honestly past the deadline under any pacing assumption.
+User asked to assess parallelizing with git worktrees (separate Unity project copies so
+batch-mode runs don't lock each other) before accepting that. Assessed: git-worktree
+isolation is sound; main risk is GPU/render-device contention across concurrent Unity
+batch-mode instances (we had just root-caused exactly this failure shape — a wrongly-used
+`-nographics` flag, not contention, but the symptom, `RenderTexture.Create failed`/null
+graphics device, is identical to what real contention would produce) and increased
+rate-limit exposure (one subagent already hit a rate limit during Step 10 alone). Best-case
+parallel critical path ≈ 22h (longest line 17h + the unavoidably-serial final Windows
+build/E2E/DEMO_GUIDE step, 5h) vs 50h serial — real but partial savings; still past the
+deadline either way, by roughly half a day (optimistic) to several days (realistic, after
+contention/rate-limit friction), vs 4-5 days late if serial.
+
+**User approved parallelizing**, with explicit safety rules (see `docs/PROGRESS.md`'s
+"PARALLEL EXECUTION" section for the exact mechanics): a GPU mutex so only one line renders
+at a time (a failure is only accepted as real after a re-run with the lock held — never
+dismissed as contention without that proof); pause (don't retry-loop) on a rate limit, drop
+to fewer lines if it keeps happening; shared generated/config/string files owned by one
+session only; one line merges into master at a time, full suites green on master after
+each merge, never merge red; same exit criteria and security rules as every prior step.
+
+**Lines:** Line 1 (`C:\Dev\CogniVision`, branch `line1-step12`) = Step 12, driven directly
+by the orchestrating session. Line 2 (`C:\Dev\CogniVision-line2`, branch `line2-step15-14`)
+= Step 15 then 14, a background subagent. Line 3 (`C:\Dev\CogniVision-line3`, branch
+`line3-step20-13`) = Step 20-partial then 13, a background subagent. All branched from
+master @ `37045d9` (Step 10's final commit), each with its own imported Unity Library and
+Python venv (confirmed working: two concurrent `-nographics -quit` imports and two
+concurrent EditMode runs against separate project copies under the one Unity licence both
+succeeded with 0 errors before the lines were briefed).
+
 ## 2026-12-08 — Two small Step 10 confirmation-retest choices SPEC leaves open
 
 **Control-trial region distribution.** SPEC §18.2 says control trials are "drawn from
