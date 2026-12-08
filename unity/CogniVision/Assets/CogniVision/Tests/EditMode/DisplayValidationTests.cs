@@ -50,8 +50,11 @@ namespace CogniVision.Tests.EditMode
         [Test]
         public void CockpitWindowCheck_TypicalProfile_Passes()
         {
-            // laptop_display_default.json cockpit_window values.
-            var result = DisplayValidation.CheckCockpitWindow(18.5, 18.5, 10.5, 10.5, EccMax, SizeMax, EdgeMargin, Jitter);
+            // laptop_display_default.json cockpit_window values (Step 9 visual-quality pass,
+            // 2026-12-03: shrunk from 18.5/10.5 to just above the ~9.5-degree minimum the
+            // assessment field actually needs, so the cockpit frame is visible -- see
+            // DECISIONS.md).
+            var result = DisplayValidation.CheckCockpitWindow(10.5, 10.5, 9.7, 9.7, EccMax, SizeMax, EdgeMargin, Jitter);
             Assert.That(result.Passed, Is.True, result.FailureMessage);
         }
 

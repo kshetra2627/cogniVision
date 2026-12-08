@@ -279,16 +279,34 @@ namespace CogniVision.Tests.PlayMode
                 var tex = new Texture2D(width, height, TextureFormat.RGBAHalf, false, true);
                 tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 tex.Apply();
-                var center = tex.GetPixel(width / 2, height / 2);
+                var pixels = tex.GetPixels();
                 UnityEngine.Object.DestroyImmediate(tex);
                 RenderTexture.active = null;
                 cam.targetTexture = null; // must be cleared before Release/Destroy, or Unity logs an error
                 rt.Release();
                 UnityEngine.Object.DestroyImmediate(rt);
 
-                double measuredY = CogniVision.Core.Constants.UnitConstants.LuminanceRedWeight * center.r
-                                  + CogniVision.Core.Constants.UnitConstants.LuminanceGreenWeight * center.g
-                                  + CogniVision.Core.Constants.UnitConstants.LuminanceBlueWeight * center.b;
+                // SPEC 11.8 says "mean linear Y" over the whole rendered shape, not just its
+                // centre pixel -- sampling only the centre was an acceptable simplification
+                // for a flat-colored target, but Step 9's crater detail texture (section
+                // 14.1) varies per pixel (its MEAN is normalized to the expected value, not
+                // every individual pixel), so the test must now average over every pixel the
+                // target actually covers (background stays exactly black, so any pixel above
+                // a small epsilon is target, not background).
+                const float backgroundThreshold = 0.001f; // allow-literal: separates "target pixel" from "pure black background", a test-measurement tolerance, not a SPEC value
+                double sum = 0;
+                int count = 0;
+                foreach (var pixel in pixels)
+                {
+                    double y = CogniVision.Core.Constants.UnitConstants.LuminanceRedWeight * pixel.r
+                             + CogniVision.Core.Constants.UnitConstants.LuminanceGreenWeight * pixel.g
+                             + CogniVision.Core.Constants.UnitConstants.LuminanceBlueWeight * pixel.b;
+                    if (y <= backgroundThreshold) continue;
+                    sum += y;
+                    count++;
+                }
+                Assert.That(count, Is.GreaterThan(0), "the target must actually render some non-background pixels to average over");
+                double measuredY = sum / count;
 
                 // normalized_albedo_Y: the base target color's own linear Y (section 5.2,
                 // "a texture whose own contrast is normalized across all six shapes" -- here

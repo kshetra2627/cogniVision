@@ -9,6 +9,7 @@
         "CogniVision.Security",
         "CogniVision.Input",
         "CogniVision.Scene",
+        "CogniVision.Scene.Galaxy",
         "CogniVision.Generated",
         "Unity.InputSystem",
         "Unity.TextMeshPro"

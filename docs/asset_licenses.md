@@ -9,14 +9,26 @@ Unity-bundled package asset already covered by Unity's own license.
 | Asset | Source | License | Author |
 |---|---|---|---|
 | Fixation target (core/cross/ring) | Procedurally generated at runtime (`ProceduralMeshes.cs`, `FixationTarget.cs`) | Original, project-authored | CogniVision project |
-| Target asteroids (`asteroid_01`..`asteroid_06`, `target_rocky_v1`) | Procedurally generated at runtime from a seeded, displaced Unity primitive sphere (`TargetAsteroidMeshLibrary.cs`) | Original, project-authored | CogniVision project |
-| Cockpit interior (`cockpit_01_laptop`: window frame, side struts, dashboard) | Procedurally generated at runtime from primitive box geometry (`CockpitInterior.cs`) | Original, project-authored | CogniVision project |
-| Starfield (forward-motion background) | Procedurally generated at runtime from primitive cube "stars" on a seeded, deterministic layout (`StarfieldController.cs`) | Original, project-authored | CogniVision project |
-| Destination body ("the Moon", Lunar Frontier) | Procedurally generated at runtime from a Unity primitive sphere (`DestinationBodyMoon.cs`) | Original, project-authored | CogniVision project |
+| Target asteroids (`asteroid_01`..`asteroid_06`, `target_rocky_v1`): silhouette | Procedurally generated at runtime from a seeded, displaced Unity primitive sphere (`TargetAsteroidMeshLibrary.cs`) | Original, project-authored | CogniVision project |
+| Target asteroids: crater/rock surface detail texture | Procedurally generated at runtime (seeded crater stamps + speckle noise, `ProceduralTextures.BuildAsteroidCraterTexture`) | Original, project-authored | CogniVision project |
+| Cockpit interior (`cockpit_01_laptop`: rounded window frame, bevel/highlight ring, dashboard glow) | Procedurally generated at runtime from a hand-built rounded-rectangle ring mesh (`ProceduralMeshes.BuildRoundedRectRing`, `CockpitInterior.cs`) | Original, project-authored | CogniVision project |
+| Starfield (forward-motion background, varied size/brightness) | Procedurally generated at runtime from small Unity primitive spheres on a seeded, deterministic, edge-density-biased layout (`StarfieldController.cs`) | Original, project-authored | CogniVision project |
+| Destination body ("the Moon", Lunar Frontier): silhouette | Procedurally generated at runtime from a Unity primitive sphere (`DestinationBodyMoon.cs`) | Original, project-authored | CogniVision project |
+| Destination body: lunar maria/crater surface detail texture | Procedurally generated at runtime (seeded large dark "maria" patches + crater speckle, `ProceduralTextures.BuildLunarSurfaceTexture`) | Original, project-authored | CogniVision project |
+| Background nebula wash (soft radial gradient, Lunar Frontier periphery) | Procedurally generated at runtime (`ProceduralTextures.BuildRadialGradientTexture`, `BackgroundDressing.cs`) | Original, project-authored | CogniVision project |
+| Background distant planets (2, Lunar Frontier periphery) | Procedurally generated at runtime from flat-colored Unity primitive spheres (`BackgroundDressing.cs`) | Original, project-authored | CogniVision project |
 | `CvFixedUnlit.shader`, `CvSolidUnlit.shader` | Hand-written HLSL, this repository | Original, project-authored | CogniVision project |
 | TextMesh Pro (LiberationSans SDF font + materials) | Unity's official TextMesh Pro package, imported via Window > TextMeshPro > Import TMP Essential Resources | SIL Open Font License (font) / Unity Companion License (package) | Unity Technologies / The Liberation Fonts authors |
 
-No external CC0 assets have been imported as of Step 9; every visual element shipped so far
-is either project-authored procedural geometry or part of Unity's own bundled packages.
-This entry will be extended as later steps (rocket skin exteriors, scenery asteroid
-categories, music, icons, additional galaxies) add real imported or licensed assets.
+No external CC0 or public-domain assets (e.g. Poly Haven, ambientCG, NASA Moon imagery, the
+NASA CGI Moon Kit) have been imported as of the Step 9 visual-quality pass; every visual
+element shipped so far, including the new crater/lunar textures, the nebula wash and the
+distant planets, is project-authored procedural geometry/textures generated at runtime, or
+part of Unity's own bundled packages. Procedural generation was chosen over fetching real
+CC0/public-domain assets for this pass because it keeps every asset's license instantly and
+unambiguously clear, needs no network access or binary-import pipeline, and both are
+explicitly permitted sources per SPEC §14.1 ("Generated procedurally... or from a CC0
+source"). No AI-generated image was used or considered for any of this. This entry will be
+extended as later steps (rocket skin exteriors, scenery asteroid categories, music, icons,
+additional galaxies) add real imported or licensed assets, if any are used instead of
+procedural generation.

@@ -11,14 +11,27 @@ Shader "CogniVision/SolidUnlit"
     // "Color" property is auto-gamma-decoded by Unity in Linear color space, which silently
     // distorts every brightness/multiplier value set via code. "Vector" is plain numeric
     // data with no implicit conversion.
+    //
+    // _MainTex (SPEC 14.1/11.8, Step 9 visual-quality pass): an optional baked-detail texture
+    // (lunar maria/craters, a bevel highlight, a nebula gradient) sampled and multiplied by
+    // _Color, still with zero real-time lighting response -- the detail is baked into the
+    // texture's own pixels, not computed from any scene light, so this remains "unaffected
+    // by scene lights, fog and post-processing" exactly as before. Defaults to a 1x1 white
+    // texture, so every existing caller that never sets a texture renders exactly as it did
+    // (white * _Color == _Color).
     Properties
     {
         _Color ("Color", Vector) = (1, 1, 1, 1)
+        _MainTex ("Detail Texture", 2D) = "white" {}
     }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
-        Cull Back
+        // Cull Off (not Back): hand-built procedural ring/frame meshes (Step 9's rounded
+        // cockpit frame) do not need to track Unity's front-face winding convention exactly
+        // right -- double-siding a sphere (Moon, stars) costs a little fill rate and changes
+        // nothing visible, since it is never viewed from inside itself.
+        Cull Off
 
         Pass
         {
@@ -29,21 +42,27 @@ Shader "CogniVision/SolidUnlit"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
+                float4 _MainTex_ST;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; };
-            struct Varyings { float4 positionHCS : SV_POSITION; };
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionHCS : SV_POSITION; float2 uv : TEXCOORD0; };
 
             Varyings Vert(Attributes IN)
             {
                 Varyings OUT;
                 OUT.positionHCS = TransformObjectToHClip(IN.positionOS.xyz);
+                OUT.uv = TRANSFORM_TEX(IN.uv, _MainTex);
                 return OUT;
             }
 
             half4 Frag(Varyings IN) : SV_Target
             {
-                return _Color;
+                half4 detail = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv);
+                return detail * _Color;
             }
             ENDHLSL
         }

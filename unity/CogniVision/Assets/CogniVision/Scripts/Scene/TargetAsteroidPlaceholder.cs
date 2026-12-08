@@ -58,22 +58,25 @@ namespace CogniVision.Scene
 
             if (_filter == null) _filter = gameObject.GetComponent<MeshFilter>();
             if (_filter == null) _filter = gameObject.AddComponent<MeshFilter>();
+
+            if (_renderer == null)
+            {
+                _renderer = gameObject.GetComponent<MeshRenderer>();
+                if (_renderer == null) _renderer = gameObject.AddComponent<MeshRenderer>();
+
+                var shader = Shader.Find("CogniVision/FixedUnlit");
+                _material = new Material(shader) { renderQueue = TargetRenderQueue };
+                _renderer.sharedMaterial = _material;
+                _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _renderer.receiveShadows = false;
+            }
+
             if (_currentAsteroidIndex != asteroidIndex)
             {
                 _filter.sharedMesh = TargetAsteroidMeshLibrary.GetMesh(asteroidIndex);
+                _material.SetTexture("_MainTex", TargetAsteroidMeshLibrary.GetCraterTexture(asteroidIndex));
                 _currentAsteroidIndex = asteroidIndex;
             }
-
-            if (_renderer != null) return;
-
-            _renderer = gameObject.GetComponent<MeshRenderer>();
-            if (_renderer == null) _renderer = gameObject.AddComponent<MeshRenderer>();
-
-            var shader = Shader.Find("CogniVision/FixedUnlit");
-            _material = new Material(shader) { renderQueue = TargetRenderQueue };
-            _renderer.sharedMaterial = _material;
-            _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            _renderer.receiveShadows = false;
         }
     }
 }

@@ -20,6 +20,7 @@ namespace CogniVision.Scene.Galaxy
         public DestinationBodyMoon Moon { get; private set; }
         public TargetAsteroidPlaceholder Target { get; private set; }
         public FixationTarget Fixation { get; private set; }
+        public BackgroundDressing Background { get; private set; }
 
         public static string StreamingAssetsDir =>
             System.IO.Path.Combine(Application.dataPath, "StreamingAssets", "CogniVision");
@@ -55,7 +56,10 @@ namespace CogniVision.Scene.Galaxy
             var cockpitObject = new GameObject("CockpitInterior");
             cockpitObject.transform.SetParent(cameraObject.transform, worldPositionStays: false);
             Cockpit = cockpitObject.AddComponent<CockpitInterior>();
-            Cockpit.Build(profile, frameColor: new Color(0.08f, 0.09f, 0.12f, 1f), dashboardGlowColor: accentBlue);
+            Cockpit.Build(profile,
+                frameColor: new Color(0.08f, 0.09f, 0.12f, 1f), // allow-literal: dark visor frame tone, a fixed art color, not a tunable value
+                bevelHighlightColor: new Color(0.3f, 0.34f, 0.42f, 1f), // allow-literal: bevel highlight tone, a fixed art color, not a tunable value
+                dashboardGlowColor: accentBlue);
 
             // Starfield: SPEC 5.3 "forward motion... streams gently outward".
             var starfieldObject = new GameObject("Starfield");
@@ -77,6 +81,19 @@ namespace CogniVision.Scene.Galaxy
                 brightness: destinationBody["max_brightness"].AsNumber(),
                 renderDistanceM: renderDistanceM,
                 baseColor: new Color(0.75f, 0.75f, 0.78f, 1f)); // allow-literal: Moon's neutral grey base tone, a fixed art color, not a tunable value
+
+            // Background dressing (nebula wash + distant planets): SPEC 14.1, strictly
+            // between the assessment field's outer edge and the window edge (see
+            // BackgroundDressing's doc comment for why).
+            var regionGeometry = assessmentConfig.AsObject()["region_geometry"].AsObject();
+            double eccMaxDeg = regionGeometry["eccentricity_range_deg"].AsArray()[1].AsNumber();
+            double sizeMaxDeg = assessmentConfig.AsObject()["size_range_deg"].AsArray()[1].AsNumber();
+            double assessmentFieldOuterEdgeDeg = eccMaxDeg + sizeMaxDeg / 2.0;
+
+            var backgroundObject = new GameObject("BackgroundDressing");
+            backgroundObject.transform.SetParent(cameraObject.transform, worldPositionStays: false);
+            Background = backgroundObject.AddComponent<BackgroundDressing>();
+            Background.Build(assessmentFieldOuterEdgeDeg, profile.CockpitWindowRightDeg, profile.CockpitWindowUpDeg, renderDistanceM, accentBlue);
 
             // Fixation target: section 14.1, same component every step uses.
             var fixationObject = new GameObject("Fixation");

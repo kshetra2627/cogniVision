@@ -67,6 +67,15 @@ namespace CogniVision.Session
         /// check would miss and silently resolve to an empty config file name.</summary>
         [System.NonSerialized] public string DebugConfigFileNameOverride;
 
+        /// <summary>Preview-scene hook (Step 9 visual-quality pass, 2026-12-08): when set
+        /// before Start() runs, the trial engine renders into this already-built environment
+        /// (cockpit, starfield, Moon, real target asteroids) instead of building its own
+        /// plain camera/fixation/target -- the only way to see a live session through the
+        /// real environment without duplicating this whole class's trial-engine logic. The
+        /// environment's own lifecycle is owned by whoever built it (the preview scene
+        /// bootstrap), never by this controller, so OnDestroy must not destroy it.</summary>
+        [System.NonSerialized] public CogniVision.Scene.Galaxy.LunarFrontierEnvironmentBuilder DebugEnvironmentOverride;
+
         // Dev/test-only scene: this component creates its own disposable encrypted DB under
         // a fresh GUID filename and deletes it in OnDestroy (see below). There is no real
         // keystore/login flow yet (Step 11+), so a fixed key is used for this throwaway DB
@@ -207,6 +216,19 @@ namespace CogniVision.Session
 
         private void BuildScene(DisplayProfile profile, JsonValue tokensJson)
         {
+            if (DebugEnvironmentOverride != null)
+            {
+                // Preview scene: the environment (camera, fixation, target) already exists
+                // and is owned by whoever built it -- reuse its objects instead of building
+                // a second, competing set, and never destroy them from this class.
+                _camera = DebugEnvironmentOverride.MainCamera;
+                _fixation = DebugEnvironmentOverride.Fixation;
+                _targetPlaceholder = DebugEnvironmentOverride.Target;
+                _targetPlaceholder.gameObject.SetActive(false);
+                BuildResultsCanvas();
+                return;
+            }
+
             var cameraObject = new GameObject("LiveGameplayCamera");
             _camera = cameraObject.AddComponent<Camera>();
             cameraObject.AddComponent<GameplayCameraSetup>().Apply(profile, DesignTokensLoader.LoadDeepSpaceBackgroundColor(tokensJson));
@@ -585,10 +607,15 @@ namespace CogniVision.Session
             // this one), so destroying this GameObject alone would leave them running
             // forever -- a real leak that silently contaminated later PlayMode tests'
             // RenderTexture captures (stray camera + target still rendering). Must destroy
-            // them explicitly here.
-            if (_camera != null) UnityEngine.Object.DestroyImmediate(_camera.gameObject);
-            if (_fixation != null) UnityEngine.Object.DestroyImmediate(_fixation.gameObject);
-            if (_targetPlaceholder != null) UnityEngine.Object.DestroyImmediate(_targetPlaceholder.gameObject);
+            // them explicitly here -- UNLESS they belong to an externally-built environment
+            // (DebugEnvironmentOverride), which this controller never owns and must leave
+            // running for whoever built it.
+            if (DebugEnvironmentOverride == null)
+            {
+                if (_camera != null) UnityEngine.Object.DestroyImmediate(_camera.gameObject);
+                if (_fixation != null) UnityEngine.Object.DestroyImmediate(_fixation.gameObject);
+                if (_targetPlaceholder != null) UnityEngine.Object.DestroyImmediate(_targetPlaceholder.gameObject);
+            }
             if (_resultsCanvasObject != null) UnityEngine.Object.DestroyImmediate(_resultsCanvasObject);
         }
 

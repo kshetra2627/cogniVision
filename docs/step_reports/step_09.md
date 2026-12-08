@@ -144,3 +144,105 @@ directly and asserts the true 2.0 ratio, not a coincidentally-close one. Full na
 Followed the fast inner-loop workflow (compile-only + `-testFilter` while debugging; full
 EditMode/PlayMode/pytest/hardcoding/drift suites run once at the end, after the shader fix
 above was verified not to regress anything).
+
+---
+
+## Visual-quality pass (2026-12-08)
+
+The original screenshot above was "functionally correct but far from the reference". This
+pass rebuilt the cockpit frame, starfield, target/Moon surface detail, and added background
+dressing, without weakening any of §11.5/§11.6/§11.8/§5.2/§14.6.
+
+### What changed
+- **Cockpit frame**: `cockpit_window` in `laptop_display_default.json` shrunk from
+  18.5°/10.5° to 10.5°/9.7° (the assessment field only ever needs ~9.5° on either axis, so
+  this is still comfortably valid, just no longer leaving almost the whole screen as "clear
+  window"). `CockpitInterior.cs` rebuilt around `ProceduralMeshes.BuildRoundedRectRing`: a
+  dark outer frame ring plus a lighter, slightly-closer-to-camera bevel/highlight ring,
+  giving real rounded corners and a visible depth step. Collision still uses straight-edge
+  `BoxCollider`s at the exact numeric boundary (rounding only removes coverage at the
+  corners, never adds it, so this stays a safe, conservative proxy — see the class's own doc
+  comment).
+- **Starfield**: cubes replaced with small spheres (a cube read as a literal "flat grey
+  square" — see "Real bug #2" below), count raised to 420, each with its own randomized
+  angular size (floored so it never shrinks below ~3px even at 1366×768) and brightness,
+  and directions biased toward the rim of the visible cone so the field reads denser toward
+  the edges.
+- **Target asteroids and the Moon**: real procedural crater/maria detail textures
+  (`ProceduralTextures.cs`), sampled by both shaders' new `_MainTex` property. Kept modest in
+  contrast (see "Real bug #3") so the §11.8 target-consistency relationship still holds.
+- **Background dressing** (`BackgroundDressing.cs`): a soft nebula wash plus two small
+  distant planets, placed strictly between the assessment field's outer edge and the window
+  edge (never inside the measured field, never behind the opaque frame).
+- **Preview scene**: `PreviewLunarFrontierLiveSession.unity` (bootstrap:
+  `PreviewLunarFrontierLiveSessionBootstrap.cs`) — the real live 8-trial session
+  (`LiveSessionController`, unchanged trial engine) now renders inside this real environment
+  instead of a plain background, via a new `LiveSessionController.DebugEnvironmentOverride`
+  hook. A `GameViewResolutionNotice` shows "Set Game view to 1920x1080 for a correct
+  preview" in the Editor whenever the Game view isn't 1920×1080 or the display's native
+  resolution.
+- New render tests (`Step09VisualQualityRenderTests.cs`), each run at 1366×768 and 1920×1080:
+  target silhouette is not a square, stars are visible outside the assessment field,
+  background dressing is built and visible, cockpit corners are actually rounded away (not
+  square).
+
+### Two real bugs found and fixed (not papered over)
+1. **The actual root cause of "flat grey square" targets**: `TargetAsteroidMeshLibrary.
+   BuildIrregularRock` copied vertices and triangles from the base sphere onto a brand-new
+   `Mesh`, but never copied its UV channel — every vertex sampled texture UV `(0,0)`, so any
+   detail texture would have rendered as one flat, undetailed value. Fixed by copying
+   `baseMesh.uv` onto the new mesh. Separately — and most likely what was actually seen,
+   since the static environment scene never spawns a real target on its own — the starfield
+   stars were literal grey cubes, which read as a flat square when near face-on and change
+   apparent size as they drift; switched to spheres.
+2. **Target-consistency test regression after adding real texture detail**: SPEC §11.8
+   requires rendered mean linear Y to equal `brightness × normalized_albedo_Y` within 1%. A
+   first attempt normalized the crater texture's mean with area-weighting by UV latitude
+   row, reasoning a UV-sphere's poles cover less real surface area than its equator — but
+   `TargetAsteroidPlaceholder` never rotates the mesh, so the camera always sees the same
+   fixed local hemisphere, which splits by **longitude**, not latitude; weighting the wrong
+   axis measurably made the mismatch worse (confirmed by rerunning, not assumed). Resolved
+   by reverting to a flat per-texel mean (simpler, well-defined) and reducing crater/speckle
+   contrast enough that the residual screen-projection-vs-texel-mean mismatch (an inherent
+   effect of foreshortening near a sphere's visible limb, not a bug) fits inside the real 1%
+   tolerance — confirmed passing, not loosened. Full narrative in `DECISIONS.md`.
+
+### Updated visual comparison against `docs/ui_reference/cognivision_reference.png`
+Comparing `docs/screenshots/step_09/preview_with_target.png` /
+`preview_no_target.png` against the reference's "5. Gameplay (example view)" and "Asteroid
+Appears" panels:
+
+| Reference shows | This build shows | Rule |
+|---|---|---|
+| Several asteroids on screen at once (orange, white, grey) | One target at a time | §1/§5.3/§13.6: "escaping is not detecting", exactly one active trial at a time — an existing, already-reviewed difference, unchanged by this pass |
+| A busy starfield with a visible colorful ringed planet and a rich nebula vista | A calm, sparse starfield with a soft muted nebula wash and two small dim planets at the window's inner edge | §2.5: Lunar Frontier is explicitly the catalog's "low richness... sparse stars" galaxy — richer galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) are Step 16; §11.8 also caps how bright/colorful anything in or near the assessment field may be, which a "hero" marketing-style vista never had to respect |
+| An ornate metallic frame with rivets and a glowing cyan edge line | A flat dark rounded frame with a plain lighter bevel ring | Not a rule conflict — §14.1 asks for "rounded corners with depth (subtle bevel and edge highlight)", which this meets; the reference's rivet/metal detailing is extra polish beyond what any rule requires, left for a later pass if wanted |
+| Vivid orange-toned asteroids | Muted warm grey-brown asteroids with subtle crater detail | §14.1's own literal wording is "warm grey-brown tones" — followed exactly; the reference art takes more saturated artistic license |
+| A large, bright, detailed Moon/planet | A small, dim Moon (barely distinguishable surface detail at this render size) | §11.5: the destination body must stay inside the central exclusion zone and below `max_brightness` (dimmer than the dimmest target) — the reference's large glowing view is explicitly the "hero" variant used only in Galaxy Selection/briefing/Mission Complete (§14.1), never the in-gameplay view |
+| A glowing blue fixation cross | A glowing blue fixation cross, clearly visible against the Moon | Matches — same `FixationTarget` component, same design tokens, always-on-top overlay layer (confirmed in both new screenshots) |
+
+No new deviations beyond what the two bugs above already explain; every remaining gap traces
+to an explicit SPEC rule or an explicit later-step deferral, not an overlooked requirement.
+
+### Full suite counts (after this pass)
+176/176 EditMode, 32/32 PlayMode (real GPU rendering, real raycasts, real
+`AsyncGPUReadback`; includes the 8 new visual-quality render tests, the preview-scene
+screenshot test, and the earlier Step 9 environment tests), 76/76 pytest, hardcoding clean
+(59 reviewed `allow-literal` exceptions), no generator drift. All 0 failed/0 skipped.
+
+### What I still did not test
+- No manual check of the real Editor scenes was done by me (Unity stays closed per
+  instructions); see "Manual checks" below.
+- Rivet/metallic frame detailing, a denser true-to-reference nebula, and per-galaxy
+  scenery/richness variation remain future polish, not required by any Step 9 rule.
+
+## Manual checks for you (updated)
+
+1. Open `PreviewLunarFrontierLiveSession.unity` and press Play: a real 8-trial live session
+   (real Space-bar timing) running inside the new cockpit/starfield/Moon look. If the Game
+   view isn't 1920×1080 or your display's native resolution, you'll see a red banner telling
+   you to set it to 1920×1080 for a correct preview.
+2. `Step09LunarFrontier.unity` still works the same way as before (environment only, no
+   trial engine) if you just want to look at the environment without a session running.
+3. Look at `docs/screenshots/step_09/preview_with_target.png` and `preview_no_target.png`
+   for what the automated tests actually captured.

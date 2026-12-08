@@ -27,6 +27,7 @@ namespace CogniVision.Scene
         private static readonly int[] Seeds = { 101, 202, 303, 404, 505, 606 }; // allow-literal: fixed per-shape seeds, not SPEC-tunable values
 
         private static readonly Mesh[] Cache = new Mesh[AsteroidCount];
+        private static readonly Texture2D[] TextureCache = new Texture2D[AsteroidCount];
 
         /// <summary>SPEC.md section 4 Trial.asteroid_id format: "asteroid_01".."asteroid_06"
         /// (Scripts/Core/Scheduling/StimulusSequenceGenerator.cs, 1-based). Returns the
@@ -56,6 +57,27 @@ namespace CogniVision.Scene
             return Cache[asteroidIndex];
         }
 
+        /// <summary>The crater/rock detail texture for this shape (section 14.1), mean
+        /// pixel value normalized to exactly 1.0 (see ProceduralTextures' doc comment) so it
+        /// never changes the brightness * normalized_albedo_Y relationship section 11.8's
+        /// target-consistency test checks -- only the per-pixel pattern.</summary>
+        public static Texture2D GetCraterTexture(int asteroidIndex)
+        {
+            if (asteroidIndex < 0 || asteroidIndex >= AsteroidCount)
+            {
+                throw new ArgumentOutOfRangeException(nameof(asteroidIndex));
+            }
+
+            if (TextureCache[asteroidIndex] == null)
+            {
+                // A different seed from the mesh's own (Seeds[i] + a fixed offset), so the
+                // crater pattern and the silhouette displacement are independently varied,
+                // not visually correlated.
+                TextureCache[asteroidIndex] = ProceduralTextures.BuildAsteroidCraterTexture(Seeds[asteroidIndex] + 1); // allow-literal: seed offset so texture/mesh noise are decorrelated, not a SPEC value
+            }
+            return TextureCache[asteroidIndex];
+        }
+
         private static Mesh BuildIrregularRock(int seed, int index)
         {
             var baseMesh = BuildBaseSphere();
@@ -77,6 +99,14 @@ namespace CogniVision.Scene
             var mesh = new Mesh { name = $"TargetAsteroid_{index + 1:00}" };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(baseMesh.triangles, 0);
+            // UVs: a brand-new Mesh has no UV channel at all unless one is copied in
+            // explicitly (SetVertices/SetTriangles do not bring it along from baseMesh) --
+            // without this, every vertex samples UV (0,0), so CvFixedUnlit's _MainTex
+            // (crater detail, Step 9 visual-quality pass) would render as one flat,
+            // untextured value instead of real surface detail. The base sphere primitive's
+            // own UVs (a standard latitude/longitude unwrap) are reused unchanged --
+            // displacing vertex positions does not invalidate them.
+            mesh.SetUVs(0, baseMesh.uv);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             UnityEngine.Object.DestroyImmediate(baseMesh);

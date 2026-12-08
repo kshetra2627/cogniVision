@@ -2,6 +2,23 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-08 — Data note: the sRGB/linear shader fix does not affect any stored data
+
+The 2026-11-28 shader fix (ShaderLab `Color`-type properties being auto-gamma-decoded,
+`CvFixedUnlit.shader`/`CvSolidUnlit.shader` changed to `Vector`) changes only how
+`brightness` maps to **rendered pixel colour** — a presentation-layer concern. It does not
+touch `Trial.brightness` or any other stored column: the config-sampled brightness value is
+written to the database exactly as drawn, before and after the fix, unchanged. No stored
+session data of any kind needed migration or correction because of this fix.
+
+The only sessions that exist in this project at all so far are disposable per-run dev/test
+databases created by `LiveSessionController`'s own throwaway key (Step 8) and automated test
+fixtures — there is no persistent patient data store yet (that begins at Step 10+ with the
+real login/keystore path, per the Step 8 note already in this log). So as a practical
+matter: **every session stored before this fix was development/test data only, created and
+discarded within a single debugging or test run, never a session a clinician could see or
+rely on.** Nothing needs to be re-run or corrected retroactively.
+
 ## 2026-11-28 — Step 9: Lunar Frontier environment, and a real shader color-space bug
 
 Built the real cockpit/starfield/Moon/target-set environment (SPEC §22 Step 9, §5.2, §5.3,

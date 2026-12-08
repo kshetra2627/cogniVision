@@ -10,12 +10,20 @@ namespace CogniVision.Scene
     /// exclusion zone by construction once its angular diameter satisfies the check above --
     /// this component does not itself decide "is it inside the exclusion zone", it only
     /// builds the body at the size the caller (which does the section 11.5 arithmetic)
-    /// gives it. A plain procedurally-built sphere (original, no imported texture) -- no
-    /// crater surface detail, since the fixed unlit shader this project uses for every
-    /// scene body (section 11.8) ignores normals/lighting entirely, so a lit crater texture
-    /// would not actually be visible; recorded in docs/asset_licenses.md.</summary>
+    /// gives it. SPEC 14.1 / Step 9 visual-quality pass: a real lunar-surface detail
+    /// texture (maria + craters, ProceduralTextures.BuildLunarSurfaceTexture), baked into
+    /// the texture's own pixels rather than computed from any real-time light -- this
+    /// still satisfies "unaffected by scene lights" (section 11.8) the same way the target
+    /// asteroids' crater texture does (see CvSolidUnlit.shader's doc comment); original,
+    /// procedurally generated, recorded in docs/asset_licenses.md. The texture's peak pixel
+    /// value is capped at 1.0 (never brighter than the flat base color), so SPEC 11.5's
+    /// "measured peak luminance &lt;= max_brightness" can only get dimmer than the
+    /// already-validated flat-color case, never brighter.</summary>
     public sealed class DestinationBodyMoon : MonoBehaviour
     {
+        // Fixed: one Moon per scene, one lunar texture is enough; a seed, not a SPEC value.
+        private const int LunarTextureSeed = 7001; // allow-literal: fixed lunar-surface texture seed, not a SPEC-tunable value
+
         private MeshRenderer _renderer;
         private Material _material;
 
@@ -30,6 +38,7 @@ namespace CogniVision.Scene
                 _renderer = gameObject.AddComponent<MeshRenderer>();
                 var shader = Shader.Find("CogniVision/SolidUnlit");
                 _material = new Material(shader);
+                _material.SetTexture("_MainTex", ProceduralTextures.BuildLunarSurfaceTexture(LunarTextureSeed));
                 _renderer.sharedMaterial = _material;
                 _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 _renderer.receiveShadows = false;

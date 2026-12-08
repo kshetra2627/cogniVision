@@ -7,5 +7,5 @@
   "screen_height_cm": 19.4,
   "viewing_distance_cm": 50,
   "render_distance_m": 10,
-  "cockpit_window": { "left_deg": 18.5, "right_deg": 18.5, "up_deg": 10.5, "down_deg": 10.5 }
+  "cockpit_window": { "left_deg": 10.5, "right_deg": 10.5, "up_deg": 9.7, "down_deg": 9.7 }
 }
