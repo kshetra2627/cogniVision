@@ -12,25 +12,29 @@ namespace CogniVision.Data.Repositories
     }
 
     /// <summary>Thrown by SessionRepository.Create when SPEC.md section 4's Patient note
-    /// ("sessions cannot start when [guardian_consent_recorded is] 0") is violated. The
-    /// clinician UI (a later step) must also gate the Start button on this so the child never
-    /// even sees the attempt; this is the data-layer half of the same rule, checked again
-    /// here as defense in depth.</summary>
+    /// ("sessions cannot start when [patient_consent_recorded is] 0") is violated. The
+    /// clinician UI (a later step) must also gate the Start button on this so the patient
+    /// never even sees the attempt; this is the data-layer half of the same rule, checked
+    /// again here as defense in depth.</summary>
     public sealed class ConsentNotRecordedException : Exception
     {
         public ConsentNotRecordedException(string patientId)
-            : base($"Patient {patientId} has no guardian consent recorded; a session cannot start.") { }
+            : base($"Patient {patientId} has no consent recorded; a session cannot start.") { }
     }
 
     /// <summary>SPEC.md section 4 (Session table) and 16.4 (crash recovery needs to find
     /// sessions still `running` on the next unlock).</summary>
     public static class SessionRepository
     {
+        /// <summary>SPEC 18.1: every assessment and training session tests exactly one eye,
+        /// chosen by the clinician before System Check. eye is "left" or "right"
+        /// (session_eye enum) -- there is no "both"/"unspecified" value.</summary>
         public static void Create(
             SqliteConnection connection,
             string sessionId,
             string patientId,
             string mode,
+            string eye,
             string platform,
             long startedAtUtcMs,
             string configSnapshotJson,
@@ -45,19 +49,41 @@ namespace CogniVision.Data.Repositories
 
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-INSERT INTO Session (session_id, patient_id, mode, platform, started_at, config_snapshot,
+INSERT INTO Session (session_id, patient_id, mode, eye, platform, started_at, config_snapshot,
                       early_exit, status, report_status, display_profile_id, started_by, planned_trial_count)
-VALUES ($session_id, $patient_id, $mode, $platform, $started_at, $config_snapshot,
+VALUES ($session_id, $patient_id, $mode, $eye, $platform, $started_at, $config_snapshot,
         0, 'running', 'pending', $display_profile_id, $started_by, $planned_trial_count);";
             cmd.Parameters.AddWithValue("$session_id", sessionId);
             cmd.Parameters.AddWithValue("$patient_id", patientId);
             cmd.Parameters.AddWithValue("$mode", mode);
+            cmd.Parameters.AddWithValue("$eye", eye);
             cmd.Parameters.AddWithValue("$platform", platform);
             cmd.Parameters.AddWithValue("$started_at", startedAtUtcMs);
             cmd.Parameters.AddWithValue("$config_snapshot", configSnapshotJson);
             cmd.Parameters.AddWithValue("$display_profile_id", displayProfileId);
             cmd.Parameters.AddWithValue("$started_by", startedByUsername);
             cmd.Parameters.AddWithValue("$planned_trial_count", plannedTrialCount);
+            cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>SPEC 18.1/18.3: used by the confirmation retest, training weighting and
+        /// Session Comparison to skip sessions of a different eye.</summary>
+        public static string GetEye(SqliteConnection connection, string sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT eye FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            return (string)cmd.ExecuteScalar();
+        }
+
+        /// <summary>SPEC 18.2 step 6: finalizes planned_trial_count after the confirmation
+        /// phase's extra trials (if any) were added, once, right after the main phase.</summary>
+        public static void FinalizePlannedTrialCount(SqliteConnection connection, string sessionId, int plannedTrialCount)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE Session SET planned_trial_count = $count WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$count", plannedTrialCount);
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
             cmd.ExecuteNonQuery();
         }
 

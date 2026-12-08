@@ -6,7 +6,11 @@ namespace CogniVision.Data.Repositories
 {
     /// <summary>SPEC.md section 17.1 (patient profile rules) and section 4 (Patient table).
     /// Sessions cannot start for a patient until RecordConsent has been called (enforced by
-    /// callers checking guardian_consent_recorded; see SPEC 4 Patient notes).</summary>
+    /// callers checking patient_consent_recorded; see SPEC 4 Patient notes). **[v2.12]** Field
+    /// renamed from guardian_consent_recorded: patients are adults (SPEC 17.1 item 8), not
+    /// children, so there is no guardian; the clinician ticks "patient is an adult" in the UI
+    /// (Step 12) with no age/DOB stored anywhere. **[v2.13]** Research consent (17.1 item 9)
+    /// and the gated follow_up_outcome field (17.1 item 10, section 4) added.</summary>
     public static class PatientRepository
     {
         /// <summary>Generates a fresh patient_id and inserts a new Patient row with no
@@ -17,7 +21,7 @@ namespace CogniVision.Data.Repositories
 
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-INSERT INTO Patient (patient_id, created_at, has_seen_tutorial, guardian_consent_recorded, created_by)
+INSERT INTO Patient (patient_id, created_at, has_seen_tutorial, patient_consent_recorded, created_by)
 VALUES ($patient_id, $created_at, 0, 0, $created_by);";
             cmd.Parameters.AddWithValue("$patient_id", patientId);
             cmd.Parameters.AddWithValue("$created_at", nowUtcMs);
@@ -27,15 +31,17 @@ VALUES ($patient_id, $created_at, 0, 0, $created_by);";
             return patientId;
         }
 
-        /// <summary>SPEC 4 Patient.consent_recorded_by: no guardian name, contact or
-        /// signature is stored -- only which clinician recorded it, when, and which consent
-        /// version text was shown.</summary>
+        /// <summary>SPEC 4 Patient.consent_recorded_by: no name, contact or signature is
+        /// stored -- only which clinician recorded it, when, and which consent version text
+        /// was shown. The "patient is an adult" checkbox (SPEC 17.1 item 8) is a UI-side gate
+        /// (Step 12) before this is called; it is not a separate stored column because no
+        /// age or date of birth may be stored at all.</summary>
         public static void RecordConsent(SqliteConnection connection, string patientId, string consentVersion, string recordedByUsername, long nowUtcMs)
         {
             using var cmd = connection.CreateCommand();
             cmd.CommandText = @"
 UPDATE Patient
-SET guardian_consent_recorded = 1, consent_recorded_at = $now, consent_version = $version, consent_recorded_by = $by
+SET patient_consent_recorded = 1, consent_recorded_at = $now, consent_version = $version, consent_recorded_by = $by
 WHERE patient_id = $patient_id;";
             cmd.Parameters.AddWithValue("$now", nowUtcMs);
             cmd.Parameters.AddWithValue("$version", consentVersion);
@@ -47,10 +53,45 @@ WHERE patient_id = $patient_id;";
         public static bool HasRecordedConsent(SqliteConnection connection, string patientId)
         {
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "SELECT guardian_consent_recorded FROM Patient WHERE patient_id = $patient_id;";
+            cmd.CommandText = "SELECT patient_consent_recorded FROM Patient WHERE patient_id = $patient_id;";
             cmd.Parameters.AddWithValue("$patient_id", patientId);
             var result = cmd.ExecuteScalar();
             return result != null && Convert.ToInt64(result) == 1;
+        }
+
+        /// <summary>SPEC 17.1 item 9: a separate, optional checkbox, never required to run a
+        /// session. Caller is responsible for the audit_event_action "research_consent_record"
+        /// row (this data-layer method has no audit side effects, same pattern as
+        /// RecordConsent above -- audit logging is wired at the UI call site, Step 12).</summary>
+        public static void RecordResearchConsent(SqliteConnection connection, string patientId, long nowUtcMs)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+UPDATE Patient SET research_consent_recorded = 1, research_consent_recorded_at = $now
+WHERE patient_id = $patient_id;";
+            cmd.Parameters.AddWithValue("$now", nowUtcMs);
+            cmd.Parameters.AddWithValue("$patient_id", patientId);
+            cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>SPEC 4/17.1 item 10: clinician-only, overwrite-not-append, gated on
+        /// research_consent_recorded = 1 by the Patient table's own CHECK constraint
+        /// (Migration0002) -- this method does not duplicate that check in code, so a bug
+        /// here cannot silently bypass the data-layer guarantee. Caller is responsible for
+        /// the confirmation dialog and the "outcome_record" audit row (Step 12/15 UI).
+        /// Never read back into any screening result (SPEC 18.5, 21) -- enforced by
+        /// analyze.py/ReportStatistics.cs never querying this column, not by anything here.</summary>
+        public static void RecordFollowUpOutcome(SqliteConnection connection, string patientId, string followUpOutcome, string recordedByUsername, long nowUtcMs)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+UPDATE Patient SET follow_up_outcome = $outcome, outcome_recorded_at = $now, outcome_recorded_by = $by
+WHERE patient_id = $patient_id;";
+            cmd.Parameters.AddWithValue("$outcome", followUpOutcome);
+            cmd.Parameters.AddWithValue("$now", nowUtcMs);
+            cmd.Parameters.AddWithValue("$by", recordedByUsername);
+            cmd.Parameters.AddWithValue("$patient_id", patientId);
+            cmd.ExecuteNonQuery();
         }
 
         public static bool Exists(SqliteConnection connection, string patientId)

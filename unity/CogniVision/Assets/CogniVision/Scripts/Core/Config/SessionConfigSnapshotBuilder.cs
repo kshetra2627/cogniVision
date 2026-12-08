@@ -17,6 +17,7 @@ namespace CogniVision.Core.Config
             JsonValue displayProfileJson,
             string displayProfileId,
             long assessmentSeed,
+            string eye,
             string catalogVersion,
             string assetLibraryVersion,
             string procgenAlgorithmVersion,
@@ -32,6 +33,7 @@ namespace CogniVision.Core.Config
                 ["display_profile"] = displayProfileJson,
                 ["display_profile_id"] = JsonValue.Of(displayProfileId),
                 ["assessment_seed"] = JsonValue.Of(assessmentSeed),
+                ["eye"] = JsonValue.Of(eye), // SPEC 18.1: eye is on every assessment/training session's config_snapshot
                 ["catalog_version"] = JsonValue.Of(catalogVersion),
                 ["asset_library_version"] = JsonValue.Of(assetLibraryVersion),
                 ["procgen_algorithm_version"] = JsonValue.Of(procgenAlgorithmVersion),

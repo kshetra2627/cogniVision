@@ -25,6 +25,7 @@ namespace CogniVision.Session
             SqliteConnection connection,
             string patientId,
             string sessionId,
+            string eye,
             string displayProfileId,
             string configSnapshotJson,
             string startedByUsername,
@@ -37,7 +38,7 @@ namespace CogniVision.Session
             Func<int, long?> responseOffsetMsForTrial)
         {
             SessionRepository.Create(
-                connection, sessionId, patientId, "assessment", "laptop_display",
+                connection, sessionId, patientId, "assessment", eye, "laptop_display",
                 startedAtUtcMs, configSnapshotJson, displayProfileId, startedByUsername, stimuli.Count);
 
             long t = startedAtUtcMs;

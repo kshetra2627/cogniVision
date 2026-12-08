@@ -183,19 +183,19 @@ namespace CogniVision.Session
             Directory.CreateDirectory(dataDir);
             _dbPath = Path.Combine(dataDir, $"cognivision_live_{Guid.NewGuid():N}.db");
             _conn = EncryptedConnection.Open(_dbPath, _testKeyHex, isWriter: true);
-            MigrationRunner.RunAll(_conn, new IMigration[] { new Migration0001InitialSchema() });
+            MigrationRunner.RunAll(_conn, AllMigrations.List);
 
             string patientId = PatientRepository.Create(_conn, "live_test_clinician", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             PatientRepository.RecordConsent(_conn, patientId, "consent-2026-10", "live_test_clinician", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
             string configSnapshot = SessionConfigSnapshotBuilder.Build(
-                configText, profileJson, "laptop_display_default", seed,
+                configText, profileJson, "laptop_display_default", seed, eye: "left",
                 catalogVersion: "1.0", assetLibraryVersion: "1.0", procgenAlgorithmVersion: "1.0",
                 unityVersion: Application.unityVersion, appVersion: "0.1.0"); // allow-literal: fixed app version string, not a tunable value
 
             _sessionId = Guid.NewGuid().ToString();
             SessionRepository.Create(
-                _conn, _sessionId, patientId, "assessment", "laptop_display",
+                _conn, _sessionId, patientId, "assessment", "left", "laptop_display",
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), configSnapshot, "laptop_display_default",
                 "live_test_clinician", _stimuli.Count);
 

@@ -1,8 +1,9 @@
 {
-  "schema_enums_version": "2.10",
+  "schema_enums_version": "2.13",
   "enums": {
     "region": ["UL", "U", "UR", "R", "BR", "B", "BL", "L"],
-    "session_mode": ["assessment"],
+    "session_mode": ["assessment", "training"],
+    "session_eye": ["left", "right"],
     "session_platform": ["laptop_display", "vr_headset"],
     "session_quality_flag": ["ok", "warning", "invalid"],
     "session_status": ["running", "complete", "incomplete", "discarded"],
@@ -17,6 +18,10 @@
     ],
     "trial_response_validity": ["valid", "late", "none"],
     "trial_response_source": ["keyboard", "bluetooth_remote"],
+    "trial_phase": ["main", "confirmation", "control"],
+    "confirmation_status": ["CONFIRMED", "NOT_CONFIRMED", "INCONCLUSIVE", "NOT_TESTED"],
+    "screening_result": ["FURTHER_TESTS_RECOMMENDED", "NO_FURTHER_TESTS_INDICATED", "REPEAT_TEST"],
+    "follow_up_outcome": ["glaucoma_confirmed", "glaucoma_suspect", "not_glaucoma", "other_condition", "unknown"],
     "session_event_phase": ["pre_first_trial", "trial", "inter_trial", "paused"],
     "session_event_type": [
       "stray_press",
@@ -35,7 +40,7 @@
     "gameplay_event_outcome": ["passed", "played"],
     "gameplay_event_phase": ["intro", "inter_trial", "outro"],
     "gameplay_session_mission_status": ["started", "complete", "incomplete"],
-    "gameplay_session_chosen_by": ["child", "clinician"],
+    "gameplay_session_chosen_by": ["patient", "clinician"],
     "player_progress_item_type": ["galaxy", "rocket_skin"],
     "audit_event_action": [
       "app_start",
@@ -76,7 +81,9 @@
       "backup_started",
       "emergency_dump_started",
       "restore_started",
-      "file_operation_outcome_unknown"
+      "file_operation_outcome_unknown",
+      "research_consent_record",
+      "outcome_record"
     ],
     "audit_event_target_type": ["patient", "session", "account", "backup", "export", "config"],
     "audit_event_outcome": ["success", "failure"]

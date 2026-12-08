@@ -16,6 +16,13 @@ namespace CogniVision.Generated
     public enum SessionMode
     {
         Assessment,
+        Training,
+    }
+
+    public enum SessionEye
+    {
+        Left,
+        Right,
     }
 
     public enum SessionPlatform
@@ -74,6 +81,37 @@ namespace CogniVision.Generated
         BluetoothRemote,
     }
 
+    public enum TrialPhase
+    {
+        Main,
+        Confirmation,
+        Control,
+    }
+
+    public enum ConfirmationStatus
+    {
+        CONFIRMED,
+        NOTCONFIRMED,
+        INCONCLUSIVE,
+        NOTTESTED,
+    }
+
+    public enum ScreeningResult
+    {
+        FURTHERTESTSRECOMMENDED,
+        NOFURTHERTESTSINDICATED,
+        REPEATTEST,
+    }
+
+    public enum FollowUpOutcome
+    {
+        GlaucomaConfirmed,
+        GlaucomaSuspect,
+        NotGlaucoma,
+        OtherCondition,
+        Unknown,
+    }
+
     public enum SessionEventPhase
     {
         PreFirstTrial,
@@ -125,7 +163,7 @@ namespace CogniVision.Generated
 
     public enum GameplaySessionChosenBy
     {
-        Child,
+        Patient,
         Clinician,
     }
 
@@ -176,6 +214,8 @@ namespace CogniVision.Generated
         EmergencyDumpStarted,
         RestoreStarted,
         FileOperationOutcomeUnknown,
+        ResearchConsentRecord,
+        OutcomeRecord,
     }
 
     public enum AuditEventTargetType

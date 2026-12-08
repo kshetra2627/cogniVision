@@ -15,6 +15,12 @@ class Region(str, enum.Enum):
 
 class SessionMode(str, enum.Enum):
     ASSESSMENT = "assessment"
+    TRAINING = "training"
+
+
+class SessionEye(str, enum.Enum):
+    LEFT = "left"
+    RIGHT = "right"
 
 
 class SessionPlatform(str, enum.Enum):
@@ -65,6 +71,33 @@ class TrialResponseSource(str, enum.Enum):
     BLUETOOTH_REMOTE = "bluetooth_remote"
 
 
+class TrialPhase(str, enum.Enum):
+    MAIN = "main"
+    CONFIRMATION = "confirmation"
+    CONTROL = "control"
+
+
+class ConfirmationStatus(str, enum.Enum):
+    CONFIRMED = "CONFIRMED"
+    NOT_CONFIRMED = "NOT_CONFIRMED"
+    INCONCLUSIVE = "INCONCLUSIVE"
+    NOT_TESTED = "NOT_TESTED"
+
+
+class ScreeningResult(str, enum.Enum):
+    FURTHER_TESTS_RECOMMENDED = "FURTHER_TESTS_RECOMMENDED"
+    NO_FURTHER_TESTS_INDICATED = "NO_FURTHER_TESTS_INDICATED"
+    REPEAT_TEST = "REPEAT_TEST"
+
+
+class FollowUpOutcome(str, enum.Enum):
+    GLAUCOMA_CONFIRMED = "glaucoma_confirmed"
+    GLAUCOMA_SUSPECT = "glaucoma_suspect"
+    NOT_GLAUCOMA = "not_glaucoma"
+    OTHER_CONDITION = "other_condition"
+    UNKNOWN = "unknown"
+
+
 class SessionEventPhase(str, enum.Enum):
     PRE_FIRST_TRIAL = "pre_first_trial"
     TRIAL = "trial"
@@ -109,7 +142,7 @@ class GameplaySessionMissionStatus(str, enum.Enum):
 
 
 class GameplaySessionChosenBy(str, enum.Enum):
-    CHILD = "child"
+    PATIENT = "patient"
     CLINICIAN = "clinician"
 
 
@@ -158,6 +191,8 @@ class AuditEventAction(str, enum.Enum):
     EMERGENCY_DUMP_STARTED = "emergency_dump_started"
     RESTORE_STARTED = "restore_started"
     FILE_OPERATION_OUTCOME_UNKNOWN = "file_operation_outcome_unknown"
+    RESEARCH_CONSENT_RECORD = "research_consent_record"
+    OUTCOME_RECORD = "outcome_record"
 
 
 class AuditEventTargetType(str, enum.Enum):

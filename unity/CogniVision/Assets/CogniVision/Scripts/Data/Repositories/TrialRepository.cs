@@ -30,6 +30,11 @@ namespace CogniVision.Data.Repositories
         public string ResponseValidity;
         public bool Detected;
         public string ResponseSource;
+
+        /// <summary>SPEC 18.2: main / confirmation / control. Defaults to "main" so every
+        /// caller written before Step 10 (which only ever logged main-phase trials) keeps
+        /// compiling and keeps writing exactly what it always wrote.</summary>
+        public string Phase = "main";
     }
 
     public static class TrialRepository
@@ -61,6 +66,7 @@ namespace CogniVision.Data.Repositories
                 ["response_validity"] = trial.ResponseValidity,
                 ["detected"] = trial.Detected ? 1 : 0,
                 ["response_source"] = trial.ResponseSource,
+                ["phase"] = trial.Phase,
             };
 
             return IdempotentWriter.InsertIdempotent(connection, "Trial", ConflictColumns, columns);

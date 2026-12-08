@@ -12,6 +12,18 @@ namespace CogniVision.Data.Migrations
         void Apply(SqliteConnection connection);
     }
 
+    /// <summary>The single list of every migration that exists, in the order new ones are
+    /// added -- every caller that opens a database uses this list, so adding a migration here
+    /// is the only place needed (no call site can silently fall behind another).</summary>
+    public static class AllMigrations
+    {
+        public static readonly IReadOnlyList<IMigration> List = new IMigration[]
+        {
+            new Migration0001InitialSchema(),
+            new Migration0002EyeModeConsentScreening(),
+        };
+    }
+
     /// <summary>Applies every migration whose Version is greater than the database's current
     /// SchemaVersion, in order, each in its own transaction, then advances SchemaVersion.</summary>
     public static class MigrationRunner

@@ -49,7 +49,7 @@ namespace CogniVision.Tests.EditMode
             Directory.CreateDirectory(TestDataDir);
             _dbPath = Path.Combine(TestDataDir, $"e2e_{Guid.NewGuid():N}.db");
             _conn = EncryptedConnection.Open(_dbPath, TestKeyHex, isWriter: true);
-            MigrationRunner.RunAll(_conn, new IMigration[] { new Migration0001InitialSchema() });
+            MigrationRunner.RunAll(_conn, AllMigrations.List);
         }
 
         [TearDown]
@@ -98,7 +98,7 @@ namespace CogniVision.Tests.EditMode
             PatientRepository.RecordConsent(_conn, patientId, "consent-2026-10", "test_clinician", 1_000_000);
 
             string configSnapshot = SessionConfigSnapshotBuilder.Build(
-                configText, profile, "laptop_display_default", assessmentSeed: 42,
+                configText, profile, "laptop_display_default", assessmentSeed: 42, eye: "left",
                 catalogVersion: "1.0", assetLibraryVersion: "1.0", procgenAlgorithmVersion: "1.0",
                 unityVersion: Application.unityVersion, appVersion: "0.1.0");
 
@@ -109,7 +109,7 @@ namespace CogniVision.Tests.EditMode
             Func<int, long?> responseOffset = i => (i % 5 == 0) ? (long?)null : 300L;
 
             SessionRunner.RunHeadlessSession(
-                _conn, patientId, sessionId, "laptop_display_default", configSnapshot,
+                _conn, patientId, sessionId, "left", "laptop_display_default", configSnapshot,
                 "test_clinician", 1_000_000, stimuli,
                 ResponseWindowMode.ExposureOnly, responseGraceMs, timeoutMs, eccentricityRange[1], responseOffset);
 

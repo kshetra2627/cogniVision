@@ -35,7 +35,7 @@ namespace CogniVision.Tests.EditMode
             Directory.CreateDirectory(TestDataDir);
             _dbPath = Path.Combine(TestDataDir, $"test_{Guid.NewGuid():N}.db");
             _conn = EncryptedConnection.Open(_dbPath, TestKeyHex, isWriter: true);
-            MigrationRunner.RunAll(_conn, new IMigration[] { new Migration0001InitialSchema() });
+            MigrationRunner.RunAll(_conn, AllMigrations.List);
         }
 
         [TearDown]
@@ -59,13 +59,66 @@ namespace CogniVision.Tests.EditMode
         {
             using var cmd = _conn.CreateCommand();
             cmd.CommandText = "SELECT version FROM SchemaVersion;";
-            Assert.That(Convert.ToInt32(cmd.ExecuteScalar()), Is.EqualTo(1));
+            Assert.That(Convert.ToInt32(cmd.ExecuteScalar()), Is.EqualTo(2));
         }
 
         [Test]
         public void Migration_IsIdempotent_RunningTwiceDoesNotFail()
         {
-            Assert.DoesNotThrow(() => MigrationRunner.RunAll(_conn, new IMigration[] { new Migration0001InitialSchema() }));
+            Assert.DoesNotThrow(() => MigrationRunner.RunAll(_conn, AllMigrations.List));
+        }
+
+        // ---- Step 10: Migration0002 (eye, phase, consent rename, research consent/outcome) ----
+
+        [Test]
+        public void Migration0002_RenamesConsentColumn_PatientConsentRecordedExistsAndWorks()
+        {
+            string patientId = NewPatientWithConsent();
+            Assert.That(PatientRepository.HasRecordedConsent(_conn, patientId), Is.True);
+
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT patient_consent_recorded FROM Patient WHERE patient_id = $id;";
+            cmd.Parameters.AddWithValue("$id", patientId);
+            Assert.That(Convert.ToInt64(cmd.ExecuteScalar()), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Migration0002_OldGuardianConsentColumnName_NoLongerExists()
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "PRAGMA table_info(Patient);";
+            using var reader = cmd.ExecuteReader();
+            var names = new System.Collections.Generic.List<string>();
+            while (reader.Read()) names.Add(reader.GetString(1));
+            Assert.That(names, Does.Not.Contain("guardian_consent_recorded"));
+            Assert.That(names, Does.Contain("patient_consent_recorded"));
+        }
+
+        [Test]
+        public void Migration0002_FollowUpOutcome_RefusedAtDataLayerWithoutResearchConsent()
+        {
+            string patientId = NewPatientWithConsent();
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = @"UPDATE Patient SET follow_up_outcome = 'glaucoma_confirmed',
+                outcome_recorded_at = $now, outcome_recorded_by = $by WHERE patient_id = $id;";
+            cmd.Parameters.AddWithValue("$now", 1000L);
+            cmd.Parameters.AddWithValue("$by", Actor);
+            cmd.Parameters.AddWithValue("$id", patientId);
+            Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => cmd.ExecuteNonQuery());
+        }
+
+        [Test]
+        public void Migration0002_FollowUpOutcome_SucceedsOnceResearchConsentRecorded()
+        {
+            string patientId = NewPatientWithConsent();
+            PatientRepository.RecordResearchConsent(_conn, patientId, 2000);
+            Assert.DoesNotThrow(() => PatientRepository.RecordFollowUpOutcome(
+                _conn, patientId, "glaucoma_suspect", Actor, 3000));
+
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT follow_up_outcome FROM Patient WHERE patient_id = $id;";
+            cmd.Parameters.AddWithValue("$id", patientId);
+            Assert.That(cmd.ExecuteScalar(), Is.EqualTo("glaucoma_suspect"));
         }
 
         // ---- Patient workflow + consent ----
@@ -87,7 +140,7 @@ namespace CogniVision.Tests.EditMode
         {
             string patientId = PatientRepository.Create(_conn, Actor, 1000); // no consent recorded
             Assert.Throws<ConsentNotRecordedException>(() =>
-                SessionRepository.Create(_conn, Guid.NewGuid().ToString(), patientId, "assessment", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
+                SessionRepository.Create(_conn, Guid.NewGuid().ToString(), patientId, "assessment", "left", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
         }
 
         [Test]
@@ -96,7 +149,7 @@ namespace CogniVision.Tests.EditMode
             string patientId = NewPatientWithConsent();
             string sessionId = Guid.NewGuid().ToString();
             Assert.DoesNotThrow(() =>
-                SessionRepository.Create(_conn, sessionId, patientId, "assessment", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
+                SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
             Assert.That(SessionRepository.GetStatus(_conn, sessionId), Is.EqualTo("running"));
         }
 
@@ -465,7 +518,7 @@ namespace CogniVision.Tests.EditMode
         {
             string patientId = NewPatientWithConsent(startedAtMs);
             string sessionId = Guid.NewGuid().ToString();
-            SessionRepository.Create(_conn, sessionId, patientId, "assessment", "laptop_display", startedAtMs, "{}", "laptop_display_default", Actor, 50);
+            SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", startedAtMs, "{}", "laptop_display_default", Actor, 50);
             return sessionId;
         }
 
