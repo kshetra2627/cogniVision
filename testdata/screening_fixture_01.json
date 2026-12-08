@@ -1,0 +1,256 @@
+{
+  "description": "SPEC.md section 23.1 golden fixture for section 18.5 (screening result). Every case uses the default thresholds (screening.laptop_display.* in assessment_laptop.json: hemifield_diff_min=0.25, min_trials_per_half=12, overall_rate_min=0.70, between_eye_diff_min=0.20, visit_window_hours=24). Inputs are the already-computed per-eye statistics (quality_flag, confirmation statuses, hemifield rates/counts, overall rate) -- this fixture tests the pure threshold logic in isolation from how those statistics were computed (that is confirmation_fixture_01.json and report_fixture_01.json). C# and Python both compute 'screening' from 'input' and must match 'expected' exactly, including reasons text verbatim.",
+  "thresholds": {
+    "hemifield_diff_min": 0.25,
+    "min_trials_per_half": 12,
+    "overall_rate_min": 0.70,
+    "between_eye_diff_min": 0.20,
+    "visit_window_hours": 24
+  },
+  "reason_ordering_convention": "Not specified by SPEC.md in words, so fixed here for deterministic parity: reasons are listed rule-by-rule in the order given in SPEC 18.5 (confirmed-region reasons first in canonical region order UL/U/UR/R/BR/B/BL/L, then hemifield-difference, then overall-rate); REPEAT_TEST reasons are listed in the order: invalid quality, then each INCONCLUSIVE region in canonical order, then upper-hemifield-insufficient, then lower-hemifield-insufficient.",
+  "region_full_names": {
+    "UL": "Upper-left", "U": "Upper", "UR": "Upper-right", "R": "Right",
+    "BR": "Bottom-right", "B": "Bottom", "BL": "Bottom-left", "L": "Left"
+  },
+  "per_eye_cases": [
+    {
+      "case": "clean_pass",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.82
+      },
+      "expected": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] }
+    },
+    {
+      "case": "repeat_test_invalid_quality_takes_priority_over_further_tests_trigger",
+      "input": {
+        "quality_flag": "invalid",
+        "confirmation_statuses": [{ "region": "BL", "status": "CONFIRMED" }],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.82
+      },
+      "expected": { "result": "REPEAT_TEST", "reasons": ["Assessment quality was INVALID"] }
+    },
+    {
+      "case": "repeat_test_inconclusive_confirmation_takes_priority",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [
+          { "region": "BL", "status": "INCONCLUSIVE" },
+          { "region": "BR", "status": "CONFIRMED" }
+        ],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.82
+      },
+      "expected": { "result": "REPEAT_TEST", "reasons": ["Confirmation result for Bottom-left was inconclusive"] }
+    },
+    {
+      "case": "repeat_test_insufficient_upper_hemifield_trials",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 11, "valid_trials_lower": 18,
+        "overall_rate": 0.82
+      },
+      "expected": { "result": "REPEAT_TEST", "reasons": ["Not enough valid trials in the upper half to evaluate the hemifield check"] }
+    },
+    {
+      "case": "repeat_test_insufficient_lower_hemifield_trials",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 11,
+        "overall_rate": 0.82
+      },
+      "expected": { "result": "REPEAT_TEST", "reasons": ["Not enough valid trials in the lower half to evaluate the hemifield check"] }
+    },
+    {
+      "case": "repeat_test_both_hemifields_insufficient_reports_both_reasons",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": null, "lower_rate": null,
+        "valid_trials_upper": 5, "valid_trials_lower": 9,
+        "overall_rate": 0.82
+      },
+      "expected": {
+        "result": "REPEAT_TEST",
+        "reasons": [
+          "Not enough valid trials in the upper half to evaluate the hemifield check",
+          "Not enough valid trials in the lower half to evaluate the hemifield check"
+        ]
+      }
+    },
+    {
+      "case": "further_tests_confirmed_region",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [{ "region": "BL", "status": "CONFIRMED" }],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.82
+      },
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Confirmed reduced detection in Bottom-left"] }
+    },
+    {
+      "case": "further_tests_multiple_confirmed_regions_all_listed",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [
+          { "region": "BL", "status": "CONFIRMED" },
+          { "region": "BR", "status": "CONFIRMED" },
+          { "region": "U", "status": "NOT_CONFIRMED" }
+        ],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.82
+      },
+      "expected": {
+        "result": "FURTHER_TESTS_RECOMMENDED",
+        "reasons": ["Confirmed reduced detection in Bottom-right", "Confirmed reduced detection in Bottom-left"]
+      }
+    },
+    {
+      "case": "further_tests_hemifield_diff_exactly_at_threshold_lower_weaker",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.90, "lower_rate": 0.65,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.80
+      },
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Lower half weaker than upper half by 25%"] }
+    },
+    {
+      "case": "further_tests_hemifield_diff_upper_weaker",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.56, "lower_rate": 0.88,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.80
+      },
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Upper half weaker than lower half by 32%"] }
+    },
+    {
+      "case": "no_further_tests_hemifield_diff_just_under_threshold",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.90, "lower_rate": 0.66,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.80
+      },
+      "expected": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] }
+    },
+    {
+      "case": "further_tests_overall_rate_below_threshold",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.64, "lower_rate": 0.60,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.62
+      },
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Overall detection rate below screening threshold (62%)"] }
+    },
+    {
+      "case": "no_further_tests_overall_rate_exactly_at_threshold_does_not_trigger",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.70, "lower_rate": 0.70,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.70
+      },
+      "expected": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] }
+    },
+    {
+      "case": "further_tests_multiple_rules_trigger_reasons_lists_all_in_rule_order",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [{ "region": "BL", "status": "CONFIRMED" }],
+        "upper_rate": 0.88, "lower_rate": 0.56,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.62
+      },
+      "expected": {
+        "result": "FURTHER_TESTS_RECOMMENDED",
+        "reasons": [
+          "Confirmed reduced detection in Bottom-left",
+          "Lower half weaker than upper half by 32%",
+          "Overall detection rate below screening threshold (62%)"
+        ]
+      }
+    }
+  ],
+  "visit_cases": [
+    {
+      "case": "no_fellow_eye_visit_result_is_just_this_eyes_result",
+      "left_eye": null,
+      "right_eye": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Overall detection rate below screening threshold (62%)"], "overall_rate": 0.62 },
+      "within_visit_window": false,
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Overall detection rate below screening threshold (62%)"] }
+    },
+    {
+      "case": "both_eyes_no_further_tests_and_no_between_eye_trigger",
+      "left_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.82 },
+      "right_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.80 },
+      "within_visit_window": true,
+      "expected": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] }
+    },
+    {
+      "case": "between_eye_diff_triggers_further_tests_even_though_both_eyes_passed_alone",
+      "left_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.90 },
+      "right_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.68 },
+      "within_visit_window": true,
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Right eye and left eye detection rates differ by 22%"] }
+    },
+    {
+      "case": "between_eye_diff_exactly_at_threshold_triggers",
+      "left_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.90 },
+      "right_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.70 },
+      "within_visit_window": true,
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Right eye and left eye detection rates differ by 20%"] }
+    },
+    {
+      "case": "between_eye_diff_just_under_threshold_does_not_trigger",
+      "left_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.90 },
+      "right_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.71 },
+      "within_visit_window": true,
+      "expected": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] }
+    },
+    {
+      "case": "visit_result_further_tests_beats_repeat_test",
+      "left_eye": { "result": "REPEAT_TEST", "reasons": ["Assessment quality was INVALID"], "overall_rate": null },
+      "right_eye": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Overall detection rate below screening threshold (62%)"], "overall_rate": 0.62 },
+      "within_visit_window": true,
+      "expected": { "result": "FURTHER_TESTS_RECOMMENDED", "reasons": ["Overall detection rate below screening threshold (62%)"] }
+    },
+    {
+      "case": "visit_result_repeat_test_beats_no_further_tests",
+      "left_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.85 },
+      "right_eye": { "result": "REPEAT_TEST", "reasons": ["Assessment quality was INVALID"], "overall_rate": null },
+      "within_visit_window": true,
+      "expected": { "result": "REPEAT_TEST", "reasons": ["Assessment quality was INVALID"] }
+    },
+    {
+      "case": "outside_visit_window_each_eye_reports_its_own_result_only_no_between_eye_check",
+      "left_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.90 },
+      "right_eye": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [], "overall_rate": 0.40 },
+      "within_visit_window": false,
+      "expected_left": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] },
+      "expected_right": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] }
+    }
+  ],
+  "follow_up_outcome_never_an_input": {
+    "comment": "SPEC 18.5 'What this is not': a fixture where Patient.follow_up_outcome is set produces an identical screening result to the same fixture with it null. Not expressible as data here (follow_up_outcome is not a function input at all -- the per_eye screening function signature never accepts it); the EditMode/pytest test for this proves it by calling the per-eye function with no such parameter existing, i.e. by construction, not by comparing two runs."
+  }
+}

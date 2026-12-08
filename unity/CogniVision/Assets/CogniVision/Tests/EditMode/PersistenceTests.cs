@@ -121,6 +121,37 @@ namespace CogniVision.Tests.EditMode
             Assert.That(cmd.ExecuteScalar(), Is.EqualTo("glaucoma_suspect"));
         }
 
+        [Test]
+        public void Migration0002_PreExistingSessionRow_EyeBackfillsAsNotRecorded_NeverGuessed()
+        {
+            // Simulate a Session row logged before Session.eye existed: insert directly,
+            // bypassing SessionRepository.Create (which requires a real eye for new rows).
+            string patientId = NewPatientWithConsent();
+            string sessionId = Guid.NewGuid().ToString();
+            using (var insert = _conn.CreateCommand())
+            {
+                insert.CommandText = @"
+INSERT INTO Session (session_id, patient_id, mode, platform, started_at, config_snapshot,
+                      early_exit, status, report_status, display_profile_id, started_by, planned_trial_count)
+VALUES ($id, $patient_id, 'assessment', 'laptop_display', 1000, '{}', 0, 'complete', 'ok', 'laptop_display_default', $actor, 1);";
+                insert.Parameters.AddWithValue("$id", sessionId);
+                insert.Parameters.AddWithValue("$patient_id", patientId);
+                insert.Parameters.AddWithValue("$actor", Actor);
+                insert.ExecuteNonQuery();
+            }
+
+            Assert.That(SessionRepository.GetEye(_conn, sessionId), Is.EqualTo("not_recorded"));
+        }
+
+        [Test]
+        public void SessionCreate_RejectsNotRecordedEye_NeverGuessesOrAcceptsSentinelForNewSessions()
+        {
+            string patientId = NewPatientWithConsent();
+            Assert.Throws<ArgumentException>(() =>
+                SessionRepository.Create(_conn, Guid.NewGuid().ToString(), patientId, "assessment",
+                    "not_recorded", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
+        }
+
         // ---- Patient workflow + consent ----
 
         [Test]

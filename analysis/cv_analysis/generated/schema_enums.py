@@ -21,6 +21,7 @@ class SessionMode(str, enum.Enum):
 class SessionEye(str, enum.Enum):
     LEFT = "left"
     RIGHT = "right"
+    NOT_RECORDED = "not_recorded"
 
 
 class SessionPlatform(str, enum.Enum):

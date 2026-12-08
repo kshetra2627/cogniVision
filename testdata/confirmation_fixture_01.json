@@ -1,0 +1,67 @@
+{
+  "description": "SPEC.md section 23.1/23.2 golden fixture for section 18.2-18.4 (confirmation retest). C# and Python both compute confirmation_results from the same main-phase + confirmation-phase + control-phase trials and must match 'expected' exactly. config values used: confirmation.trigger_min_not_detected=2, confirmation.confirm_min_not_detected=3 (from assessment_laptop.json defaults).",
+  "config": {
+    "trigger_min_not_detected": 2,
+    "confirm_min_not_detected": 3
+  },
+  "main_phase_trials": [
+    { "region": "UL", "trial_validity": "valid", "detected": true },
+    { "region": "UL", "trial_validity": "valid", "detected": true },
+    { "region": "UL", "trial_validity": "valid", "detected": true },
+
+    { "region": "U", "trial_validity": "valid", "detected": true },
+    { "region": "U", "trial_validity": "valid", "detected": true },
+
+    { "region": "UR", "trial_validity": "valid", "detected": true },
+    { "region": "UR", "trial_validity": "valid", "detected": true },
+
+    { "region": "R", "trial_validity": "valid", "detected": true },
+    { "region": "R", "trial_validity": "valid", "detected": true },
+
+    { "region": "BR", "trial_validity": "valid", "detected": false },
+    { "region": "BR", "trial_validity": "valid", "detected": false },
+    { "region": "BR", "trial_validity": "valid", "detected": true },
+
+    { "region": "B", "trial_validity": "valid", "detected": true },
+    { "region": "B", "trial_validity": "valid", "detected": true },
+
+    { "region": "BL", "trial_validity": "valid", "detected": false },
+    { "region": "BL", "trial_validity": "valid", "detected": false },
+    { "region": "BL", "trial_validity": "valid", "detected": false },
+    { "region": "BL", "trial_validity": "valid", "detected": false },
+    { "region": "BL", "trial_validity": "valid", "detected": false },
+    { "region": "BL", "trial_validity": "valid", "detected": false },
+
+    { "region": "L", "trial_validity": "valid", "detected": true },
+    { "region": "L", "trial_validity": "valid", "detected": true }
+  ],
+  "comment_flagging": "BR has 2 not-detected (>= trigger_min_not_detected=2) -> flagged. BL has 6 not-detected -> flagged. All other regions have 0 or fewer than 2 not-detected -> not flagged.",
+  "confirmation_and_control_trials": [
+    { "region": "BR", "phase": "confirmation", "trial_validity": "valid", "detected": false },
+    { "region": "BR", "phase": "confirmation", "trial_validity": "valid", "detected": false },
+    { "region": "BR", "phase": "confirmation", "trial_validity": "valid", "detected": false },
+    { "region": "BR", "phase": "confirmation", "trial_validity": "valid", "detected": true },
+
+    { "region": "BL", "phase": "confirmation", "trial_validity": "valid", "detected": false },
+    { "region": "BL", "phase": "confirmation", "trial_validity": "invalid", "detected": false },
+    { "region": "BL", "phase": "confirmation", "trial_validity": "invalid", "detected": false },
+    { "region": "BL", "phase": "confirmation", "trial_validity": "valid", "detected": false },
+
+    { "region": "U", "phase": "control", "trial_validity": "valid", "detected": true },
+    { "region": "L", "phase": "control", "trial_validity": "valid", "detected": true },
+    { "region": "R", "phase": "control", "trial_validity": "valid", "detected": false },
+    { "region": "UR", "phase": "control", "trial_validity": "valid", "detected": true }
+  ],
+  "comment_outcomes": "BR: 3 of 4 valid confirmation trials not-detected (>= confirm_min_not_detected=3) -> CONFIRMED. BL: only 2 valid confirmation trials remain (2 were invalidated), both not-detected, but valid count (2) < confirm_min_not_detected (3) -> INCONCLUSIVE, not CONFIRMED despite both being misses. UL/R/BR-adjacent etc. never had confirmation trials generated (not flagged) -> NOT_TESTED. Control: 3 of 4 detected.",
+  "expected": {
+    "flagged_regions": ["BR", "BL"],
+    "confirmation_results": {
+      "regions": [
+        { "region": "BR", "flagged": true, "confirmation_trials": 4, "detected": 1, "not_detected": 3, "status": "CONFIRMED" },
+        { "region": "BL", "flagged": true, "confirmation_trials": 2, "detected": 0, "not_detected": 2, "status": "INCONCLUSIVE" }
+      ],
+      "control_trials_shown": 4,
+      "control_trials_detected": 3
+    }
+  }
+}

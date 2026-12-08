@@ -10,8 +10,8 @@
     "response_grace_ms", "debounce_ms", "timeout_ms", "inter_trial_interval_ms",
     "region_geometry", "max_consecutive_same_region", "input", "calibration",
     "countdown_seconds", "feedback", "target_appearance", "scene_limits", "quality",
-    "display_limits", "bands", "comparison_epsilon", "failure_handling", "analysis",
-    "clinician_ui", "retention", "display_profile_id"
+    "display_limits", "bands", "confirmation", "screening", "comparison_epsilon",
+    "failure_handling", "analysis", "clinician_ui", "retention", "display_profile_id"
   ],
   "properties": {
     "config_version": { "type": "string" },
@@ -188,6 +188,43 @@
       "properties": {
         "higher_min": { "type": "number", "minimum": 0, "maximum": 1 },
         "mixed_min": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trigger_min_not_detected", "trials_per_region", "control_trials",
+        "max_extra_trials", "confirm_min_not_detected"
+      ],
+      "properties": {
+        "trigger_min_not_detected": { "type": "integer", "minimum": 0 },
+        "trials_per_region": { "type": "integer", "exclusiveMinimum": 0 },
+        "control_trials": { "type": "integer", "minimum": 0 },
+        "max_extra_trials": { "type": "integer", "minimum": 0 },
+        "confirm_min_not_detected": { "type": "integer", "exclusiveMinimum": 0 }
+      }
+    },
+    "screening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["laptop_display"],
+      "properties": {
+        "laptop_display": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hemifield_diff_min", "min_trials_per_half", "overall_rate_min",
+            "between_eye_diff_min", "visit_window_hours"
+          ],
+          "properties": {
+            "hemifield_diff_min": { "type": "number", "minimum": 0, "maximum": 1 },
+            "min_trials_per_half": { "type": "integer", "minimum": 0 },
+            "overall_rate_min": { "type": "number", "minimum": 0, "maximum": 1 },
+            "between_eye_diff_min": { "type": "number", "minimum": 0, "maximum": 1 },
+            "visit_window_hours": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
       }
     },
     "comparison_epsilon": { "type": "number", "minimum": 0 },

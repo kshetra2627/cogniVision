@@ -428,7 +428,6 @@ actually happens:
   trials, how the difficulty levels adjust) are similarly unvalidated placeholders.
 - Which VR headset model the project should actually target, and when it will arrive — the
   whole VR step is planned but intentionally unscheduled until this is known.
-- **(2026-12-08, PROVISIONAL)** When a schema migration adds a required field with no
-  historically correct backfill value (e.g. `Session.eye` — no pre-migration session was
-  ever tagged with an eye), is an arbitrary placeholder acceptable, or should such columns
-  stay nullable with application-code enforcement instead? See `DECISIONS.md` 2026-12-08.
+- **(2026-12-08, PROVISIONAL)** The exact wording of the screening reason string for an
+  INCONCLUSIVE confirmation result ("Confirmation result for {Region} was inconclusive") —
+  SPEC §18.5 does not give example wording for this one case. See `DECISIONS.md` 2026-12-08.

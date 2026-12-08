@@ -5,7 +5,7 @@ namespace CogniVision.Generated
     {
         public const string RegionCheck = "IN ('UL', 'U', 'UR', 'R', 'BR', 'B', 'BL', 'L')";
         public const string SessionModeCheck = "IN ('assessment', 'training')";
-        public const string SessionEyeCheck = "IN ('left', 'right')";
+        public const string SessionEyeCheck = "IN ('left', 'right', 'not_recorded')";
         public const string SessionPlatformCheck = "IN ('laptop_display', 'vr_headset')";
         public const string SessionQualityFlagCheck = "IN ('ok', 'warning', 'invalid')";
         public const string SessionStatusCheck = "IN ('running', 'complete', 'incomplete', 'discarded')";

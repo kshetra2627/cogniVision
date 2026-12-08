@@ -27,8 +27,10 @@ namespace CogniVision.Data.Repositories
     public static class SessionRepository
     {
         /// <summary>SPEC 18.1: every assessment and training session tests exactly one eye,
-        /// chosen by the clinician before System Check. eye is "left" or "right"
-        /// (session_eye enum) -- there is no "both"/"unspecified" value.</summary>
+        /// chosen by the clinician before System Check. eye must be "left" or "right" here --
+        /// "not_recorded" is a schema-level sentinel for sessions logged before Session.eye
+        /// existed (Migration0002) and is never written by this method, so a real eye is
+        /// never silently guessed for a new session.</summary>
         public static void Create(
             SqliteConnection connection,
             string sessionId,
@@ -42,6 +44,12 @@ namespace CogniVision.Data.Repositories
             string startedByUsername,
             int plannedTrialCount)
         {
+            if (eye != "left" && eye != "right")
+            {
+                throw new ArgumentException(
+                    $"eye must be \"left\" or \"right\" for a new session, got \"{eye}\".", nameof(eye));
+            }
+
             if (!PatientRepository.HasRecordedConsent(connection, patientId))
             {
                 throw new ConsentNotRecordedException(patientId);

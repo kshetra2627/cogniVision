@@ -55,14 +55,15 @@ FROM Patient;");
             Exec(connection, "ALTER TABLE Patient_new RENAME TO Patient;");
 
             // Session.eye: required going forward (SPEC 18.1), but no pre-existing Session row
-            // was ever tagged with an eye (the concept did not exist). There is no correct
-            // backfill value -- "left" is an arbitrary placeholder, harmless only because every
-            // database in existence before this migration is disposable dev/test data (see
-            // DECISIONS.md 2026-12-08 "Data note"), never a real patient's session. Recorded as
-            // PROVISIONAL in DECISIONS.md since SPEC does not state a backfill rule (there was
-            // never meant to be pre-eye data to backfill).
+            // was ever tagged with an eye (the concept did not exist) -- there is no correct
+            // guess, so it must never be guessed as left or right. "not_recorded" is a
+            // sentinel, never written by new code (SessionRepository.Create only ever takes
+            // "left"/"right" from the clinician's choice); analyze.py/ReportStatistics.cs
+            // exclude eye = "not_recorded" sessions from the §18.5 screening result and the
+            // between-eye comparison, and show "Eye not recorded" wherever a report names
+            // the eye (Step 10 part 3).
             Exec(connection, $@"
-ALTER TABLE Session ADD COLUMN eye TEXT NOT NULL DEFAULT 'left'
+ALTER TABLE Session ADD COLUMN eye TEXT NOT NULL DEFAULT 'not_recorded'
     CHECK (eye {GeneratedEnumChecks.SessionEyeCheck});");
 
             // Trial.phase: every pre-existing Trial row was, in fact, a main-phase trial --

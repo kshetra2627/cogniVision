@@ -23,6 +23,7 @@ namespace CogniVision.Generated
     {
         Left,
         Right,
+        NotRecorded,
     }
 
     public enum SessionPlatform

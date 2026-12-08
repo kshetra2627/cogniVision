@@ -2,25 +2,45 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
-## 2026-12-08 — PROVISIONAL (needs mentor review): Migration0002 backfill for Session.eye
+## 2026-12-08 — PROVISIONAL (needs mentor review): wording for two screening reason strings
 
-**Decision:** SPEC §22's Step 10 row says the migration adds `Session.eye`, but does not say
-what a pre-existing Session row (one logged before `eye` existed) should get. `Trial.phase`
-has an obviously correct backfill (`'main'` — no other phase existed yet, so every old trial
-genuinely was a main-phase trial), but `Session.eye` does not: no pre-migration session was
-ever tagged with an eye, so there is no historically correct value to backfill. Chose an
-arbitrary placeholder (`'left'`) rather than leaving the column nullable, because SPEC §18.1
-treats `eye` as a required field on every session going forward and nothing else in the
-schema distinguishes "really left" from "backfilled, unknown."
+**Decision:** SPEC §18.5 gives exact example wording for most REPEAT_TEST/FURTHER_TESTS_RECOMMENDED
+reasons ("Assessment quality was INVALID", "Not enough valid trials in the upper half...",
+"Confirmed reduced detection in Bottom-left", etc.) but does not give exact wording for the
+REPEAT_TEST trigger "any flagged region's confirmation status is INCONCLUSIVE" (§18.5 rule 1).
+Chose: `"Confirmation result for {Region} was inconclusive"` (one entry per INCONCLUSIVE
+region, canonical order). Recorded in `testdata/screening_fixture_01.json`'s
+`reason_ordering_convention` note and used identically by both the Python and C#
+implementations (golden-fixture tested, so at least internally consistent even if the exact
+wording needs a later change).
 
-**Reason this is safe despite being arbitrary:** every database that exists anywhere right
-now is disposable dev/test data (see the "Data note" entry below) — never a real patient's
-session — so no real person's data is mislabeled by this choice.
+**Reason this is safe:** purely descriptive, no diagnosis/probability language, consistent
+with every other fixed reason string's tone; a later wording change is a one-line fixture +
+format-string edit in both languages, not a logic change.
 
-**Needs mentor review:** confirm this is an acceptable approach for any future migration that
-adds a required field with no correct historical value, or whether such columns should stay
-nullable with application-code enforcement instead. Added to `PROJECT_GUIDE.md`'s open
-questions.
+**Needs mentor review:** confirm this exact sentence (or supply the intended one) before
+real clinical use. Added to `PROJECT_GUIDE.md`'s open questions.
+
+## 2026-12-08 — RESOLVED (was PROVISIONAL): Migration0002 backfill for Session.eye uses a
+"not recorded" sentinel, never guessed as left/right
+
+**Original decision (superseded):** SPEC §22's Step 10 row says the migration adds
+`Session.eye`, but does not say what a pre-existing Session row (one logged before `eye`
+existed) should get. First attempt backfilled an arbitrary `'left'` — flagged PROVISIONAL
+for mentor review.
+
+**User correction (2026-12-08):** old sessions must never be guessed as left or right. Fixed:
+added a third `session_eye` enum value, `'not_recorded'`; Migration0002 now backfills to
+`'not_recorded'` instead of `'left'`; `SessionRepository.Create` throws if asked to write
+`'not_recorded'` for a *new* session (it is a schema-level sentinel only, never a real
+clinician choice). `'not_recorded'` sessions are excluded from the §18.5 screening result and
+the between-eye comparison (Step 10 part 3 implements this exclusion in `analyze.py`/
+`ReportStatistics.cs`) and shown as "Eye not recorded" wherever a report names the eye.
+
+**Still true:** every database that exists anywhere right now is disposable dev/test data
+(see the "Data note" entry below) — never a real patient's session — so this backfill never
+mislabels a real person's data either way; the correction is about the right general pattern
+for a future migration with the same shape, not about any present risk.
 
 ## 2026-12-08 — Switch to CONTINUOUS MODE; build order reordered for a deadline-driven demo
 
