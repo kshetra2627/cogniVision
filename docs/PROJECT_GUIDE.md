@@ -1,0 +1,425 @@
+# CogniVision — Project Guide
+
+A beginner-friendly guide to the whole project. Written in plain English; every technical
+word is explained the first time it appears. If you're new to the team, start here, then
+read `/docs/SPEC.md` (the detailed rulebook) and `/docs/DECISIONS.md` (the log of real
+choices made along the way) when you need more depth on something specific.
+
+**Keeping this file current is part of every build step.** Whoever finishes a step updates
+the progress table and the "Completed steps" section in the same commit — see `CLAUDE.md`.
+
+---
+
+## 1. What CogniVision is
+
+CogniVision is a **glaucoma screening test** — the kind of visual field check done at an
+eye-care centre to look for early vision loss — made more engaging by presenting it as a
+space game. Glaucoma is an eye disease that can quietly damage side (peripheral) vision
+before a person notices anything is wrong, so catching it early matters.
+
+**Who uses it:** adult patients, tested under the supervision of a clinician or a trained
+operator, at an eye-care centre or clinic. It is not for children, and never used
+unsupervised.
+
+**What the patient does:** sits in front of a laptop, looking at a crosshair in the centre
+of the screen (inside a simple spacecraft cockpit view). Small "asteroids" (the actual
+visual test targets) appear briefly, one at a time, in different directions around that
+centre point. The patient presses the Space bar the moment they see one. That's the whole
+interaction — everything else (the space theme, the galaxies, the unlockable ship skins) is
+there to make repeating this test more pleasant, not to change what gets measured.
+
+**What it gives the clinician**, per eye (one eye is tested at a time, with the other one
+patched):
+- A **detection map**: how often the patient responded to a target in each of 8 directions.
+- A **confirmation retest**: if a direction looked weak, the app automatically asks a few
+  more questions in that direction (and a few in unaffected directions, so the patient can't
+  tell which is being double-checked) to see if the weak result holds up.
+- A **screening result**: one of three plain outcomes — *further tests recommended*, *no
+  further tests indicated*, or *repeat the test* (the result wasn't reliable enough). This
+  is combined across both eyes into one visit-level result too.
+- Optional **rehabilitation training sessions**: extra practice sessions that focus more on
+  a patient's weaker directions, for engagement — not treatment.
+
+**What it never does:**
+- It never gives a **diagnosis**. A screening result is a recommendation about whether to
+  seek further testing, not a medical conclusion. Only an eye doctor, after proper testing,
+  diagnoses glaucoma.
+- It never gives a **probability or percentage chance** of having glaucoma.
+- It never claims that the training exercises **improve, protect, repair or restore
+  vision**, or **slow glaucoma**. The fixed, approved wording for that feature is:
+  "Rehabilitation exercises. Effect on vision has not been established."
+
+The current build runs on a Windows laptop, using the Space bar as the only response button.
+**The laptop version is step one — the final intended product is a VR headset version**,
+which can test a much wider field of vision than a flat screen can. Everything is being
+built so a VR headset can be added later without rewriting the test logic, but no VR code is
+written until the team knows which headset model will be used.
+
+---
+
+## 2. Progress at a glance
+
+| Step | What it builds | Status | Commit |
+|---|---|---|---|
+| 0 | Foundation: Unity project, folder layout, no-hardcoding tooling | ✅ Done | `a80afa3` |
+| 1 | Dependency spike: proved encryption + input timing work for real | ✅ Done | `5d1addd` |
+| 2 | Config loading, screen-size math, geometry formulas | ✅ Done | `4426d7c` |
+| 3 | Trial scheduler (randomized but reproducible) | ✅ Done | `faacd2a` |
+| 4 | Trial timing engine (onset, response window, classification) | ✅ Done | `abd4d9a` |
+| 5 | Security core: login, passwords, keys, lockout | ✅ Done | `949d387` |
+| 6 | Encrypted database + crash recovery | ✅ Done | `512b1fc` |
+| 7 | First real 3D rendering proof | ✅ Done | `9cf8274` |
+| 8 | First full working session, end to end | ✅ Done | `4f3a190` (+`c8633c7`) |
+| 9 | Lunar Frontier environment (cockpit, starfield, Moon, targets) + visual-quality pass | ✅ Done | `948b106` (+`cd94179`) |
+| 10 | Per-eye sessions, adult wording/consent, confirmation retest | ⏭️ Next (waiting for "go ahead") | — |
+| 11 | Scenery Director (background asteroids between trials) | ⬜ Not started | — |
+| 12 | Patient-facing screens for one galaxy | ⬜ Not started | — |
+| 13 | Full analysis + Results Dashboard | ⬜ Not started | — |
+| 14 | Rehabilitation training sessions | ⬜ Not started | — |
+| 15 | Data management: export, backup, restore, deletion | ⬜ Not started | — |
+| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started | — |
+| 17 | Rocket skins | ⬜ Not started | — |
+| 18 | Additional galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) | ⬜ Not started | — |
+| 19 | *(optional)* Session Comparison | ⬜ Not started | — |
+| 20 | Polish and final verification (release checklist) | ⬜ Not started | — |
+| VR | VR headset version (the final intended product) | ⬜ Not started — planned, unscheduled; waiting to be told which headset has arrived | — |
+
+**Current status:** the project is in **manual mode** — the user explicitly stops the build
+after every step and must say "go ahead" before the next one starts. Step 9's visual-quality
+pass is the most recent finished work; Step 10 has not begun.
+
+---
+
+## 3. The tools we use, and why
+
+| Tool | What it's for |
+|---|---|
+| **Unity** (6.3 LTS) | The game engine that renders the 3D cockpit/space scene and runs the whole app. |
+| **C#** | The programming language Unity uses; almost all of this project's code is C#. |
+| **Input System** (a Unity package) | Reads real keyboard presses (the Space bar) with precise timestamps — needed because the test measures reaction time. |
+| **TextMeshPro** (a Unity package) | Renders all on-screen text sharply, at any size. |
+| **URP** (Universal Render Pipeline) | Unity's rendering system; chosen for predictable, controllable lighting, which matters because the test needs every target to look equally bright regardless of which "galaxy" the patient is in. |
+| **VS Code** | A lightweight code editor, useful for quickly reading or editing files, searching the project, and running git commands. |
+| **Claude Code** | The AI assistant used to write and review most of this project's code, following the rules in `SPEC.md` and `CLAUDE.md`. |
+| **Visual Studio Community 2022** | A full Windows development environment with a real debugger — used to step through C# code line by line while Unity is running (see §9 below). Free for this kind of use. |
+| **Python** | Runs the statistics/analysis step after each session (counts, rates, the detection-map picture) and the screening-result rules, kept separate from Unity so the maths can be checked independently. |
+| **SQLite3MC** (C# side) / **sqlcipher3** (Python side) | Two different libraries that both read and write the *same* encrypted database format (SQLCipher-compatible), so Unity and Python can share one file safely. |
+| **Git** | Version control — every finished build step is one commit, so the project's whole history can be reviewed or rolled back. |
+| **Windows DPAPI and CNG** | Built-in Windows security features. DPAPI protects the login keystore file so it only opens on this Windows account; CNG is used for fast, correct password-based key derivation (see the Step 8 note in §6 below). |
+| **matplotlib** | A Python charting library, used to draw the 8-direction detection map picture that goes into each report. |
+
+---
+
+## 4. How the app works, end to end
+
+1. A clinician **logs in** on the desktop screen (password-protected; the database stays
+   locked/encrypted until then).
+2. The clinician picks a **patient** (a random code like `CV-7K3M9Q`, never a real name),
+   confirms consent, and chooses **which eye** to test and **assessment or training** mode.
+3. A **System Check** confirms the screen is set up correctly, the response key works, and
+   the other eye is patched.
+4. The **session runs** inside Unity: the patient looks at the crosshair, asteroids (test
+   targets) appear one at a time in a randomized-but-reproducible order and position, the
+   patient presses Space when they see one, and every detail (when the target appeared, when
+   — if ever — the key was pressed, how long it took) is written to the **encrypted
+   database** as it happens.
+5. If a direction looked weak, the app runs a short **confirmation retest** right after the
+   main set of targets, before the session ends.
+6. When the session finishes, Unity hands the database key to a **Python script**
+   (`analyze.py`) over a private channel (never visible in logs or process lists), which
+   reads the trial data, computes the statistics, the screening result, and draws the
+   detection map picture, then hands it all back as one structured block of data.
+7. Unity stores that report in the database and shows a **results screen**.
+8. The clinician can later open the **Results Dashboard** to review results, export them, or
+   compare sessions.
+
+Unity never computes the statistics itself and Python never writes anything to disk
+directly — the encrypted database is the single shared source of truth between them.
+
+---
+
+## 5. Key words (glossary)
+
+- **Trial** — one single test event: one target asteroid shown, and whatever the patient did
+  (or didn't do) about it. A session is built from many trials.
+- **Region** — one of 8 directions around the centre (Upper-left, Upper, Upper-right, Right,
+  Bottom-right, Bottom, Bottom-left, Left), always listed in that exact order everywhere in
+  the project.
+- **Eccentricity** — how far from the centre crosshair a target appears, measured in degrees
+  of visual angle (not pixels, since that depends on screen size and viewing distance).
+- **Exposure** — how long a target stays visible before it disappears.
+- **Response window** — the time during which a key press still counts as "responding to
+  this target" (a little longer than the exposure itself, since a patient can react just
+  after a target vanishes).
+- **Detected / missed / late** — the three possible outcomes of a trial: the patient pressed
+  in time (*detected*), never pressed (*missed*), or pressed just after the allowed window
+  closed (*late*).
+- **Stray press** — a key press that happens when no target is currently active (e.g.
+  between trials). Logged, but never counted as a response.
+- **Invalid trial** — a trial thrown out for a technical reason (the window lost focus, the
+  screen resolution changed mid-trial, etc.) — excluded from every statistic, never guessed
+  at or invented.
+- **Quality flag** — one overall label (OK / WARNING / INVALID) for how trustworthy a whole
+  session's data is, based on things like how many trials were invalid or how many stray
+  presses happened.
+- **Main phase** — the first, fixed set of trials in a session (the ones all the main
+  statistics are based on).
+- **Confirmation retest** — extra trials added after the main phase, only in directions that
+  looked weak, to check whether that weak result holds up.
+- **Control trials** — extra trials added in *unaffected* directions during the confirmation
+  retest, purely so the patient can't tell which directions are being double-checked.
+- **Hemifield difference** — how much better or worse the top half of vision performed
+  compared to the bottom half (or vice versa) — one of the signals used to decide the
+  screening result.
+- **Screening result** — the one clinical-facing output of the whole test: further tests
+  recommended / no further tests indicated / repeat the test. Never a diagnosis.
+- **Training session** — an optional rehabilitation/practice mode, excluded from every
+  screening calculation.
+- **Config** (configuration) — a plain data file that controls numbers and settings (e.g.
+  how many trials, how bright, how long) without needing to change any code.
+- **Golden fixture** — a fixed, shared example dataset used to prove that two different
+  programs (the Unity/C# side and the Python side) compute exactly the same answer from the
+  exact same input.
+- **Step report** — a write-up, one per build step, describing what was built, how it was
+  tested, and what wasn't tested yet (see §8 below for how to read one).
+- **Commit** — one saved, named snapshot of the whole project in git, usually one per
+  finished step (or one per meaningful fix).
+
+---
+
+## 6. Where things live
+
+```
+/SPEC.md-adjacent docs            (see /docs/ below — this is the reference material)
+/CLAUDE.md                        working rules for whoever (human or AI) builds this project
+/docs/
+  SPEC.md                         the full, detailed rulebook (single source of truth)
+  PROJECT_GUIDE.md                this file
+  DECISIONS.md                    every real choice and bug found, with reasons, in date order
+  PROGRESS.md                     a shorter, build-tracking version of the same history
+  step_reports/step_NN.md         one detailed report per finished build step
+  reviews/                        independent-reviewer findings at project milestones
+  screenshots/step_NN/            real captured screenshots per step, for visual comparison
+  asset_licenses.md               where every image/model/texture came from and its license
+  ui_reference/                   the target visual look (a reference mockup image)
+  luminance_report.md             measured brightness-consistency results (auto-generated)
+  spec_changes_v2_12.md, _v2_13.md  plain-language summaries of major rulebook updates
+
+/unity/CogniVision/               the actual Unity project
+  Assets/CogniVision/
+    Scripts/
+      Core/        pure logic with no Unity dependency: randomness, timing, geometry, config
+      Trials/      the trial state machine (what counts as detected/missed/late)
+      Input/       reading the real keyboard response
+      Security/    login, encryption, keys, accounts
+      Data/        the encrypted database and its tables
+      Analysis/    launching and talking to the Python script
+      Scene/       everything visible: cockpit, starfield, Moon, targets, cameras
+      Scene/Galaxy/  the galaxy catalog and environment-building code
+      Session/     wires all of the above into one real, running session
+      Adventure/   (future) galaxy/mission/unlock game-layer logic
+      UI/          (future) the real on-screen menus and dashboard
+      Generated/   files a script writes automatically (never hand-edited)
+    Scenes/        the actual Unity scene files you can open and press Play on
+    Tests/EditMode/   fast logic tests (no rendering)
+    Tests/PlayMode/   real-rendering tests (camera, raycasts, screenshots)
+  Assets/StreamingAssets/CogniVision/
+    config/        every tunable number/setting lives here, never hard-coded in a script
+    profiles/       the laptop display profile (screen size, viewing distance, etc.)
+    strings/        every piece of user-visible text (not built yet)
+
+/analysis/                        the Python side
+  analyze.py                      the script Unity launches after each session
+  cv_analysis/                    the actual statistics/report-building code
+  tests/                          Python's own test suite
+
+/tools/
+  generate.py                     keeps generated files in sync with their data sources
+  check_hardcoding.py             fails the build if a number/color/text is hard-coded
+```
+
+---
+
+## 7. Completed steps, in detail
+
+- **Step 0 — Foundation.** Set up the Unity project (version pinned exactly), the folder
+  layout above, the rule that "Assessment" code can never depend on "Adventure" (game-layer)
+  code, and the two automated checkers (`generate.py`, `check_hardcoding.py`).
+- **Step 1 — Dependency spike.** Before building anything real, proved the two riskiest
+  pieces actually work together on a real Windows build: the encrypted database (written by
+  Unity, read by Python) and the exact timing behaviour of keyboard input. Nothing further
+  was built until this was proven.
+- **Step 2 — Config + display + geometry.** Config file loading and validation, plus the
+  exact maths for converting "how far from centre, in degrees" into an actual screen
+  position for any given screen size and viewing distance.
+- **Step 3 — Assessment core.** The trial scheduler: which direction each trial lands in,
+  in what order, using a reproducible random-number method (same settings always produce
+  the same sequence, which matters for testing and fairness).
+- **Step 4 — Trial state machine.** The exact rules for when a target appears, how long a
+  key press still counts, and how a trial gets classified as detected/missed/late.
+- **Step 5 — Security core.** Login, password hashing, account lockout after repeated wrong
+  attempts, and the encryption building blocks everything else relies on.
+- **Step 6 — Encrypted persistence.** The real database: tables, migrations (version-by-
+  version schema changes), and crash recovery (what happens if the app closes unexpectedly
+  mid-session — nothing is ever guessed or invented, only what was actually saved is kept).
+- **Step 7 — Scene proof.** The first real 3D rendering: a camera matching the real screen's
+  field of view, a fixation crosshair, and one placeholder target — proving the placement
+  maths actually lines up with real rendered pixels.
+- **Step 8 — End-to-end vertical slice.** The first version where a whole session could
+  really run: real key presses, real timing, a real encrypted save, a real Python analysis
+  run, and a basic results screen. **Two real bugs found and fixed here**: the password-based
+  encryption key was taking 10+ seconds to compute (fixed using a faster Windows security
+  feature, bringing it under a second); and simulated key presses in automated tests weren't
+  being detected at all (a genuine input-handling bug, not a test problem).
+- **Step 9 — Lunar Frontier environment, then a visual-quality pass.** Built the real
+  cockpit, starfield, Moon and six target-asteroid shapes. The first version was
+  "functionally correct but far from the reference" look, so a second pass added rounded
+  cockpit-frame corners with a bevel highlight, a denser varied starfield, real crater/lunar
+  surface textures, and background nebula/planets — plus a new preview scene that runs a
+  real live session inside the finished-looking environment. **Two more real bugs found and
+  fixed**: a missing step in building the target's 3D shape meant any texture would have
+  looked completely flat; and a screen color bug (Unity was silently re-interpreting colour
+  values as if a human had picked them in an art tool, when they were actually exact numbers
+  from code) was distorting every brightness value in the scene.
+
+---
+
+## 8. Remaining steps, and how each will be checked
+
+- **Step 10 — Per-eye sessions, adult wording, confirmation retest.** Wires in: choosing
+  which eye to test, the "other eye patched" check, and the confirmation-retest trial logic.
+  Checked with: unit tests on the confirmation-trigger/cap rules, a live PlayMode test
+  proving a weak direction really gets retested.
+- **Step 11 — Scenery Director.** Background "scenery" asteroids drifting past between
+  trials (decoration only — pressing Space during one is never counted as a response).
+  Checked with: tests proving scenery never appears during an active trial window.
+- **Step 12 — Patient-facing screens.** The real on-screen menus for one galaxy (Welcome,
+  Instructions, Calibration, Countdown, Mission Complete, etc.).
+  Checked with: a full manual click-through, plus the visual-reference comparison already
+  used in Steps 7–9.
+- **Step 13 — Full analysis + dashboard.** The real clinician-facing Results Dashboard,
+  session quality screen, and the "Mission Summary" game-progress card.
+  Checked with: report-maths invariant tests and a dashboard-layout check.
+- **Step 14 — Rehabilitation training.** The training-session mode: weighting practice
+  toward weaker directions, without ever affecting assessment statistics.
+  Checked with: tests proving training sessions never appear in any assessment comparison.
+- **Step 15 — Data management.** Encrypted/plain-text export, backup, restore, deletion.
+  Checked with: round-trip tests (export then re-import gives the same data back) and a
+  real restore test on a second Windows account.
+- **Step 16 — Mission progression.** Unlocking new galaxies and rocket skins by finishing a
+  mission (never by test performance).
+  Checked with: tests proving unlocks never depend on detection rate.
+- **Step 17 — Rocket skins.** The four cosmetic ship-skin options.
+- **Step 18 — Additional galaxies.** Three more visual environments, each re-checked against
+  the same brightness-consistency rule as Lunar Frontier.
+- **Step 19 — *(optional)* Session Comparison.** A side-by-side view of two past sessions.
+- **Step 20 — Polish and final verification.** Every remaining polish item (app icon, no
+  placeholder text, language checks, etc.) and the full release checklist.
+- **VR headset version.** The real final product — planned in detail (`SPEC.md` Appendix
+  C.2) but deliberately not started until a specific headset model is confirmed.
+
+---
+
+## 9. How to run and check things yourself
+
+**Opening a scene and pressing Play:**
+1. Open Unity Hub, open the `CogniVision` project.
+2. In the **Project** window, go to `Assets/CogniVision/Scenes/`.
+3. Double-click a scene (e.g. `PreviewLunarFrontierLiveSession.unity`) to open it.
+4. Press the **Play** button at the top of the Editor.
+
+**Running the automated test suites** (from a terminal, with Unity closed):
+- Unity's own tests run through Unity itself in "batch mode" (no visible window) — this is
+  normally done for you as part of a build step, but the short version is: Unity is launched
+  with `-runTests -testPlatform EditMode` (fast logic tests) or `-testPlatform PlayMode`
+  (real rendering tests), and writes a results file you can read afterward.
+- Python's tests run with `pytest` from the `analysis/` folder.
+- `python tools/check_hardcoding.py` scans for any number/color/text that should have been
+  put in a config file instead.
+- `python tools/generate.py --check` confirms the auto-generated files still match their
+  data sources.
+
+**Reading a step report** (`docs/step_reports/step_NN.md`): every report follows the same
+shape — what was built, a checklist mapping each rulebook requirement to the test or
+screenshot that proves it, the full test-suite counts (should always read "0 failed, 0
+skipped"), a section on what was *not* tested yet (so nothing is silently assumed to work),
+and manual steps you can do yourself to see it working.
+
+---
+
+## 10. Learning path: where to look first
+
+If you want to understand the code, read things in roughly this order:
+1. **`docs/SPEC.md` §1 and §5–§8** — the core rules about trials, regions, and timing. This
+   is the "why" behind almost everything else.
+2. **`Scripts/Core/Scheduling/StimulusSequenceGenerator.cs`** — how the sequence of trials
+   gets built. Pure logic, no Unity dependency, a good first read.
+3. **`Scripts/Trials/` (TrialClassifier, KeyEventFilter)** — how a key press (or its
+   absence) turns into detected/missed/late.
+4. **`Scripts/Session/LiveSessionController.cs`** — the single file that ties the whole
+   trial loop together for a real, running session. Long, but it's the clearest "whole
+   picture in one place" file in the project.
+5. **`Scripts/Scene/Galaxy/LunarFrontierEnvironmentBuilder.cs`** — how the visible
+   cockpit/starfield/Moon/target scene gets built.
+6. **`analysis/cv_analysis/`** — the Python side that turns raw trial rows into the
+   statistics and the screening result.
+7. **A recent `docs/step_reports/step_NN.md`** — to see how a finished piece of work is
+   actually described and proven.
+
+---
+
+## 11. Reading and debugging the code with Visual Studio Community 2022
+
+This is the mentor's recommended setup for actually stepping through the code while it runs,
+not just reading it.
+
+**One-time setup:**
+1. Open **Unity Hub** → **Installs** → find this project's Unity version → the **gear/⋮
+   menu** → **Add Modules** → tick **Microsoft Visual Studio Community** (if not already
+   installed) and install it.
+2. In the **Unity Editor**, go to **Edit → Preferences → External Tools**, set the external
+   script editor to **Visual Studio 2022**, then click **Regenerate project files**. This
+   creates/refreshes the `.sln`/`.csproj` files Visual Studio needs to understand the whole
+   project (not just one script).
+
+**What IntelliSense does:** as you type in Visual Studio, it shows you what fields/methods
+exist on a class, catches typos and type mistakes before you even run anything, and lets you
+jump straight to a method's definition (right-click → **Go to Definition**).
+
+**What "Attach to Unity" does:** normally Visual Studio and Unity are two separate programs.
+"Attach to Unity" (**Debug → Attach Unity Debugger** in Visual Studio, with the Unity Editor
+already open) connects them, so a **breakpoint** you set in Visual Studio will actually pause
+Unity the moment that line of code runs, and you can inspect every variable's real value at
+that exact moment. **The Unity Editor must already be open for this to work** — if Unity is
+closed (as it usually is while an automated batch-mode build/test is running), there is
+nothing to attach to.
+
+**The 3 best places to set a breakpoint to understand one trial**, in the order a trial
+actually happens:
+1. **Where a target appears** — `LiveSessionController.StartTrial()` (in
+   `Scripts/Session/LiveSessionController.cs`), specifically the line that calls
+   `TargetAsteroidPlaceholder.Place(...)`. Pausing here shows you exactly which direction,
+   size and brightness were chosen for this trial.
+2. **Where a key press is classified** — `KeyEventFilter.RegisterKeyDown(...)` (in
+   `Scripts/Trials/KeyEventFilter.cs`) to see the debounce check, then
+   `TrialClassifier.Classify(...)` (in `Scripts/Trials/TrialClassifier.cs`) to see the actual
+   detected/missed/late decision being made from the onset/offset/press timestamps.
+3. **Where a trial is saved** — `LiveSessionController.WriteTrial(...)` (in
+   `Scripts/Session/LiveSessionController.cs`), which builds the record that then goes into
+   `TrialRepository.InsertIdempotent(...)` (in `Scripts/Data/Repositories/TrialRepository.cs`)
+   — the actual database write.
+
+---
+
+## 12. Open questions for our mentor
+
+- The assessment timing defaults (`SPEC.md` §3.1: exposure length, response window, etc.)
+  have not been reviewed by a clinical expert for an older-adult population — they are
+  engineering placeholders, not validated numbers.
+- The screening-result thresholds (`SPEC.md` §18.5: how big a hemifield difference counts,
+  how low an overall detection rate counts, etc.) are first-pass engineering values, not
+  clinically validated.
+- The confirmation-retest and rehabilitation-training numeric defaults (how many extra
+  trials, how the difficulty levels adjust) are similarly unvalidated placeholders.
+- Which VR headset model the project should actually target, and when it will arrive — the
+  whole VR step is planned but intentionally unscheduled until this is known.

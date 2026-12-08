@@ -39,3 +39,4 @@
 - Never claim something works without running it. Report exactly what was tested, how, and what was not tested. If unsure, say so and ask.
 - Art direction (SPEC §14.2): patient menus = spatial-style glass panels in the cockpit; gameplay = minimal, no UI in the assessment field; clinician screens = flat minimal bento grid.
 - Run EditMode tests and pytest before reporting a step as done.
+- `docs/PROJECT_GUIDE.md` is a required exit criterion of every step, in the same commit: update its progress table, its "Completed steps" section, and anything else that changed (new tools, new folders, new glossary terms). Never leave it describing an older state than the commit it ships with.

@@ -37,6 +37,10 @@ resolved: the user confirmed adults suspected of or diagnosed with glaucoma, not
 5. ~~STOP before starting Step 11 to ask the user to confirm the user population.~~
    **Resolved 2026-11-27 (SPEC v2.12): adults suspected of or diagnosed with glaucoma, not
    children.** No stop needed before the new Step 12 (patient-facing screens).
+6. **(2026-12-08)** `docs/PROJECT_GUIDE.md` is a required exit criterion of every step, in
+   the same commit as the rest of that step's work: update its progress table, its
+   "Completed steps" section, and anything else that changed (new tools, new folders, new
+   glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
 Step 9 complete and committed (Lunar Frontier environment — cockpit, forward-motion
@@ -145,6 +149,16 @@ and fixed a real shader color-space bug along the way (see Done list and DECISIO
   `docs/asset_licenses.md` started (all Step 9 assets are original/procedural, no AI-generated
   images, no unclear licenses). 176/176 EditMode, 23/23 PlayMode (real GPU rendering, real
   raycasts, real `AsyncGPUReadback`), 76/76 pytest, all 0 failed/0 skipped.
+  **Visual-quality pass (2026-12-08, commit `cd94179`):** the first look was "functionally
+  correct but far from the reference" — rebuilt the cockpit frame as two rounded-rectangle
+  rings (dark outer + lighter bevel/highlight), shrunk `cockpit_window` so the frame is
+  actually visible, replaced cube stars with varied-size/brightness spheres biased toward
+  the frame's edge, added real procedural crater/lunar textures and background nebula/
+  planets, and built a new preview scene (`PreviewLunarFrontierLiveSession.unity`) that runs
+  the real live trial engine inside the finished environment. Found and fixed two more real
+  bugs (missing UV copy on the target mesh; a wrong-axis texture-normalization attempt that
+  briefly broke the §11.8 consistency test). `docs/PROJECT_GUIDE.md` created in this commit.
+  176/176 EditMode, 32/32 PlayMode, 76/76 pytest, all 0 failed/0 skipped.
 
 ## Next
 **Waiting for the user to say "go ahead" (MANUAL MODE).** Once given, Step 10 (SPEC §22):
