@@ -71,8 +71,8 @@ written until the team knows which headset model will be used.
 | 7 | First real 3D rendering proof | ✅ Done | `9cf8274` |
 | 8 | First full working session, end to end | ✅ Done | `4f3a190` (+`c8633c7`) |
 | 9 | Lunar Frontier environment (cockpit, starfield, Moon, targets) + visual-quality pass | ✅ Done | `948b106` (+`cd94179`) |
-| 10 | Per-eye sessions, adult wording/consent, confirmation retest | ⏭️ Building now (Milestone A, 1/5) | — |
-| 12 | Patient-facing screens for one galaxy | ⬜ Not started (Milestone A, 2/5) | — |
+| 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/5) | — |
+| 12 | Patient-facing screens for one galaxy | ⏭️ Next (Milestone A, 2/5) | — |
 | 13 | Full analysis + Results Dashboard | ⬜ Not started (Milestone A, 3/5) | — |
 | 15 | Data management: export, backup, restore, deletion | ⬜ Not started (Milestone A, 4/5) | — |
 | 14 | Rehabilitation training sessions | ⬜ Not started (Milestone A, 5/5) | — |
@@ -91,7 +91,7 @@ complete product by evening 2026-12-09, final check/demo 2026-12-10) — buildin
 remaining step in order, without stopping for approval between steps. The build order was
 also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete, demo-ready
 product exists as early as possible ("Milestone A"), with the rest ("Milestone B") after.
-Step 10 is in progress now.
+Step 10 is done; Step 12 (patient-facing screens) is next.
 
 ---
 
@@ -286,15 +286,23 @@ directly — the encrypted database is the single shared source of truth between
   looked completely flat; and a screen color bug (Unity was silently re-interpreting colour
   values as if a human had picked them in an art tool, when they were actually exact numbers
   from code) was distorting every brightness value in the scene.
+- **Step 10 — Per-eye sessions, adult wording/consent, confirmation retest, screening
+  rule.** Added a schema migration (`Session.eye`, `Trial.phase`, consent-field rename,
+  research-consent/follow-up-outcome fields), a confirmation-retest trial scheduler (flags
+  weak directions, adds extra trials, caps/prioritizes if there are too many), the §18.5
+  screening-result rule (further tests recommended / no further tests indicated / repeat
+  the test) in both Python and C# proven against shared test fixtures, the eye-patch
+  confirmation gate, and the four fixed screening sentences. **One real bug caught at
+  review, not by a test:** `Session.eye` was first going to default old rows to "left" when
+  backfilled — caught before it shipped and changed to a `not_recorded` value that is never
+  guessed and is excluded from the screening result. **Built partly by a background
+  specialist sub-session** (the confirmation scheduler and C# side) working in parallel with
+  the main session (the Python side) on separate files, then checked and merged together.
 
 ---
 
 ## 8. Remaining steps, and how each will be checked
 
-- **Step 10 — Per-eye sessions, adult wording, confirmation retest.** Wires in: choosing
-  which eye to test, the "other eye patched" check, and the confirmation-retest trial logic.
-  Checked with: unit tests on the confirmation-trigger/cap rules, a live PlayMode test
-  proving a weak direction really gets retested.
 - **Step 11 — Scenery Director.** Background "scenery" asteroids drifting past between
   trials (decoration only — pressing Space during one is never counted as a response).
   Checked with: tests proving scenery never appears during an active trial window.

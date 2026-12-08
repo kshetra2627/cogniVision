@@ -3,6 +3,12 @@
   "locale": "en",
   "strings": {
     "app.title": "CogniVision: Space Escape",
-    "bootstrap.config_load_error": "{file} could not be loaded: {reason}. Close the app and contact the clinician responsible for this installation."
+    "bootstrap.config_load_error": "{file} could not be loaded: {reason}. Close the app and contact the clinician responsible for this installation.",
+
+    "screening.result.further_tests_recommended": "Further eye tests recommended. This screening found reduced detection that should be checked by an eye doctor. Only an eye doctor can diagnose glaucoma.",
+    "screening.result.no_further_tests_indicated": "This screening did not find a reason for further tests. It cannot rule out glaucoma. Continue regular eye check-ups.",
+    "screening.result.repeat_test": "The result is not reliable enough. Please repeat the test.",
+    "screening.laptop_limitation": "The laptop version tests only the central visual field (about 7 degrees). Early glaucoma can start further out and may be missed.",
+    "screening.thresholds_provisional": "Screening thresholds are provisional and not clinically validated."
   }
 }

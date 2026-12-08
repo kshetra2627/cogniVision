@@ -1,0 +1,84 @@
+{
+  "config_version": "2.10",
+  "mode": "assessment",
+  "random_seed": 777,
+  "trial_count": 16,
+  "regions": ["UL", "U", "UR", "R", "BR", "B", "BL", "L"],
+  "size_range_deg": [0.3, 1.0],
+  "brightness_range": [0.3, 1.0],
+  "exposure_ms_range": [300, 400],
+  "response_window_mode": "exposure_only",
+  "response_grace_ms": 100,
+  "debounce_ms": 150,
+  "timeout_ms": 700,
+  "inter_trial_interval_ms": [300, 500],
+  "region_geometry": {
+    "eccentricity_range_deg": [2, 7],
+    "central_exclusion_deg": 2,
+    "edge_margin_deg": 2,
+    "angular_jitter_deg": 20
+  },
+  "max_consecutive_same_region": 2,
+  "input": {
+    "response_key": "Space",
+    "menu_previous_key": "LeftArrow",
+    "menu_next_key": "RightArrow",
+    "clinician_pause_key": "Escape"
+  },
+  "calibration": { "success_display_ms": 1000 },
+  "countdown_seconds": 3,
+  "feedback": { "enabled": true, "duration_ms": 200, "sound_enabled": true },
+  "target_appearance": {
+    "target_asset_set_id": "target_rocky_v1",
+    "target_lighting": "fixed_unlit_v1"
+  },
+  "scene_limits": {
+    "cockpit_interior_id": "cockpit_01_laptop",
+    "forward_motion": { "enabled": true, "speed_m_per_s": 6.0, "star_streak_max_brightness": 0.20 },
+    "destination_body": { "max_diameter_deg": 2.5, "max_brightness": 0.25, "clearance_deg": 0.5 },
+    "assessment_field_background": {
+      "reference_galaxy_id": "lunar_frontier",
+      "mean_luminance_tolerance": 0.02,
+      "p99_luminance_max": 0.20,
+      "check_frames": 60,
+      "startup_check_frames": 5
+    },
+    "scenery_asteroids": {
+      "enabled": true,
+      "max_concurrent": 1,
+      "min_gap_between_ms": 3000,
+      "pass_duration_ms": 500,
+      "clear_before_onset_ms": 400,
+      "max_brightness": 0.25,
+      "size_scale_range": [0.4, 0.7]
+    },
+    "mission_events": { "enabled": true, "clear_before_onset_ms": 400 }
+  },
+  "quality": { "max_invalid_ratio": 0.10, "max_focus_losses": 2, "max_stray_presses": 20,
+               "long_hold_ms": 3000, "max_long_holds": 3, "low_framerate_fps": 45 },
+  "display_limits": { "diagonal_in": [10.0, 18.5], "width_cm": [20.0, 42.0], "height_cm": [12.0, 26.0],
+                      "viewing_distance_cm": [35, 80], "max_aspect_mismatch": 0.02 },
+  "bands": { "higher_min": 0.80, "mixed_min": 0.60 },
+  "confirmation": {
+    "trigger_min_not_detected": 2,
+    "trials_per_region": 4,
+    "control_trials": 4,
+    "max_extra_trials": 24,
+    "confirm_min_not_detected": 3
+  },
+  "screening": {
+    "laptop_display": {
+      "hemifield_diff_min": 0.25,
+      "min_trials_per_half": 12,
+      "overall_rate_min": 0.70,
+      "between_eye_diff_min": 0.20,
+      "visit_window_hours": 24
+    }
+  },
+  "comparison_epsilon": 0.05,
+  "failure_handling": { "db_write_max_retries": 3, "db_retry_backoff_ms": 250, "resume_countdown_seconds": 2 },
+  "analysis": { "python_path": "python", "script_path": "../analysis/analyze.py", "timeout_s": 60 },
+  "clinician_ui": { "idle_lock_minutes": 5 },
+  "retention": { "review_after_days": 365, "backup_reminder_days": 7 },
+  "display_profile_id": "laptop_display_default"
+}

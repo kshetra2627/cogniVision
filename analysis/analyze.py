@@ -46,7 +46,7 @@ def _read_key_from_stdin() -> str:
 
 def _fetch_session(conn, session_id):
     row = conn.execute(
-        "SELECT patient_id, mode, platform, status, early_exit, config_snapshot, planned_trial_count "
+        "SELECT patient_id, mode, eye, platform, status, early_exit, config_snapshot, planned_trial_count "
         "FROM Session WHERE session_id = ?;",
         (session_id,),
     ).fetchone()
@@ -55,7 +55,7 @@ def _fetch_session(conn, session_id):
 
 def _fetch_trials(conn, session_id):
     rows = conn.execute(
-        "SELECT region, trial_validity, response_validity, detected, reaction_time_ms "
+        "SELECT region, trial_validity, response_validity, detected, reaction_time_ms, phase "
         "FROM Trial WHERE session_id = ? ORDER BY trial_id;",
         (session_id,),
     ).fetchall()
@@ -66,6 +66,7 @@ def _fetch_trials(conn, session_id):
             "response_validity": r[2],
             "detected": bool(r[3]),  # allow-literal: SELECT column ordinal, not a tunable value
             "reaction_time_ms": r[4],  # allow-literal: SELECT column ordinal, not a tunable value
+            "phase": r[5],  # allow-literal: SELECT column ordinal, not a tunable value
         }
         for r in rows
     ]
@@ -117,7 +118,7 @@ def main(argv=None) -> int:
             print(f"error: session {args.session_id!r} not found", file=sys.stderr)
             return EXIT_SESSION_NOT_FOUND
 
-        patient_id, mode, platform, status, early_exit, config_snapshot_json, planned_trial_count = session_row
+        patient_id, mode, eye, platform, status, early_exit, config_snapshot_json, planned_trial_count = session_row
         config_snapshot = json.loads(config_snapshot_json)
 
         trials = _fetch_trials(conn, args.session_id)
@@ -170,10 +171,25 @@ def main(argv=None) -> int:
             "config_version": config_snapshot["config"].get("config_version"),
         }
 
+        confirmation_cfg = config_snapshot["config"].get("confirmation")
+        confirm_min_not_detected = confirmation_cfg["confirm_min_not_detected"] if confirmation_cfg else None
+
+        screening_cfg = config_snapshot["config"].get("screening", {}).get(platform)
+        screening_thresholds = (
+            {
+                "hemifield_diff_min": Decimal(str(screening_cfg["hemifield_diff_min"])),
+                "min_trials_per_half": screening_cfg["min_trials_per_half"],
+                "overall_rate_min": Decimal(str(screening_cfg["overall_rate_min"])),
+            }
+            if screening_cfg
+            else None
+        )
+
         report = build_report(
             session_id=args.session_id,
             patient_id=patient_id,
             mode=mode,
+            eye=eye,
             platform=platform,
             quality_flag=quality_flag,
             trials=trials,
@@ -181,6 +197,8 @@ def main(argv=None) -> int:
             bands_mixed_min=mixed_min,
             quality_section=quality_section,
             provenance=provenance,
+            confirm_min_not_detected=confirm_min_not_detected,
+            screening_thresholds=screening_thresholds,
             comparison=None,  # [deferred -- optional Step 17]
         )
 
@@ -191,6 +209,20 @@ def main(argv=None) -> int:
         if report["valid_trials"] != report["detected_trials"] + report["missed_trials"] + report["late_trials"] or report["valid_trials"] != region_trial_sum:
             print("error: invariant violated: valid_trials mismatch", file=sys.stderr)
             return EXIT_INVARIANT_VIOLATION
+        if report["confirmation_results"] is not None:
+            for region_row in report["confirmation_results"]["regions"]:
+                if region_row["confirmation_trials"] != region_row["detected"] + region_row["not_detected"]:
+                    print("error: invariant violated: confirmation_trials != detected+not_detected", file=sys.stderr)
+                    return EXIT_INVARIANT_VIOLATION
+                if not region_row["flagged"]:
+                    print("error: invariant violated: confirmation_results.regions entry with flagged=false", file=sys.stderr)
+                    return EXIT_INVARIANT_VIOLATION
+        if report["screening"] is not None:
+            has_reasons = len(report["screening"]["reasons"]) > 0
+            is_not_no_further_tests = report["screening"]["result"] != "NO_FURTHER_TESTS_INDICATED"
+            if has_reasons != is_not_no_further_tests:
+                print("error: invariant violated: screening.reasons non-empty iff result != NO_FURTHER_TESTS_INDICATED", file=sys.stderr)
+                return EXIT_INVARIANT_VIOLATION
 
         band_colors = {}
         config_dir = os.path.join(os.path.dirname(os.path.abspath(args.db_path)), "config")

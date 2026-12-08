@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace CogniVision.Analysis
@@ -172,6 +173,185 @@ namespace CogniVision.Analysis
                 DetectionMap = detectionMap,
                 MissedPattern = new MissedPattern { TotalNotDetected = totalNotDetected, TopRegions = topRegions },
             };
+        }
+
+        // ---- SPEC 18.2-18.4 confirmation retest reporting -------------------------------
+        // Mirrors analysis/cv_analysis/confirmation.py's compute_confirmation_results
+        // exactly (section 23.1). Flagging is not re-derived from a threshold here: a
+        // region is flagged exactly when it has at least one phase = "confirmation" trial
+        // logged for this session -- that is what "flagged" operationally means by the
+        // time analysis runs (the scheduler already decided which regions got confirmation
+        // trials, per section 18.2; re-deriving it here from main-phase counts could only
+        // ever disagree with what actually happened).
+
+        public sealed class ConfirmationTrialRow
+        {
+            public string Region;
+            public string Phase; // "confirmation" or "control"
+            public string TrialValidity; // "valid" / "invalid"
+            public bool Detected;
+        }
+
+        public sealed class ConfirmationRegionResult
+        {
+            public string Region;
+            public bool Flagged;
+            public int ConfirmationTrials;
+            public int Detected;
+            public int NotDetected;
+            public string Status; // CONFIRMED / NOT_CONFIRMED / INCONCLUSIVE
+        }
+
+        public sealed class ConfirmationResults
+        {
+            public List<ConfirmationRegionResult> Regions;
+            public int ControlTrialsShown;
+            public int ControlTrialsDetected;
+        }
+
+        /// <summary>Returns null when no confirmation-phase trial exists at all (SPEC 16.2:
+        /// "confirmation_results itself is null when no region was flagged").</summary>
+        public static ConfirmationResults ComputeConfirmationResults(List<ConfirmationTrialRow> trials, int confirmMinNotDetected)
+        {
+            var confirmationTrials = trials.Where(t => t.Phase == "confirmation").ToList();
+            var controlTrials = trials.Where(t => t.Phase == "control").ToList();
+
+            if (confirmationTrials.Count == 0) return null;
+
+            var flaggedRegions = confirmationTrials
+                .Select(t => t.Region)
+                .Distinct()
+                .OrderBy(r => Array.IndexOf(CanonicalRegions, r))
+                .ToList();
+
+            var regionsOut = new List<ConfirmationRegionResult>();
+            foreach (var region in flaggedRegions)
+            {
+                var regionTrials = confirmationTrials.Where(t => t.Region == region).ToList();
+                var valid = regionTrials.Where(t => t.TrialValidity == "valid").ToList();
+                int detected = valid.Count(t => t.Detected);
+                int notDetected = valid.Count - detected;
+
+                string status;
+                if (valid.Count < confirmMinNotDetected) status = "INCONCLUSIVE";
+                else if (notDetected >= confirmMinNotDetected) status = "CONFIRMED";
+                else status = "NOT_CONFIRMED";
+
+                regionsOut.Add(new ConfirmationRegionResult
+                {
+                    Region = region,
+                    Flagged = true,
+                    ConfirmationTrials = valid.Count,
+                    Detected = detected,
+                    NotDetected = notDetected,
+                    Status = status,
+                });
+            }
+
+            return new ConfirmationResults
+            {
+                Regions = regionsOut,
+                ControlTrialsShown = controlTrials.Count,
+                ControlTrialsDetected = controlTrials.Count(t => t.Detected),
+            };
+        }
+
+        // ---- SPEC 18.5 per-eye screening result -------------------------------------------
+        // Mirrors analysis/cv_analysis/screening.py's compute_per_eye_screening exactly
+        // (section 23.1), including the reason strings verbatim and the ordering convention
+        // fixed by testdata/screening_fixture_01.json's "reason_ordering_convention". The
+        // between-eye check and visit-level combination are explicitly Step 13 scope (SPEC
+        // section 22) and are not implemented here.
+
+        public static readonly IReadOnlyDictionary<string, string> RegionFullNames = new Dictionary<string, string>
+        {
+            ["UL"] = "Upper-left", ["U"] = "Upper", ["UR"] = "Upper-right", ["R"] = "Right",
+            ["BR"] = "Bottom-right", ["B"] = "Bottom", ["BL"] = "Bottom-left", ["L"] = "Left",
+        };
+
+        public sealed class ConfirmationStatusInput
+        {
+            public string Region;
+            public string Status; // CONFIRMED / NOT_CONFIRMED / INCONCLUSIVE / NOT_TESTED
+        }
+
+        public sealed class PerEyeScreeningResult
+        {
+            public string Result; // FURTHER_TESTS_RECOMMENDED / NO_FURTHER_TESTS_INDICATED / REPEAT_TEST
+            public List<string> Reasons;
+        }
+
+        private static string FormatPercent(decimal value)
+        {
+            // Decimal.ROUND_HALF_EVEN parity: round to nearest integer percent, no decimal point.
+            decimal whole = Math.Round(value * 100m, 0, MidpointRounding.ToEven);
+            return ((int)whole).ToString(CultureInfo.InvariantCulture);
+        }
+
+        public static PerEyeScreeningResult ComputePerEyeScreening(
+            string qualityFlag,
+            List<ConfirmationStatusInput> confirmationStatuses,
+            decimal? upperRate,
+            decimal? lowerRate,
+            int validTrialsUpper,
+            int validTrialsLower,
+            decimal? overallRate,
+            decimal hemifieldDiffMin,
+            int minTrialsPerHalf,
+            decimal overallRateMin)
+        {
+            var reasons = new List<string>();
+
+            // Rule 1 (SPEC 18.5): REPEAT_TEST, checked first, takes priority over everything below.
+            if (qualityFlag == "invalid") reasons.Add("Assessment quality was INVALID");
+
+            var inconclusiveRegions = confirmationStatuses
+                .Where(c => c.Status == "INCONCLUSIVE")
+                .Select(c => c.Region)
+                .OrderBy(r => Array.IndexOf(CanonicalRegions, r))
+                .ToList();
+            foreach (var region in inconclusiveRegions)
+            {
+                reasons.Add($"Confirmation result for {RegionFullNames[region]} was inconclusive");
+            }
+
+            if (validTrialsUpper < minTrialsPerHalf) reasons.Add("Not enough valid trials in the upper half to evaluate the hemifield check");
+            if (validTrialsLower < minTrialsPerHalf) reasons.Add("Not enough valid trials in the lower half to evaluate the hemifield check");
+
+            if (reasons.Count > 0) return new PerEyeScreeningResult { Result = "REPEAT_TEST", Reasons = reasons };
+
+            // Rule 2 (SPEC 18.5): otherwise FURTHER_TESTS_RECOMMENDED if any sub-rule trips.
+            var confirmedRegions = confirmationStatuses
+                .Where(c => c.Status == "CONFIRMED")
+                .Select(c => c.Region)
+                .OrderBy(r => Array.IndexOf(CanonicalRegions, r))
+                .ToList();
+            foreach (var region in confirmedRegions)
+            {
+                reasons.Add($"Confirmed reduced detection in {RegionFullNames[region]}");
+            }
+
+            if (upperRate.HasValue && lowerRate.HasValue)
+            {
+                decimal hemiDiff = Math.Abs(upperRate.Value - lowerRate.Value);
+                if (hemiDiff >= hemifieldDiffMin)
+                {
+                    string pct = FormatPercent(hemiDiff);
+                    reasons.Add(lowerRate.Value < upperRate.Value
+                        ? $"Lower half weaker than upper half by {pct}%"
+                        : $"Upper half weaker than lower half by {pct}%");
+                }
+            }
+
+            if (overallRate.HasValue && overallRate.Value < overallRateMin)
+            {
+                reasons.Add($"Overall detection rate below screening threshold ({FormatPercent(overallRate.Value)}%)");
+            }
+
+            if (reasons.Count > 0) return new PerEyeScreeningResult { Result = "FURTHER_TESTS_RECOMMENDED", Reasons = reasons };
+
+            // Rule 3: otherwise NO_FURTHER_TESTS_INDICATED.
+            return new PerEyeScreeningResult { Result = "NO_FURTHER_TESTS_INDICATED", Reasons = new List<string>() };
         }
     }
 }

@@ -73,29 +73,42 @@ it without rewriting.
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 9 (incl. 2026-12-08 visual-quality pass) and `docs/PROJECT_GUIDE.md` complete and
-committed. **CONTINUOUS MODE active — building Step 10 now** (per-eye sessions, adult
-consent, confirmation retest, screening rules), first item of Milestone A above. No stop
-between steps; status posted every 2 steps and immediately if Milestone A is at risk.
+Step 10 complete (see below). **CONTINUOUS MODE active — building Step 12 next** (patient-
+facing screens, one galaxy), second item of Milestone A. No stop between steps; status
+posted every 2 steps and immediately if Milestone A is at risk.
 
-**Step 10 progress (2026-12-08): part 1/4 done, committed `5eb0c23`.** Step 10 is
-substantially larger than any single earlier step (SPEC §22's Step 10 row touches schema,
-scheduler, trial engine, analysis/screening-rule, consent code and System Check), so it is
-being built and reported in four parts rather than one commit:
-- **Part 1/4 (done, `5eb0c23`):** schema/data layer — `Migration0002` (Session.eye,
-  Trial.phase, Patient consent rename, research-consent/follow_up_outcome with the
-  cross-column CHECK), `schema_enums.json` additions, `PatientRepository`/`SessionRepository`/
-  `TrialRepository` updates, `config_snapshot` now carries `eye`. 180/180 EditMode, 76/76
-  pytest.
-- **Part 2/4 (next):** scheduler extension (confirmation + control trial generation,
-  §18.2's flagging/capping/prioritization rules, continuing PRNG stream 1) and the trial/
-  session engine's confirmation phase (transition message, finalized `planned_trial_count`).
-- **Part 3/4:** `analyze.py`/`ReportStatistics.cs` — main-phase-only statistics (unchanged
-  shape), `confirmation_results` block (§18.3-§18.4), the per-eye `screening` block and
-  §18.5 result rules, golden-fixture parity for every rule and boundary.
-- **Part 4/4:** consent-flow wiring (research consent, gated `follow_up_outcome`, audit
-  entries), System Check eye-patch gate, the four fixed screening sentences as string-table
-  entries, PlayMode test proving a flagged region gets confirmation trials in a live session.
+**Step 10: DONE (2026-12-08).** Built in 4 parts given its size (SPEC §22's Step 10 row
+touches schema, scheduler, trial engine, analysis/screening-rule, consent code and System
+Check) — all parts now complete, full suites green together:
+- **Part 1/4:** schema/data layer — `Migration0002` (Session.eye with a `not_recorded`
+  sentinel for pre-migration rows, never guessed as left/right; Trial.phase; Patient consent
+  rename; research-consent/follow_up_outcome with the cross-column CHECK), `schema_enums.json`
+  additions, `PatientRepository`/`SessionRepository`/`TrialRepository` updates, `confirmation`/
+  `screening.laptop_display` config blocks + JSON Schema, `config_snapshot` now carries `eye`.
+- **Part 2/4:** `ConfirmationScheduler` (SPEC §18.2 flagging/capping/prioritization,
+  continuing PRNG stream 1, reusing `RegionAllocator`), `SessionRunner`/`LiveSessionController`
+  confirmation-phase integration (extra trials logged with the right `Trial.phase`,
+  `planned_trial_count` finalized once).
+- **Part 3/4:** `cv_analysis/confirmation.py` + `screening.py` (Python) and
+  `ReportStatistics.ComputeConfirmationResults`/`ComputePerEyeScreening` (C#) — byte-for-byte
+  matching reason strings, both proven against `testdata/confirmation_fixture_01.json` and
+  `testdata/screening_fixture_01.json`'s `per_eye_cases` (the Step 13-scope `visit_cases`/
+  between-eye combination is deliberately not implemented here). `analyze.py`/`report.py`
+  wired end to end: main-phase-only core stats, `confirmation_results`, per-eye `screening`
+  block, `eye = "not_recorded"` sessions skip screening entirely (never guessed).
+- **Part 4/4:** `SessionRepository.EyePatchNotConfirmedException` (SPEC §12/18.1 eye-patch
+  gate, structural like the consent gate since there's no stored column for a live
+  checkbox), the four fixed screening sentences + the thresholds-provisional sentence added
+  to `strings/en.json`.
+- Two PROVISIONAL notes in `DECISIONS.md` (INCONCLUSIVE reason-string wording; control-trial
+  distribution choice) — neither needs a stop, both are cosmetic/engineering choices.
+- Python confirmation+screening work done directly; C# scheduler/engine/`ReportStatistics`
+  work done by a background subagent in parallel (disjoint files), reviewed and verified
+  before merging — one real finding from that merge: a copy-pasted command used `-nographics`
+  for a PlayMode run that renders, which (per the existing 2026-11-25 DECISIONS.md rule)
+  silently fakes pixel data and produced 18 false failures; re-run correctly, 33/33 real pass.
+- **Full suites, run once, all green:** 193/193 EditMode, 33/33 PlayMode, 95/95 pytest,
+  hardcoding clean, no generator drift.
 
 ## Done
 - Step 0: Foundation — Unity 6.3 LTS project (6000.3.27f1, URP, Linear), asmdef layout with
@@ -208,13 +221,22 @@ being built and reported in four parts rather than one commit:
   bugs (missing UV copy on the target mesh; a wrong-axis texture-normalization attempt that
   briefly broke the §11.8 consistency test). `docs/PROJECT_GUIDE.md` created in this commit.
   176/176 EditMode, 32/32 PlayMode, 76/76 pytest, all 0 failed/0 skipped.
+- Step 10: per-eye sessions, adult consent, confirmation retest, screening-result rule.
+  Schema (`Migration0002`: Session.eye with a never-guessed `not_recorded` sentinel,
+  Trial.phase, patient-consent rename, research-consent/follow_up_outcome), `confirmation`/
+  `screening.laptop_display` config, `ConfirmationScheduler` (SPEC §18.2), confirmation-phase
+  integration in the trial engine, `confirmation_results`/`screening` report blocks in both
+  Python and C# (golden-fixture-proven, including every §18.5 boundary), the eye-patch
+  System Check gate, the four fixed screening sentences in `strings/en.json`. Full details
+  above under "Step 10: DONE". 193/193 EditMode, 33/33 PlayMode, 95/95 pytest, all 0 failed/
+  0 skipped.
 
 ## Next
-**Building now, CONTINUOUS MODE, no stop.** Step 10 (SPEC §22): per-eye sessions, adult
-wording/consent changes to existing code, and the confirmation retest engine
-(SPEC §18.2-§18.4; §10 v2.12/v2.13's Step 10 row lists exactly which existing Step 3/4/6/8
-code it must touch). Then Step 12, 13, 15, 14, partial 20, Windows build + demo guide
-(Milestone A) — see "Build order (reordered 2026-12-08)" above.
+**Building now, CONTINUOUS MODE, no stop.** Step 12 (SPEC §22): patient-facing screens for
+one galaxy (Welcome, Galaxy Selection, Mission Briefing, Instructions, Calibration,
+Countdown, Pause, Mission Complete/Ended Early, eye/mode selection, eye-patch confirmation
+UI), spatial-style glass-panel art direction (§14.2), sounds. Then Step 13, 15, 14, partial
+20, Windows build + demo guide (Milestone A) — see "Build order (reordered 2026-12-08)" above.
 
 ## Queued fixes (done 2026-11-27, after v2.12 was approved, before Step 9)
 

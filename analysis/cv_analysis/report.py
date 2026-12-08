@@ -5,11 +5,26 @@ import datetime
 from decimal import Decimal
 from typing import List, Optional
 
+from cv_analysis.confirmation import compute_confirmation_results
 from cv_analysis.metrics import compute_report_core, TrialRow
 from cv_analysis.quality import compute_quality_flag, QualityInputs
+from cv_analysis.screening import compute_per_eye_screening
 
 SCHEMA_VERSION = "2.1"  # allow-literal: SPEC 16.2 example envelope; bumped only with a spec-approved change
 ANALYSIS_VERSION = "1.0"
+
+# SPEC 18.5: upper pools UL/U/UR, lower pools BL/B/BR; L and R sit on the horizontal
+# meridian and are excluded from this specific comparison (they still appear everywhere
+# else, section 9/18.4).
+_UPPER_HEMIFIELD_REGIONS = {"UL", "U", "UR"}
+_LOWER_HEMIFIELD_REGIONS = {"BL", "B", "BR"}
+
+
+def _hemifield_rate_and_count(region_stats: list, regions: set):
+    detected = sum(r["detected"] for r in region_stats if r["region"] in regions)
+    valid = sum(r["trials"] for r in region_stats if r["region"] in regions)
+    rate = (Decimal(detected) / Decimal(valid)).quantize(Decimal("0.0001")) if valid > 0 else None  # allow-literal: SPEC 16.2 exact "rounded to 4 decimal places"
+    return rate, valid
 
 
 def _decimal_or_none(value: Optional[Decimal]) -> Optional[float]:
@@ -22,6 +37,7 @@ def build_report(
     session_id: str,
     patient_id: str,
     mode: str,
+    eye: str,
     platform: str,
     quality_flag: str,
     trials: List[TrialRow],
@@ -29,9 +45,63 @@ def build_report(
     bands_mixed_min: Decimal,
     quality_section: dict,
     provenance: dict,
+    confirm_min_not_detected: int,
+    screening_thresholds: Optional[dict],
     comparison: Optional[dict] = None,
 ) -> dict:
-    core = compute_report_core(trials, bands_higher_min, bands_mixed_min)
+    # SPEC 18.4: main-phase statistics use phase = main trials only, unchanged in shape from
+    # pre-18.2 sessions. Trials logged before Trial.phase existed have no "phase" key at all
+    # and are treated as main (Migration0002 backfills the column itself to "main" for the
+    # same historical reason -- see DECISIONS.md).
+    main_trials = [t for t in trials if t.get("phase", "main") == "main"]
+    other_trials = [t for t in trials if t.get("phase", "main") != "main"]
+
+    core = compute_report_core(main_trials, bands_higher_min, bands_mixed_min)
+
+    confirmation_results = compute_confirmation_results(other_trials, confirm_min_not_detected)
+
+    screening = None
+    warnings = []
+    if mode == "assessment" and eye == "not_recorded":
+        # Not a SPEC rule (eye did not exist in SPEC's original model); a direct
+        # implementation of the user's 2026-12-08 instruction: never guess an eye, and
+        # never compute a per-eye screening result keyed to an eye we do not know.
+        warnings.append("screening not computed: Session.eye is not recorded for this session")
+    elif mode == "assessment" and (confirm_min_not_detected is None or screening_thresholds is None):
+        # Defensive: a config_snapshot from before the confirmation/screening blocks
+        # existed (or a test fixture that predates them). Never crash -- degrade to no
+        # screening block, same as the eye-not-recorded case above.
+        warnings.append("screening not computed: confirmation/screening config missing from this session's config_snapshot")
+    elif mode == "assessment":
+        confirmation_statuses = [
+            {"region": r["region"], "status": r["status"]} for r in confirmation_results["regions"]
+        ] if confirmation_results else []
+        upper_rate, valid_upper = _hemifield_rate_and_count(core["regions"], _UPPER_HEMIFIELD_REGIONS)
+        lower_rate, valid_lower = _hemifield_rate_and_count(core["regions"], _LOWER_HEMIFIELD_REGIONS)
+
+        per_eye = compute_per_eye_screening(
+            quality_flag=quality_flag,
+            confirmation_statuses=confirmation_statuses,
+            upper_rate=upper_rate,
+            lower_rate=lower_rate,
+            valid_trials_upper=valid_upper,
+            valid_trials_lower=valid_lower,
+            overall_rate=core["overall_detection_rate"],
+            thresholds=screening_thresholds,
+        )
+        screening = {
+            "result": per_eye["result"],
+            "reasons": per_eye["reasons"],
+            "hemifield": {
+                "upper_rate": _decimal_or_none(upper_rate),
+                "lower_rate": _decimal_or_none(lower_rate),
+                "valid_trials_upper": valid_upper,
+                "valid_trials_lower": valid_lower,
+            },
+            "thresholds_provisional": True,
+        }
+    # mode == "training": no screening block at all (SPEC 19.3 -- training sessions never
+    # compute any assessment statistic, screening included).
 
     regions_out = []
     detection_map_out = []
@@ -62,6 +132,7 @@ def build_report(
         "session_id": session_id,
         "patient_id": patient_id,
         "mode": mode,
+        "eye": eye,
         "platform": platform,
         "quality_flag": quality_flag,
         "quality": quality_section,
@@ -78,8 +149,10 @@ def build_report(
         "regions": regions_out,
         "detection_map": detection_map_out,
         "missed_pattern": core["missed_pattern"],
+        "confirmation_results": confirmation_results,
+        "screening": screening,
         "comparison": comparison,
-        "warnings": [],
+        "warnings": warnings,
     }
 
 

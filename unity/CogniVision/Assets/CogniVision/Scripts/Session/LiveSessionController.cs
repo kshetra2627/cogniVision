@@ -110,6 +110,33 @@ namespace CogniVision.Session
         private int _maxLongHolds;
         private int _analysisTimeoutSeconds;
 
+        // SPEC 18.2 confirmation retest: _stream1 is the SAME IRandom instance used to
+        // generate the main-phase stimuli (never re-seeded), so continuing to draw from it
+        // after the main phase satisfies "continuing PRNG stream 1 immediately after the
+        // main-phase sequence". _mainPhaseTrialCount is the main-phase-only count, fixed
+        // once at Start() and never changed by the confirmation phase.
+        private IRandom _stream1;
+        private List<string> _canonicalRegions;
+        private int _mainPhaseTrialCount;
+        private readonly Dictionary<string, int> _mainPhaseNotDetectedByRegion = new Dictionary<string, int>();
+        private Dictionary<string, string> _extraPhaseByRegion;
+        private bool _confirmationPhaseChecked;
+        private double[] _eccentricityRangeDeg;
+        private double[] _sizeRangeDeg;
+        private double[] _brightnessRange;
+        private int[] _exposureMsRange;
+        private int[] _interTrialIntervalMsRange;
+        private double _angularJitterDeg;
+        private int _maxConsecutiveSameRegion;
+        private int _confirmationTriggerMinNotDetected;
+        private int _confirmationTrialsPerRegion;
+        private int _confirmationControlTrialsTotal;
+        private int _confirmationMaxExtraTrials;
+
+        /// <summary>Test/diagnostic observability only (Step 10): true once at least one
+        /// confirmation/control trial has been added to this session.</summary>
+        public bool DebugConfirmationPhaseAdded { get; private set; }
+
         private Phase _phase;
         private int _trialIndex;
         private long _onsetMs;
@@ -157,6 +184,20 @@ namespace CogniVision.Session
             var seedField = config.AsObject()["random_seed"];
             uint seed = seedField.Kind == JsonKind.Number ? (uint)seedField.AsNumber() : (uint)Environment.TickCount;
 
+            _canonicalRegions = regions;
+            _eccentricityRangeDeg = eccentricityRange;
+            _sizeRangeDeg = sizeRange;
+            _brightnessRange = brightnessRange;
+            _exposureMsRange = exposureRange;
+            _interTrialIntervalMsRange = itiRange;
+            _angularJitterDeg = angularJitter;
+            _maxConsecutiveSameRegion = maxConsecutive;
+            var confirmationConfig = config.AsObject()["confirmation"].AsObject();
+            _confirmationTriggerMinNotDetected = (int)confirmationConfig["trigger_min_not_detected"].AsNumber();
+            _confirmationTrialsPerRegion = (int)confirmationConfig["trials_per_region"].AsNumber();
+            _confirmationControlTrialsTotal = (int)confirmationConfig["control_trials"].AsNumber();
+            _confirmationMaxExtraTrials = (int)confirmationConfig["max_extra_trials"].AsNumber();
+
             _timeoutMs = (long)config.AsObject()["timeout_ms"].AsNumber();
             _responseGraceMs = (long)config.AsObject()["response_grace_ms"].AsNumber();
             long debounceMs = (long)config.AsObject()["debounce_ms"].AsNumber();
@@ -176,8 +217,9 @@ namespace CogniVision.Session
             var orderStream = new Pcg32(seed, 1);
             var counts = RegionAllocator.AllocateCounts(trialCount, regions, orderStream);
             var ordered = RegionAllocator.BuildOrderedList(counts, regions, orderStream, maxConsecutive, maxReshuffleAttempts: 100); // allow-literal: retry-attempt cap, an engineering limit, not a SPEC-tunable value
-            var genStream = new Pcg32(seed, 1);
-            _stimuli = StimulusSequenceGenerator.Generate(ordered, genStream, eccentricityRange, sizeRange, brightnessRange, exposureRange, itiRange, angularJitter);
+            _stream1 = new Pcg32(seed, 1);
+            _stimuli = StimulusSequenceGenerator.Generate(ordered, _stream1, eccentricityRange, sizeRange, brightnessRange, exposureRange, itiRange, angularJitter);
+            _mainPhaseTrialCount = _stimuli.Count;
 
             string dataDir = Path.Combine(Application.persistentDataPath, "data");
             Directory.CreateDirectory(dataDir);
@@ -195,7 +237,7 @@ namespace CogniVision.Session
 
             _sessionId = Guid.NewGuid().ToString();
             SessionRepository.Create(
-                _conn, _sessionId, patientId, "assessment", "left", "laptop_display",
+                _conn, _sessionId, patientId, "assessment", "left", "laptop_display", true,
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), configSnapshot, "laptop_display_default",
                 "live_test_clinician", _stimuli.Count);
 
@@ -419,12 +461,30 @@ namespace CogniVision.Session
             _interTrialReadyAtMs = NowMs() + _interTrialIntervalMsForClosedTrial;
         }
 
+        /// <summary>SPEC 18.2: a trial's phase is "main" while _trialIndex is below the
+        /// fixed main-phase count, and "confirmation"/"control" (per the region's role in
+        /// the extra-trial plan) past that point.</summary>
+        private string PhaseForCurrentTrial(string region)
+        {
+            if (_trialIndex < _mainPhaseTrialCount) return "main";
+            return _extraPhaseByRegion != null && _extraPhaseByRegion.TryGetValue(region, out var p) ? p : "main";
+        }
+
         private void WriteTrial(
             TrialStimulus stim, long onset, long offset, string trialValidity, string invalidReason,
             ResponseValidity responseValidity, bool detected, int? reactionTimeMs, long? responseTime)
         {
             double xPos = stim.EccentricityDeg * Math.Cos(stim.AngleDeg * CogniVision.Core.Constants.UnitConstants.DegToRad) / _eccentricityRangeMaxDeg;
             double yPos = stim.EccentricityDeg * Math.Sin(stim.AngleDeg * CogniVision.Core.Constants.UnitConstants.DegToRad) / _eccentricityRangeMaxDeg;
+
+            string phase = PhaseForCurrentTrial(stim.Region);
+            // SPEC 18.2 step 1 flagging reads main-phase valid trials only (missed + late,
+            // same as section 9's not_detected(r)) -- invalid trials (e.g. focus_lost) are
+            // excluded here exactly as section 9 excludes them from every statistic.
+            if (phase == "main" && trialValidity == "valid" && !detected)
+            {
+                _mainPhaseNotDetectedByRegion[stim.Region] = _mainPhaseNotDetectedByRegion.TryGetValue(stim.Region, out var c) ? c + 1 : 1;
+            }
 
             var record = new TrialRecord
             {
@@ -449,6 +509,7 @@ namespace CogniVision.Session
                 ResponseValidity = ResponseValidityToString(responseValidity),
                 Detected = detected,
                 ResponseSource = "keyboard",
+                Phase = phase,
             };
             TrialRepository.InsertIdempotent(_conn, record);
             if (trialValidity == "invalid") _invalidTrialCount++;
@@ -466,8 +527,49 @@ namespace CogniVision.Session
 
         private void AdvanceToNextTrialOrComplete()
         {
+            if (_trialIndex >= _stimuli.Count && !_confirmationPhaseChecked)
+            {
+                _confirmationPhaseChecked = true;
+                TryAddConfirmationPhase();
+            }
+
             if (_trialIndex >= _stimuli.Count) CompleteSession();
             else StartTrial();
+        }
+
+        /// <summary>SPEC 18.2: after all main-phase trials are logged, check for flagged
+        /// regions and (if any) append confirmation + control trials, continuing stream 1
+        /// from exactly where main-phase generation left it. A no-op when no region was
+        /// flagged -- the session then proceeds to Mission Complete exactly as before.</summary>
+        private void TryAddConfirmationPhase()
+        {
+            var plan = ConfirmationScheduler.Plan(
+                _mainPhaseNotDetectedByRegion, _canonicalRegions, _confirmationTriggerMinNotDetected,
+                _confirmationTrialsPerRegion, _confirmationControlTrialsTotal, _confirmationMaxExtraTrials,
+                _maxConsecutiveSameRegion, maxReshuffleAttempts: 100, _stream1); // allow-literal: retry-attempt cap, an engineering limit, not a SPEC-tunable value (same value as the main-phase call in Start())
+
+            if (plan.OrderedRegions.Count == 0) return;
+
+            var extraStimuli = StimulusSequenceGenerator.Generate(
+                plan.OrderedRegions, _stream1, _eccentricityRangeDeg, _sizeRangeDeg, _brightnessRange,
+                _exposureMsRange, _interTrialIntervalMsRange, _angularJitterDeg);
+
+            _extraPhaseByRegion = plan.PhaseByRegion;
+            _stimuli.AddRange(extraStimuli);
+            DebugConfirmationPhaseAdded = true;
+
+            // SPEC 18.2 step 6: planned_trial_count is finalized once, right after flagging
+            // decides whether (and how many) extra trials were added.
+            SessionRepository.FinalizePlannedTrialCount(_conn, _sessionId, _stimuli.Count);
+
+            // SPEC 18.2 step 5: a short neutral transition message, shown only when at
+            // least one extra trial was added. The real patient-facing screen and
+            // string-table entry are a later step (galaxy art and patient-facing screens,
+            // Steps 11-12). Not logged as a SessionEvent: event_type there is a fixed
+            // schema CHECK-constraint enum (Step 6) that does not include a
+            // confirmation-transition marker, and widening it is out of this step's scope.
+            // DebugConfirmationPhaseAdded (above) is this step's own observability hook for
+            // the PlayMode test that needs to know whether the transition happened.
         }
 
         /// <summary>SPEC 7.5: window focus lost pauses the session; an in-flight trial is
@@ -647,6 +749,17 @@ namespace CogniVision.Session
             using var cmd = _conn.CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM Trial WHERE session_id = $session_id AND detected = 1;";
             cmd.Parameters.AddWithValue("$session_id", _sessionId);
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
+
+        /// <summary>SPEC 18.2 PlayMode exit criterion: proves a flagged region actually
+        /// gets confirmation trials in a live session.</summary>
+        public int DebugCountTrialsWithPhase(string phase)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM Trial WHERE session_id = $session_id AND phase = $phase;";
+            cmd.Parameters.AddWithValue("$session_id", _sessionId);
+            cmd.Parameters.AddWithValue("$phase", phase);
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
     }

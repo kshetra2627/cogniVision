@@ -22,6 +22,21 @@ namespace CogniVision.Data.Repositories
             : base($"Patient {patientId} has no consent recorded; a session cannot start.") { }
     }
 
+    /// <summary>Thrown by SessionRepository.Create when the eye-patch confirmation (SPEC.md
+    /// section 12/18.1: "the clinician confirms, with a required checkbox, that the other
+    /// eye is covered with an eye patch. Start is blocked until this is ticked") was not
+    /// given. There is no stored "eye patch confirmed" column -- like the "patient is an
+    /// adult" checkbox, it is a live, point-in-time clinician gesture, never persisted -- so
+    /// this gate works by requiring every caller to explicitly pass the confirmation through,
+    /// the same structural pattern as the stored-consent check above, not by reading any
+    /// column. The clinician UI (Step 12) must also block the Start button on this so the
+    /// patient never even sees the attempt.</summary>
+    public sealed class EyePatchNotConfirmedException : Exception
+    {
+        public EyePatchNotConfirmedException()
+            : base("The other eye's patch has not been confirmed; a session cannot start.") { }
+    }
+
     /// <summary>SPEC.md section 4 (Session table) and 16.4 (crash recovery needs to find
     /// sessions still `running` on the next unlock).</summary>
     public static class SessionRepository
@@ -38,6 +53,7 @@ namespace CogniVision.Data.Repositories
             string mode,
             string eye,
             string platform,
+            bool eyePatchConfirmed,
             long startedAtUtcMs,
             string configSnapshotJson,
             string displayProfileId,
@@ -53,6 +69,11 @@ namespace CogniVision.Data.Repositories
             if (!PatientRepository.HasRecordedConsent(connection, patientId))
             {
                 throw new ConsentNotRecordedException(patientId);
+            }
+
+            if (!eyePatchConfirmed)
+            {
+                throw new EyePatchNotConfirmedException();
             }
 
             using var cmd = connection.CreateCommand();

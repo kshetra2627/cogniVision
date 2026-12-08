@@ -2,6 +2,25 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-08 — Two small Step 10 confirmation-retest choices SPEC leaves open
+
+**Control-trial region distribution.** SPEC §18.2 says control trials are "drawn from
+unflagged regions" but not how they are distributed among them. Used the same even-spread
+formula as main-phase region allocation (`RegionAllocator.AllocateCounts`), restricted to
+the unflagged-region subset — consistent with the stated purpose ("the patient cannot
+predict from the trial count alone whether a region is being retested"): an even spread
+gives no region a statistically distinctive count.
+
+**Confirmation-phase transition message is not logged as a `SessionEvent`.** SPEC §18.2
+point 5 requires a patient-facing transition message, but that UI does not exist yet
+(patient-facing screens are Step 12, same deferral the Step 10 SPEC row itself states).
+`SessionEvent.event_type`'s CHECK constraint (Step 6 schema) has no transition-marker value;
+widening it for a message that has nothing to display yet was judged out of scope for this
+step. `LiveSessionController.DebugConfirmationPhaseAdded` stands in as the observability
+hook for tests until Step 12 builds the real screen. Needs no mentor review (not a clinical
+or safety choice) but flagged here so Step 12 remembers to add real logging alongside the
+real screen if SPEC intends one.
+
 ## 2026-12-08 — PROVISIONAL (needs mentor review): wording for two screening reason strings
 
 **Decision:** SPEC §18.5 gives exact example wording for most REPEAT_TEST/FURTHER_TESTS_RECOMMENDED

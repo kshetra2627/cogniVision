@@ -17,6 +17,56 @@ namespace CogniVision.Tests.PlayMode
     /// instead) so this runs in a few real seconds.</summary>
     public class LiveSessionControllerTests
     {
+        /// <summary>SPEC.md section 22 Step 10 exit criterion: "a PlayMode test proving a
+        /// flagged region actually gets confirmation trials in a live session." Uses
+        /// assessment_laptop_quicktest_fast_confirmation.json (16 trials = 2 per region, so
+        /// a region can reach confirmation.trigger_min_not_detected=2 not-detected
+        /// trials) and never presses Space at all, so every main-phase trial is missed --
+        /// every region is flagged (SPEC 18.2's "every region flagged" edge case: zero
+        /// control trials). This proves the live engine (not just the headless
+        /// SessionRunner, covered separately in EditMode) actually appends and logs
+        /// confirmation-phase trials after the main phase.</summary>
+        [UnityTest]
+        public IEnumerator LiveSession_EveryRegionFlagged_AppendsAndLogsConfirmationTrials()
+        {
+            var controllerObject = new GameObject("TestLiveSessionControllerConfirmation");
+            var controller = controllerObject.AddComponent<LiveSessionController>();
+            controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
+            controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast_confirmation.json"; // allow-literal: test-only fast-timing config, never used by the real scene
+
+            float elapsed = 0f;
+            // allow-literal: test safety timeout, not a SPEC value. Generous because this
+            // run never presses Space, so every one of the 16 main-phase trials plus up to
+            // 24 confirmation trials waits out its full timeout_ms + inter_trial_interval_ms.
+            const float timeoutSeconds = 90f;
+
+            try
+            {
+                // Deliberately never press Space: every main-phase trial is missed, so
+                // every region reaches the confirmation trigger and gets flagged.
+                while (!controller.IsSessionComplete && elapsed < timeoutSeconds)
+                {
+                    yield return null;
+                    elapsed += Time.unscaledDeltaTime;
+                }
+
+                Assert.That(controller.IsSessionComplete, Is.True, "live session did not complete within the test timeout");
+                Assert.That(controller.DebugConfirmationPhaseAdded, Is.True,
+                    "every region was flagged (zero presses, 2 main-phase trials each), so the confirmation phase must have been added");
+
+                int confirmationTrials = controller.DebugCountTrialsWithPhase("confirmation");
+                Assert.That(confirmationTrials, Is.GreaterThan(0),
+                    "a flagged region must actually have logged confirmation-phase trials in the live session's Trial table");
+
+                // Every region flagged -> SPEC 18.2's edge case: no unflagged region exists
+                // to draw a control trial from, so zero control trials, not a reduced number.
+                Assert.That(controller.DebugCountTrialsWithPhase("control"), Is.EqualTo(0));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+            }
+        }
         [UnityTest]
         public IEnumerator LiveSession_WithRealInputEvents_CompletesAndProducesAStoredReport()
         {

@@ -149,7 +149,7 @@ VALUES ($id, $patient_id, 'assessment', 'laptop_display', 1000, '{}', 0, 'comple
             string patientId = NewPatientWithConsent();
             Assert.Throws<ArgumentException>(() =>
                 SessionRepository.Create(_conn, Guid.NewGuid().ToString(), patientId, "assessment",
-                    "not_recorded", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
+                    "not_recorded", "laptop_display", true, 1000, "{}", "laptop_display_default", Actor, 50));
         }
 
         // ---- Patient workflow + consent ----
@@ -171,7 +171,7 @@ VALUES ($id, $patient_id, 'assessment', 'laptop_display', 1000, '{}', 0, 'comple
         {
             string patientId = PatientRepository.Create(_conn, Actor, 1000); // no consent recorded
             Assert.Throws<ConsentNotRecordedException>(() =>
-                SessionRepository.Create(_conn, Guid.NewGuid().ToString(), patientId, "assessment", "left", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
+                SessionRepository.Create(_conn, Guid.NewGuid().ToString(), patientId, "assessment", "left", "laptop_display", true, 1000, "{}", "laptop_display_default", Actor, 50));
         }
 
         [Test]
@@ -180,8 +180,21 @@ VALUES ($id, $patient_id, 'assessment', 'laptop_display', 1000, '{}', 0, 'comple
             string patientId = NewPatientWithConsent();
             string sessionId = Guid.NewGuid().ToString();
             Assert.DoesNotThrow(() =>
-                SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", 1000, "{}", "laptop_display_default", Actor, 50));
+                SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", true, 1000, "{}", "laptop_display_default", Actor, 50));
             Assert.That(SessionRepository.GetStatus(_conn, sessionId), Is.EqualTo("running"));
+        }
+
+        [Test]
+        public void SessionStart_WithoutEyePatchConfirmed_Throws()
+        {
+            // SPEC 12/18.1: System Check blocks Start until the other eye's patch is
+            // confirmed, the same way consent and the response-key check block it. There is
+            // no stored column for this (it is a live clinician gesture, not persisted data,
+            // same as the "patient is an adult" checkbox) -- the gate works by requiring
+            // every caller to pass the confirmation explicitly.
+            string patientId = NewPatientWithConsent();
+            Assert.Throws<EyePatchNotConfirmedException>(() =>
+                SessionRepository.Create(_conn, Guid.NewGuid().ToString(), patientId, "assessment", "left", "laptop_display", false, 1000, "{}", "laptop_display_default", Actor, 50));
         }
 
         // ---- Generated CHECK constraints ----
@@ -549,7 +562,7 @@ VALUES ($id, $patient_id, 'assessment', 'laptop_display', 1000, '{}', 0, 'comple
         {
             string patientId = NewPatientWithConsent(startedAtMs);
             string sessionId = Guid.NewGuid().ToString();
-            SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", startedAtMs, "{}", "laptop_display_default", Actor, 50);
+            SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", true, startedAtMs, "{}", "laptop_display_default", Actor, 50);
             return sessionId;
         }
 

@@ -27,14 +27,14 @@ def fixture_db(tmp_path):
 
     conn.execute("""
         CREATE TABLE Session (
-            session_id TEXT PRIMARY KEY, patient_id TEXT, mode TEXT, platform TEXT,
+            session_id TEXT PRIMARY KEY, patient_id TEXT, mode TEXT, eye TEXT, platform TEXT,
             status TEXT, early_exit INTEGER, config_snapshot TEXT, planned_trial_count INTEGER
         );
     """)
     conn.execute("""
         CREATE TABLE Trial (
             session_id TEXT, trial_id INTEGER, region TEXT, trial_validity TEXT,
-            response_validity TEXT, detected INTEGER, reaction_time_ms INTEGER
+            response_validity TEXT, detected INTEGER, reaction_time_ms INTEGER, phase TEXT
         );
     """)
     conn.execute("CREATE TABLE SessionEvent (session_id TEXT, event_type TEXT, phase TEXT);")
@@ -44,6 +44,16 @@ def fixture_db(tmp_path):
             "config_version": "2.10",
             "bands": {"higher_min": 0.8, "mixed_min": 0.6},
             "quality": {"max_invalid_ratio": 0.1, "max_focus_losses": 2, "max_stray_presses": 20, "max_long_holds": 3},
+            "confirmation": {
+                "trigger_min_not_detected": 2, "trials_per_region": 4, "control_trials": 4,
+                "max_extra_trials": 24, "confirm_min_not_detected": 3,
+            },
+            "screening": {
+                "laptop_display": {
+                    "hemifield_diff_min": 0.25, "min_trials_per_half": 12,
+                    "overall_rate_min": 0.70, "between_eye_diff_min": 0.20, "visit_window_hours": 24,
+                },
+            },
         },
         "config_sha256": "abc123",
         "display_profile_id": "laptop_display_default",
@@ -56,11 +66,11 @@ def fixture_db(tmp_path):
     }
 
     conn.execute(
-        "INSERT INTO Session VALUES ('sess-1', 'CV-ABC123', 'assessment', 'laptop_display', 'complete', 0, ?, 2);",
+        "INSERT INTO Session VALUES ('sess-1', 'CV-ABC123', 'assessment', 'left', 'laptop_display', 'complete', 0, ?, 2);",
         (json.dumps(config_snapshot),),
     )
-    conn.execute("INSERT INTO Trial VALUES ('sess-1', 1, 'UL', 'valid', 'valid', 1, 500);")
-    conn.execute("INSERT INTO Trial VALUES ('sess-1', 2, 'U', 'valid', 'none', 0, NULL);")
+    conn.execute("INSERT INTO Trial VALUES ('sess-1', 1, 'UL', 'valid', 'valid', 1, 500, 'main');")
+    conn.execute("INSERT INTO Trial VALUES ('sess-1', 2, 'U', 'valid', 'none', 0, NULL, 'main');")
     conn.commit()
     conn.close()
     return db_path
@@ -94,6 +104,10 @@ def test_happy_path_end_to_end(fixture_db):
     assert report["quality_flag"] == "ok"
     assert len(report["regions"]) == 8
     assert len(report["detection_map"]) == 8
+    assert report["eye"] == "left"
+    assert report["confirmation_results"] is None  # no phase=confirmation trials logged
+    assert report["screening"]["result"] == "REPEAT_TEST"  # too few trials per hemifield
+    assert report["screening"]["thresholds_provisional"] is True
 
 
 def test_wrong_key_exits_3(fixture_db):

@@ -5,5 +5,10 @@ namespace CogniVision.Generated
     {
         public const string APP_TITLE = "app.title";
         public const string BOOTSTRAP_CONFIG_LOAD_ERROR = "bootstrap.config_load_error";
+        public const string SCREENING_RESULT_FURTHER_TESTS_RECOMMENDED = "screening.result.further_tests_recommended";
+        public const string SCREENING_RESULT_NO_FURTHER_TESTS_INDICATED = "screening.result.no_further_tests_indicated";
+        public const string SCREENING_RESULT_REPEAT_TEST = "screening.result.repeat_test";
+        public const string SCREENING_LAPTOP_LIMITATION = "screening.laptop_limitation";
+        public const string SCREENING_THRESHOLDS_PROVISIONAL = "screening.thresholds_provisional";
     }
 }
