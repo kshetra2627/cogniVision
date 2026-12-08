@@ -5,7 +5,8 @@
         "CogniVision.Core",
         "CogniVision.Assessment",
         "CogniVision.Input",
-        "Unity.RenderPipelines.Universal.Runtime"
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

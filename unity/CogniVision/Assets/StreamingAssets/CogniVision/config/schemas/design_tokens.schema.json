@@ -4,7 +4,10 @@
   "title": "CogniVision design_tokens.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["design_tokens_version", "colors", "radius", "spacing", "fonts", "spatial_ui", "assets", "fixation"],
+  "required": [
+    "design_tokens_version", "colors", "radius", "spacing", "fonts", "spatial_ui", "assets",
+    "fixation", "patient_body_font_size_px_min", "patient_heading_font_size_px_min"
+  ],
   "properties": {
     "design_tokens_version": { "type": "string", "minLength": 1 },
     "colors": {
@@ -136,6 +139,8 @@
         "ring_inner_diameter_deg": { "type": "number", "exclusiveMinimum": 0 },
         "ring_outer_diameter_deg": { "type": "number", "exclusiveMinimum": 0 }
       }
-    }
+    },
+    "patient_body_font_size_px_min": { "type": "number", "exclusiveMinimum": 0 },
+    "patient_heading_font_size_px_min": { "type": "number", "exclusiveMinimum": 0 }
   }
 }

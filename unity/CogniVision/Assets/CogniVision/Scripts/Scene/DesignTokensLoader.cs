@@ -5,6 +5,31 @@ using CogniVision.Core.Json;
 
 namespace CogniVision.Scene
 {
+    /// <summary>SPEC 14.2 "Spatial-style patient UI" -- every spatial_ui.* config value.</summary>
+    public struct SpatialUiTokens
+    {
+        public double PanelDistanceM;
+        public double PanelCurveDeg;
+        public double CardArcRadiusM;
+        public double CardSpacingDeg;
+        public double FocusPushM;
+        public double FocusScale;
+        public double IdleFloatAmplitudeM;
+        public double IdleFloatPeriodS;
+        public double PanelRadiusPx;
+        public double PanelOpacity;
+        public double PanelBlurPx;
+        public double TransitionMs;
+    }
+
+    /// <summary>SPEC 14.3 radius block + 14.6 button_radius_px.</summary>
+    public struct RadiusTokens
+    {
+        public double CornerOuterPx;
+        public double CornerInnerPx;
+        public double ButtonRadiusPx;
+    }
+
     /// <summary>Reads the handful of design_tokens.json fields the gameplay scene needs
     /// (SPEC.md section 14.3/0.3: no hard-coded design values). The full design-token model
     /// (every color/radius/spacing field) belongs to the UI steps that actually use them.</summary>
@@ -42,6 +67,82 @@ namespace CogniVision.Scene
         {
             var bgDeepSpace = RequireObject(RequireObject(designTokens, "colors"), "bg-deep-space");
             return ParseHexColor(RequireString(bgDeepSpace, "from"));
+        }
+
+        /// <summary>SPEC 14.3 "panel-navy": fill + border, used by every spatial glass panel
+        /// (patient menus, section 14.2) and dark clinician-adjacent cards.</summary>
+        public static (Color Fill, Color Border) LoadPanelNavyColors(JsonValue designTokens)
+        {
+            var panelNavy = RequireObject(RequireObject(designTokens, "colors"), "panel-navy");
+            return (ParseHexColor(RequireString(panelNavy, "fill")), ParseHexColor(RequireString(panelNavy, "border")));
+        }
+
+        /// <summary>SPEC 14.3 "panel-light": fill + border, clinician screens only.</summary>
+        public static (Color Fill, Color Border) LoadPanelLightColors(JsonValue designTokens)
+        {
+            var panelLight = RequireObject(RequireObject(designTokens, "colors"), "panel-light");
+            return (ParseHexColor(RequireString(panelLight, "fill")), ParseHexColor(RequireString(panelLight, "border")));
+        }
+
+        /// <summary>SPEC 14.3 "accent-blue", solid stop -- buttons, titles, fixation, progress
+        /// (as opposed to LoadAccentBlueGlowColor's glow stop, used for the fixation glow and
+        /// static dashboard panels).</summary>
+        public static Color LoadAccentBlueSolidColor(JsonValue designTokens)
+        {
+            var accentBlue = RequireObject(RequireObject(designTokens, "colors"), "accent-blue");
+            return ParseHexColor(RequireString(accentBlue, "solid"));
+        }
+
+        public static Color LoadTextPrimaryDarkColor(JsonValue designTokens) =>
+            ParseHexColor(RequireString(RequireObject(designTokens, "colors"), "text-primary-dark"));
+
+        public static Color LoadTextSecondaryColor(JsonValue designTokens) =>
+            ParseHexColor(RequireString(RequireObject(designTokens, "colors"), "text-secondary"));
+
+        /// <summary>SPEC 14.2 "Spatial-style patient UI" -- every spatial_ui.* value, used by
+        /// SpatialPanel and the galaxy-card arc layout. Never hard-coded in code (section 0.3).</summary>
+        public static SpatialUiTokens LoadSpatialUiTokens(JsonValue designTokens)
+        {
+            var s = RequireObject(designTokens, "spatial_ui");
+            return new SpatialUiTokens
+            {
+                PanelDistanceM = RequireNumber(s, "panel_distance_m"),
+                PanelCurveDeg = RequireNumber(s, "panel_curve_deg"),
+                CardArcRadiusM = RequireNumber(s, "card_arc_radius_m"),
+                CardSpacingDeg = RequireNumber(s, "card_spacing_deg"),
+                FocusPushM = RequireNumber(s, "focus_push_m"),
+                FocusScale = RequireNumber(s, "focus_scale"),
+                IdleFloatAmplitudeM = RequireNumber(s, "idle_float_amplitude_m"),
+                IdleFloatPeriodS = RequireNumber(s, "idle_float_period_s"),
+                PanelRadiusPx = RequireNumber(s, "panel_radius_px"),
+                PanelOpacity = RequireNumber(s, "panel_opacity"),
+                PanelBlurPx = RequireNumber(s, "panel_blur_px"),
+                TransitionMs = RequireNumber(s, "transition_ms"),
+            };
+        }
+
+        /// <summary>SPEC 14.3 radius block and 14.6 button_radius_px.</summary>
+        public static RadiusTokens LoadRadiusTokens(JsonValue designTokens)
+        {
+            var r = RequireObject(designTokens, "radius");
+            return new RadiusTokens
+            {
+                CornerOuterPx = RequireNumber(r, "corner_outer_px"),
+                CornerInnerPx = RequireNumber(r, "corner_inner_px"),
+                ButtonRadiusPx = RequireNumber(r, "button_radius_px"),
+            };
+        }
+
+        /// <summary>SPEC 14.3 "[v2.12] Readability for older adult patients" -- the minimum
+        /// body/heading text sizes every patient screen must meet at 1080p.</summary>
+        public static (double BodyMinPx, double HeadingMinPx) LoadPatientMinFontSizes(JsonValue designTokens)
+        {
+            if (!designTokens.TryGet("patient_body_font_size_px_min", out var body) || body.Kind != JsonKind.Number ||
+                !designTokens.TryGet("patient_heading_font_size_px_min", out var heading) || heading.Kind != JsonKind.Number)
+            {
+                throw new ArgumentException("design_tokens.json missing patient_body_font_size_px_min/patient_heading_font_size_px_min"); // allow-literal: message text, not a tunable value
+            }
+            return (body.AsNumber(), heading.AsNumber());
         }
 
         public static Color ParseHexColor(string hex)

@@ -50,5 +50,7 @@
     "cross_thickness_deg": 0.04,
     "ring_inner_diameter_deg": 0.7,
     "ring_outer_diameter_deg": 0.8
-  }
+  },
+  "patient_body_font_size_px_min": 28,
+  "patient_heading_font_size_px_min": 40
 }
