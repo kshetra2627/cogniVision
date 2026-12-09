@@ -97,5 +97,20 @@ HAVING COUNT(*) = 1;";
             cmd.Parameters.AddWithValue("$operation_id", operationId);
             return System.Convert.ToInt32(cmd.ExecuteScalar());
         }
+
+        /// <summary>SPEC 17.7 "Backup reminder: the clinician Home screen shows 'Last
+        /// backup: N days ago'." There is no separate "last backup" column anywhere in the
+        /// schema; the audit log is already the authoritative, append-only record of every
+        /// successful backup_create, so this reads it from there instead of adding a new
+        /// mutable field that could drift out of sync with what actually happened. Returns
+        /// null if no successful action of this type has ever been recorded.</summary>
+        public static long? GetLatestSuccessTimestampForAction(SqliteConnection connection, string action)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT MAX(timestamp) FROM AuditEvent WHERE action = $action AND outcome = 'success';";
+            cmd.Parameters.AddWithValue("$action", action);
+            var result = cmd.ExecuteScalar();
+            return result == null || result is System.DBNull ? (long?)null : System.Convert.ToInt64(result);
+        }
     }
 }

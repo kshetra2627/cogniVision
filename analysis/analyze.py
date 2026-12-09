@@ -119,6 +119,26 @@ def main(argv=None) -> int:
             return EXIT_SESSION_NOT_FOUND
 
         patient_id, mode, eye, platform, status, early_exit, config_snapshot_json, planned_trial_count = session_row
+
+        # SPEC.md section 19.3: "A training session never runs the main-phase report
+        # pipeline (section 16) at all; it has its own, separate report." That separate
+        # report depends on in-session level-change data (SPEC 19.2) that only exists in
+        # Unity's in-memory TrainingLevelSessionBuffer -- it is not reconstructable from this
+        # read-only DB snapshot. So Unity must never invoke analyze.py for a training-mode
+        # session at all (it builds and stores the training report itself); this is a
+        # defensive guard against that ever happening by mistake, not the normal path. Reuses
+        # EXIT_UNEXPECTED_ERROR (1) rather than inventing a new exit code, since SPEC 2.4's
+        # exit code list (0-5) is fixed and this is not one of its named cases.
+        if mode == "training":
+            print(
+                "error: analyze.py does not support mode='training' sessions "
+                "(see SPEC.md, Rehabilitation Training Sessions) -- Unity must build and "
+                "store the training report itself, never invoke analyze.py for a "
+                "training session",
+                file=sys.stderr,
+            )
+            return EXIT_UNEXPECTED_ERROR
+
         config_snapshot = json.loads(config_snapshot_json)
 
         trials = _fetch_trials(conn, args.session_id)

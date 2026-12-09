@@ -1260,3 +1260,71 @@ into `analysis/.venv`, which is not project code and was never meant to be scann
 "allowed for all Unity 6 licence tiers" — confirmed true for 6000.3.27f1 Personal via
 Player Settings → Splash Screen → uncheck "Show Splash Screen" (no Pro requirement in Unity
 6.x, unlike pre-2018 versions). To be set and verified once the project exists.
+
+## 2026-12-08 — Step 14 (Rehabilitation Training Sessions, §19) choices
+
+**§19.2 "equal-weight fallback" definition — PROVISIONAL, needs mentor review.** SPEC says
+a null-rate region (no valid main-phase trials) "uses the equal-weight fallback for that
+region only", and that with no eligible prior session at all "all regions are weighted
+equally", but never states the numeric fallback value. Decision: use `1.0` in both cases.
+Reasoning: `weight(r) = 1 - rate(r)` is already exactly `1.0` when `rate(r) = 0`, so using
+`1.0` for "no rate at all" extends the same formula rather than inventing a second rule, and
+it makes every region's weight before the CONFIRMED multiplier/floor step directionally
+comparable (nothing is weighted below the "detected on every trial" case). Implemented in
+`TrainingWeighting.cs` (`EqualWeightFallback = 1.0`) and covered by
+`TrainingWeightingTests.NullRateRegion_UsesEqualWeightFallbackOfOne` and
+`.NoEligiblePriorSession_AllRegionsWeightedEqually`.
+
+**§19.2 `training.levels[]` numeric defaults — PROVISIONAL, needs mentor review.** SPEC
+fixes the *ordering* rule (level 1 easiest/largest/brightest/longest .. level 3 hardest) but
+gives no numbers, and `assessment_laptop.json` has no `training` key yet (claimed by the
+orchestrator coordinating the three parallel work lines this step runs alongside — see the
+`TrainingConfig.cs` TODO comment). Chose: level 2 = exactly the main assessment's own
+`size_range_deg`/`brightness_range`/`exposure_ms_range` ([0.3,1.0] / [0.3,1.0] /
+[500,1500]ms today), so the "middle" training difficulty matches assessment difficulty;
+level 1 widens/brightens/lengthens from there ([0.6,1.6] / [0.6,1.0] / [1000,2000]ms); level
+3 narrows/dims/shortens from there ([0.15,0.45] / [0.15,0.45] / [300,700]ms). Placeholder
+only — `TrainingConfig.Default()`, every value commented `allow-literal: PROVISIONAL
+training default, see DECISIONS.md`. The orchestrator needs to add a real `"training"` key
+to `assessment_laptop.json` (and its JSON Schema) shaped as:
+`{"confirmed_region_multiplier": 1.5, "min_region_weight_fraction": 0.05, "levels": [
+{"size_range_deg": [..,..], "brightness_range": [..,..], "exposure_ms_range": [..,..]},
+... (3 entries) ]}`; `TrainingConfig.FromRootOrDefault` already reads it the moment it
+exists and `Default()` can then be deleted.
+
+**§19.2 training PRNG stream id.** SPEC §6.1 fixes stream 1 (main stimulus sequence) and
+streams 2-4 (scenery/mission events, never statistics) but says nothing about training.
+Decision: training's weighted region draw + per-trial stimulus-parameter draw uses a new
+stream id, **5** — the first unused id, keeping "multiple independent streams, never
+shared" (§6.1) literally true for the new mode. Seeded the same way stream 1 is
+(`new Pcg32(sessionRandomSeed, 5)`), so a training session's draws are reproducible from its
+own `random_seed` exactly like an assessment session's are. Enforced by
+`TrainingWeightingTests.DrawRegion_IsPcg32Driven_SameSeedSameSequence`.
+
+**§19.3 training reports bypass the Python `analyze.py` pipeline entirely (architecture
+decision, not just a config flag).** SPEC says "a training session never runs the
+main-phase report pipeline (§16) at all; it has its own, separate report", and that report
+needs the in-session level-change history (region, old level, new level, reason) that only
+exists in `TrainingLevelSessionBuffer`'s in-memory list while the session is running —
+`analyze.py` only ever sees a read-only DB snapshot after the fact, and there is no DB table
+designed to carry that history (the existing generic `SessionEvent` table has no detail/JSON
+column, and adding a new `event_type` enum value would mean editing
+`schema_enums.json`, which is claimed by the orchestrator for this step). Decision: Unity
+builds and stores the training report itself (`TrainingReportBuilder.cs` +
+`SessionReportRepository.Insert`), and never invokes `analyze.py` for a `mode = 'training'`
+session at all. `analyze.py` gained a defensive guard (reuses exit code 1, since SPEC §2.4's
+exit-code list 0-5 is fixed and none of the named cases fit) in case it is ever invoked on a
+training session by mistake — this is not the normal path. **Open item:** the actual wiring
+of `TrainingLevelSessionBuffer`/`TrainingReportBuilder`/`SessionAnalysisService`'s training
+branch into the live session-end flow (`LiveSessionController.cs`/`SessionRunner.cs`) is not
+done this step — see `docs/step_reports/step_14.md` open questions. The pieces are built and
+unit-tested standalone; the splice into the existing large session controllers needs its own
+careful pass.
+
+**§19.2 "not_recorded" exclusion on `TrainingRegionLevel.eye`.** The generated
+`SessionEyeCheck` (from `schema_enums.json`'s existing `session_eye` enum) allows
+`'not_recorded'` because `Session.eye` needed that value for Migration0002's historical
+backfill (pre-existing rows). `TrainingRegionLevel` has no such historical rows (it is a new
+table), and a training session always has a real eye (SPEC §19.1's per-eye System Check,
+same as assessment), so Migration0003 adds an explicit `AND eye != 'not_recorded'` clause on
+top of the generated check rather than defining a new enum.

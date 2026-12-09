@@ -21,6 +21,7 @@ namespace CogniVision.Data.Migrations
         {
             new Migration0001InitialSchema(),
             new Migration0002EyeModeConsentScreening(),
+            new Migration0003TrainingRegionLevel(),
         };
     }
 

@@ -59,7 +59,9 @@ namespace CogniVision.Tests.EditMode
         {
             using var cmd = _conn.CreateCommand();
             cmd.CommandText = "SELECT version FROM SchemaVersion;";
-            Assert.That(Convert.ToInt32(cmd.ExecuteScalar()), Is.EqualTo(2));
+            // Step 14 added Migration0003 (TrainingRegionLevel), so the schema version
+            // produced by running every migration is now 3, not 2.
+            Assert.That(Convert.ToInt32(cmd.ExecuteScalar()), Is.EqualTo(3));
         }
 
         [Test]
