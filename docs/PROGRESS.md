@@ -25,11 +25,10 @@ time pressure that motivated it. Do NOT resume Line 2 or Line 3 as background su
   StringTable reconciliation it needed is done: kept Line 3's `CogniVision.Core.Strings.StringTable`
   (more capable, needed for the Step 20 language scanner), deleted this session's own
   duplicate + its tests (`DECISIONS.md` 2026-12-09, "Step 13 merge").
-- `C:\Dev\CogniVision-line2` (branch `line2-step15-14`, commit `581f6d1`) still holds a **WIP
-  CHECKPOINT ONLY, NOT A FINISHED STEP** — compiles clean but has not had a full-suite run.
-  When this session's single line of work reaches Step 15 (next), absorb it into master:
-  merge the branch, run full suites on master, fix until green, commit — never merge red —
-  then finish Step 15 on master, then Step 14. Remove the `line2` worktree once merged.
+- `C:\Dev\CogniVision-line2` (branch `line2-step15-14`) was merged into master and Step 15
+  finished on top of it (2026-12-10, see "Current step" below); its worktree is now removed.
+  The same checkpoint also built and unit-tested every standalone Step 14 (training) piece,
+  but did not wire any of it into a live session — that remains Step 14, next.
 - The GPU/rendering mutex (`C:\CogniVisionGPULock`) is no longer needed with one line
   running — nothing currently holds or creates it (confirmed absent 2026-12-09); no cleanup
   action was required.
@@ -108,11 +107,34 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10, Step 12 and Step 13 complete (see below). **Step 15 next** (merging Line 2's WIP
-checkpoint `line2-step15-14` into master first), then Step 14, then partial Step 20, Windows
-build + demo guide (Milestone A). Single-line execution (see DEADLINE/EXECUTION MODE note at
-the top of this file). No stop between steps; status posted every 2 steps and immediately if
-Milestone A is at risk.
+Step 10, Step 12, Step 13 and Step 15 complete (see below). **Step 14 next** (rehabilitation
+training — Line 2's same checkpoint already built and unit-tested every standalone piece;
+`docs/step_reports/step_14.md` exists as a draft and explicitly lists what is NOT yet wired
+into a live session), then partial Step 20, Windows build + demo guide (Milestone A).
+Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this file). No stop
+between steps; status posted every 2 steps and immediately if Milestone A is at risk.
+
+**Step 15: DONE (2026-12-10).** Line 2's merged checkpoint (`line2-step15-14`) already
+provided a complete, real, heavily-tested (37 tests, genuine temp files/DB) data-management
+backend: `ExportService`, `BackupService`, `RestoreService` (+ the full crash-safe
+marker-based restore protocol, SPEC §17.7), `DeletionService`, `RetentionService`,
+`AccountManagementService`. Checked it against SPEC §17.7 directly rather than assuming the
+merge was complete because it had no conflicts, and finished four real gaps:
+`analysis/tools/decrypt_export.py` (named by SPEC, did not exist at all); the visit-level
+screening field in exports (explicitly deferred by the merged code's own comment, pending
+this session's own Step 13 `ComputeVisitScreening` landing — wired in via a new
+`CogniVision.Session`-layer `ExportVisitScreeningAugmenter`, since `CogniVision.Data` cannot
+reference `CogniVision.Analysis` without a circular reference); `export.disclaimer` wired to
+the real string table; and the three export/deletion/backup-restore "howto" docs, still
+Step-0 title stubs, filled in for real. 303/303 EditMode, 42/42 PlayMode (run without
+`-nographics`), 128/128 pytest, all 0 failed/0 skipped. Full step report:
+`docs/step_reports/step_15.md`. Line 2's worktree (`C:\Dev\CogniVision-line2`) removed now
+that its work is fully merged.
+
+**Known gap flagged, not yet scheduled:** neither Step 13's dashboard nor Step 15's data
+services are reachable from a running clinician UI — there is still no Login/Home/Settings
+shell, and it is not currently assigned to any step in `PROJECT_GUIDE.md`'s breakdown. See
+`docs/DECISIONS.md` for both steps' entries.
 
 **Step 13: DONE (2026-12-09).** Line 3's merged checkpoint already provided the real
 analysis plumbing (`ReportStatistics.ComputeVisitScreening`, the three Dashboard
@@ -303,11 +325,16 @@ Check) — all parts now complete, full suites green together:
   0 failed/0 skipped. Full step report: `docs/step_reports/step_12.md`.
 
 ## Next
-**Building now, CONTINUOUS MODE, no stop.** Step 15 (data management: export, backup,
-restore, deletion) — first merge Line 2's WIP checkpoint (`line2-step15-14`) into master, run
-full suites, fix until green, then finish Step 15 on master; remove the `line2` worktree once
-merged. After that: Step 14 (rehabilitation training), partial Step 20, Windows build + demo
-guide (Milestone A) — see "Build order (reordered 2026-12-08)" above.
+**Building now, CONTINUOUS MODE, no stop.** Step 14 (rehabilitation training) — the merged
+checkpoint already built and unit-tested every standalone piece (region weighting, per-region
+levels, trial generator, training report builder, the `analyze.py` training-mode guard); what
+remains is splicing it into the live session start/end flow
+(`LiveSessionController.cs`/`SessionRunner.cs`), the DB query for "the most recent eligible
+assessment session" that `TrainingWeighting.ComputeWeights` needs as input, and a real
+`training` key in `assessment_laptop.json` + its JSON Schema (see
+`docs/step_reports/step_14.md`'s own "Needs from the orchestrator"/"Open questions"). After
+that: partial Step 20, Windows build + demo guide (Milestone A) — see "Build order (reordered
+2026-12-08)" above.
 
 ## Queued fixes (done 2026-11-27, after v2.12 was approved, before Step 9)
 

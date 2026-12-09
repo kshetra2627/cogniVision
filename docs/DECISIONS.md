@@ -2,6 +2,64 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-10 — Step 15 finished: Line 2's data-management checkpoint merged and completed
+
+Merged `line2-step15-14`'s WIP checkpoint into master (one trivial `CogniVision.slnx`
+conflict, an auto-generated file; resolved by keeping HEAD's line and letting Unity
+regenerate it on next import). Full suites green immediately after the merge itself: 299/299
+EditMode, 42/42 PlayMode, 123/123 pytest, hardcoding clean, no generator drift — the
+checkpoint's own real file-I/O tests (export, backup, restore-with-crash-simulation,
+deletion, retention, account management, ~37 tests across `DataManagementTests.cs`) were
+already comprehensive, not just "groundwork" despite the commit message's modest wording.
+
+**What was actually still missing, found by checking against SPEC §17.7 directly rather
+than assuming the merge was complete:**
+1. `analysis/tools/decrypt_export.py` did not exist at all, despite SPEC naming it as the
+   tool that decrypts a `.cvx` export. Built it: parses the CV-AE1 header to recover the
+   salt/iteration count (never assumes today's constants), derives keys, decrypts, and
+   extracts the ZIP. Prompts for the password interactively (`getpass`), never as a CLI
+   argument, matching `analyze.py`'s own "key on stdin only" reasoning (SPEC 17.6). New
+   `analysis/tests/test_decrypt_export.py` (5 tests): round-trip, wrong password, a damaged
+   blob, and the CLI's `main()` end to end (including that nothing is written to `--out` on
+   a wrong password).
+2. **The visit-level screening field in exports was explicitly left out** by Line 2's own
+   doc comment, because the shared function it must call (`ReportStatistics.ComputeVisitScreening`,
+   SPEC 18.5 "one function, every surface") lives in `CogniVision.Analysis`, which Step 13
+   built on a different parallel line and had not landed in this worktree when Line 2 wrote
+   `ExportService.cs`. It has landed now (this session's own Step 13 work). Wiring it in hit
+   a real architectural constraint: `CogniVision.Data` (where `ExportService` lives) cannot
+   reference `CogniVision.Analysis`, because `CogniVision.Analysis` already references
+   `CogniVision.Data` -- the reverse reference would be circular. Solution: `ExportService.BuildExportZipBytes`
+   gained an optional `augmentReportJson` callback (sessionId, raw report_json) -> report_json,
+   called right before each session's report is written into the ZIP; `CogniVision.Session`
+   (which already sees both `Data` and `Analysis`) supplies the actual implementation,
+   `ExportVisitScreeningAugmenter.Augment` -- finds the fellow-eye session closest in time
+   to this one, checks it is within `screening.<platform>.visit_window_hours` (read from
+   this session's own stored `config_snapshot`, never a possibly-different current config),
+   and if so calls `ComputeVisitScreening` and adds a `visit_screening` field. Returns the
+   report unchanged whenever no screening block exists (training sessions), the eye is
+   `not_recorded`, or no fellow-eye session exists in the window -- matching
+   `ResultsDashboardViewModel`'s own "no fellow eye -> no visit card" rule exactly, so the
+   export and the dashboard never disagree about when a visit-level result exists at all.
+   4 new EditMode tests (`ExportVisitScreeningAugmenterTests.cs`), real temp encrypted DB.
+3. `strings/en.json`'s `export.disclaimer` key (added by this session's own Step 13 work,
+   after Line 2 wrote `ExportService.cs`'s README-text constant as a documented placeholder)
+   is now wired in: `BuildExportZipBytes` takes an optional `StringTable strings` and uses
+   the real key when supplied, falling back to the old constant (kept, not deleted, so
+   existing direct callers need not all be updated at once) only when it is not.
+4. `docs/export_howto.md`, `docs/deletion_howto.md`, `docs/backup_restore_howto.md` were
+   still title-only stubs from Step 0, despite SPEC §17.7 explicitly requiring each to
+   explain the real procedure/responsibility to a clinician or admin. Filled in for real,
+   matching exactly what the merged code actually does (the restore marker's five named
+   steps and what startup recovery does at each one; what deletion does and does not
+   guarantee; the plaintext-export warning sequence).
+
+**Known gap, not Step 15 scope:** none of this is reachable from a running clinician UI yet
+-- there is still no Login/Home/Settings shell (see "Step 13 UI built" entry below). These
+services are complete, real, and fully tested as a backend layer; wiring buttons to them is
+deferred to whichever step eventually builds that shell (see the same open question raised
+in the Step 13 entry).
+
 ## 2026-12-09 — Step 13 UI built: Results Dashboard, Session Quality, Training Report, Mission
 Summary card; two real bugs found via screenshots, not inferred from tests passing
 

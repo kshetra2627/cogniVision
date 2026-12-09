@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
+using CogniVision.Core.Strings;
 using CogniVision.Security;
 using CogniVision.Data.Repositories;
 
@@ -21,12 +22,12 @@ namespace CogniVision.Data.DataManagement
     /// final WriteAllBytes.</summary>
     public static class ExportService
     {
-        // TODO(orchestrator): needs strings/en.json key "export.research_use_disclaimer" --
-        // no strings/en.json entry exists for this SPEC 20 sentence yet (checked: en.json
-        // currently only has app.title, bootstrap.*, screening.*). Exact SPEC text, must not
-        // be edited/abbreviated/reworded once wired to the real string table.
+        // Step 13 added strings/en.json's "export.disclaimer" key with this exact sentence;
+        // this constant now exists only as the fallback BuildReadmeText uses when no
+        // StringTable is supplied (kept so existing direct callers of BuildExportZipBytes
+        // need not all be updated at once), never as the normal path.
         public const string ResearchUseDisclaimer =
-            "For research/screening-support use only; not a substitute for clinical visual-field testing."; // allow-literal: PROVISIONAL placeholder for a missing strings/en.json key, see DECISIONS.md
+            "For research/screening-support use only; not a substitute for clinical visual-field testing."; // allow-literal: matches strings/en.json's export.disclaimer exactly (fallback path only, see summary above)
 
         // TODO(orchestrator): needs strings/en.json key "export.plaintext_warning_1" -- SPEC
         // 17.7 step 1's exact warning sentence.
@@ -85,10 +86,17 @@ namespace CogniVision.Data.DataManagement
         /// dashboard uses" (SPEC 18.5 "[v2.13] One function, every surface") and that shared
         /// function does not exist in this worktree yet (it is Step 13's, built on a
         /// different parallel line/branch) -- adding a separate ad hoc visit computation
-        /// here would violate the "never re-derived" rule more than omitting it does. See
-        /// docs/DECISIONS.md and the Step 15 report for how to wire this in once Step 13
-        /// lands.</summary>
-        public static byte[] BuildExportZipBytes(SqliteConnection connection, IReadOnlyList<string> sessionIds, out int patientCount)
+        /// here would violate the "never re-derived" rule more than omitting it does.
+        /// [Step 15, 2026-12-10] Still true for THIS method: `CogniVision.Data` cannot
+        /// reference `CogniVision.Analysis` (the reverse reference already exists, so this
+        /// would be circular). `augmentReportJson`, when supplied, is called with each
+        /// session's raw stored report_json and may return an augmented copy (e.g. with a
+        /// "visit_screening" field added) -- the actual computation lives in
+        /// `CogniVision.Session`, which can see both assemblies, not here. See
+        /// `ExportVisitScreeningAugmenter` and `docs/DECISIONS.md` "Step 15".</summary>
+        public static byte[] BuildExportZipBytes(
+            SqliteConnection connection, IReadOnlyList<string> sessionIds, out int patientCount,
+            StringTable strings = null, Func<string, string, string> augmentReportJson = null)
         {
             var distinctPatientIds = ResolvePatientIds(connection, sessionIds);
             patientCount = distinctPatientIds.Count;
@@ -107,6 +115,7 @@ namespace CogniVision.Data.DataManagement
                     string reportJson = SessionReportRepository.GetReportJson(connection, sessionId);
                     if (reportJson != null)
                     {
+                        if (augmentReportJson != null) reportJson = augmentReportJson(sessionId, reportJson);
                         WriteZipTextEntry(zip, $"reports/{sessionId}.json", reportJson);
                     }
 
@@ -117,7 +126,7 @@ namespace CogniVision.Data.DataManagement
                     }
                 }
 
-                WriteZipTextEntry(zip, "README.txt", BuildReadmeText());
+                WriteZipTextEntry(zip, "README.txt", BuildReadmeText(strings));
             }
 
             return memory.ToArray();
@@ -129,7 +138,8 @@ namespace CogniVision.Data.DataManagement
         public static ExportOutcome CreateEncryptedExport(
             SqliteConnection connection, Role role, IReadOnlyList<string> sessionIds,
             string password, string passwordConfirm, string destinationFolder,
-            string actor, long nowUtcMs)
+            string actor, long nowUtcMs,
+            StringTable strings = null, Func<string, string, string> augmentReportJson = null)
         {
             AuthorizationGate.Require(connection, role, SecureAction.EncryptedExport, actor, nowUtcMs, "export", null);
 
@@ -141,7 +151,7 @@ namespace CogniVision.Data.DataManagement
 
             try
             {
-                byte[] zipBytes = BuildExportZipBytes(connection, sessionIds, out int patientCount);
+                byte[] zipBytes = BuildExportZipBytes(connection, sessionIds, out int patientCount, strings, augmentReportJson);
 
                 var salt = new byte[SecurityConstants.SaltBytes];
                 using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(salt);
@@ -180,7 +190,8 @@ namespace CogniVision.Data.DataManagement
         public static ExportOutcome CreatePlaintextExport(
             SqliteConnection connection, Role role, IReadOnlyList<string> sessionIds,
             string destinationFolder, string appDataDir, string typedConfirmation,
-            string actor, long nowUtcMs)
+            string actor, long nowUtcMs,
+            StringTable strings = null, Func<string, string, string> augmentReportJson = null)
         {
             AuthorizationGate.Require(connection, role, SecureAction.PlaintextExport, actor, nowUtcMs, "export", null);
 
@@ -194,7 +205,7 @@ namespace CogniVision.Data.DataManagement
 
             try
             {
-                byte[] zipBytes = BuildExportZipBytes(connection, sessionIds, out int patientCount);
+                byte[] zipBytes = BuildExportZipBytes(connection, sessionIds, out int patientCount, strings, augmentReportJson);
 
                 Directory.CreateDirectory(destinationFolder);
                 string fileName = $"{nowUtcMs}.zip"; // allow-literal: SPEC 17.7 "never contain patient codes" naming rule, timestamp-only
@@ -243,12 +254,12 @@ namespace CogniVision.Data.DataManagement
             return result as byte[];
         }
 
-        private static string BuildReadmeText()
+        private static string BuildReadmeText(StringTable strings)
         {
             var sb = new StringBuilder();
             sb.AppendLine("CogniVision: Space Escape -- export README");
             sb.AppendLine();
-            sb.AppendLine(ResearchUseDisclaimer);
+            sb.AppendLine(strings != null ? strings.GetRaw("export.disclaimer") : ResearchUseDisclaimer);
             sb.AppendLine();
             sb.AppendLine("sessions.csv, trials.csv, events.csv, gameplay_sessions.csv, gameplay_events.csv: one row per database row.");
             sb.AppendLine("reports/<session_id>.json: that session's full stored report, exactly as generated.");

@@ -74,8 +74,8 @@ written until the team knows which headset model will be used.
 | 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/5) | — |
 | 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/5) | — |
 | 13 | Full analysis + Results Dashboard | ✅ Done (Milestone A, 3/5) | — |
-| 15 | Data management: export, backup, restore, deletion | ⏭️ Next (Milestone A, 4/5) | — |
-| 14 | Rehabilitation training sessions | ⬜ Not started (Milestone A, 5/5) | — |
+| 15 | Data management: export, backup, restore, deletion | ✅ Done (Milestone A, 4/5) | — |
+| 14 | Rehabilitation training sessions | ⏭️ Next (Milestone A, 5/5) | — |
 | 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⬜ Not started (Milestone A) | — |
 | — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⬜ Not started (Milestone A, final) | — |
 | 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 1/6) | — |
@@ -94,8 +94,8 @@ Windows build/E2E/DEMO_GUIDE) targets evening 2026-12-11, then a STOP for the us
 through `docs/HUMAN_CHECKS.md` before Milestone B starts; Milestone B targets evening
 2026-12-14; 2026-12-15 is the full §22.1 checklist day; 2026-12-16 is spare. The build order
 was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete,
-demo-ready product exists as early as possible. Steps 10, 12 and 13 are done; Step 15 (data
-management) is next.
+demo-ready product exists as early as possible. Steps 10, 12, 13 and 15 are done; Step 14
+(rehabilitation training) is next.
 
 ---
 
@@ -331,6 +331,22 @@ directly — the encrypted database is the single shared source of truth between
   times its intended size because the parent layout group's force-expand setting overrode
   its fixed size (fixed with a nested layout group). Export/Retry buttons fire real events
   but do nothing yet — the actual export is Step 15 scope.
+- **Step 15 — Data management.** Merged from a background specialist sub-session working in
+  parallel, then checked against SPEC §17.7 directly and finished rather than assumed
+  complete because the merge had no conflicts: `ExportService` (encrypted `.cvx` + admin-only
+  plaintext export, cloud-sync folder refusal), `BackupService`, `RestoreService` (the full
+  crash-safe marker-based restore protocol — force-quit after any step and restart lands in
+  either the fully restored or fully original state, never a mix), `DeletionService`,
+  `RetentionService`, `AccountManagementService`. Four real gaps found and closed this
+  session: `analysis/tools/decrypt_export.py` (SPEC names it, didn't exist at all); the
+  visit-level screening field in exports (needed this session's own Step 13
+  `ComputeVisitScreening`; wired in via a new `CogniVision.Session`-layer
+  `ExportVisitScreeningAugmenter`, since `CogniVision.Data` cannot reference
+  `CogniVision.Analysis` without a circular assembly reference); `export.disclaimer` wired to
+  the real string table; the three export/deletion/backup-restore "howto" docs (Step-0
+  title-only stubs) filled in for real. 37+4 real file-I/O tests (genuine temp files/DB
+  throughout). **Same clinician-desktop-shell gap as Step 13:** none of this is reachable
+  from a running UI yet.
 
 ---
 
@@ -342,9 +358,6 @@ directly — the encrypted database is the single shared source of truth between
 - **Step 14 — Rehabilitation training.** The training-session mode: weighting practice
   toward weaker directions, without ever affecting assessment statistics.
   Checked with: tests proving training sessions never appear in any assessment comparison.
-- **Step 15 — Data management.** Encrypted/plain-text export, backup, restore, deletion.
-  Checked with: round-trip tests (export then re-import gives the same data back) and a
-  real restore test on a second Windows account.
 - **Step 16 — Mission progression.** Unlocking new galaxies and rocket skins by finishing a
   mission (never by test performance).
   Checked with: tests proving unlocks never depend on detection rate.
