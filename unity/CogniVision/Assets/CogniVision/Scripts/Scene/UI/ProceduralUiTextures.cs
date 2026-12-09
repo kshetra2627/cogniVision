@@ -57,6 +57,72 @@ namespace CogniVision.Scene.UI
             return tex;
         }
 
+        /// <summary>SPEC 13.4 "Detection map": one angular wedge of an 8-wedge radial chart.
+        /// angleStart/EndDeg measured clockwise from straight up (0 deg), matching "Upper at
+        /// top" (section 13.4). Soft-edged on its inner/outer radius only -- the angular
+        /// edges are left hard because the caller already leaves a small gap between
+        /// adjacent wedges, which reads as the wedge boundary without extra antialiasing.</summary>
+        public static Texture2D BuildDonutWedgeFill(float angleStartDeg, float angleEndDeg, float innerRadiusFraction, float outerRadiusFraction)
+        {
+            var tex = NewTexture();
+            float half = TextureSize / 2f;
+            float aaPx = 1f; // allow-literal: 1-texel radial antialiasing band, not a tunable value
+
+            for (int y = 0; y < TextureSize; y++)
+            {
+                for (int x = 0; x < TextureSize; x++)
+                {
+                    float px = x + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
+                    float py = y + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
+                    float r = Mathf.Sqrt(px * px + py * py);
+                    float angle = Mathf.Atan2(px, py) * Mathf.Rad2Deg;
+                    if (angle < 0f) angle += 360f; // allow-literal: full-circle wrap, not a tunable value
+
+                    bool inAngle = IsAngleInRange(angle, angleStartDeg, angleEndDeg);
+                    float radialAlpha = Mathf.Clamp01((r - innerRadiusFraction * half) / aaPx) *
+                                         Mathf.Clamp01((outerRadiusFraction * half - r) / aaPx);
+                    float alpha = inAngle ? radialAlpha : 0f;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        /// <summary>The same wedge's outer-radius edge only, as a thin stroke -- used to mark
+        /// a CONFIRMED region on the detection map (section 13.4 "CONFIRMED regions
+        /// outlined").</summary>
+        public static Texture2D BuildDonutWedgeOuterRing(float angleStartDeg, float angleEndDeg, float outerRadiusFraction, float strokePx)
+        {
+            var tex = NewTexture();
+            float half = TextureSize / 2f;
+
+            for (int y = 0; y < TextureSize; y++)
+            {
+                for (int x = 0; x < TextureSize; x++)
+                {
+                    float px = x + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
+                    float py = y + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
+                    float r = Mathf.Sqrt(px * px + py * py);
+                    float angle = Mathf.Atan2(px, py) * Mathf.Rad2Deg;
+                    if (angle < 0f) angle += 360f; // allow-literal: full-circle wrap, not a tunable value
+
+                    bool inAngle = IsAngleInRange(angle, angleStartDeg, angleEndDeg);
+                    float outerPx = outerRadiusFraction * half;
+                    float alpha = (inAngle && r <= outerPx && r >= outerPx - strokePx) ? 1f : 0f;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static bool IsAngleInRange(float angle, float startDeg, float endDeg)
+        {
+            if (startDeg <= endDeg) return angle >= startDeg && angle <= endDeg;
+            return angle >= startDeg || angle <= endDeg; // wraps past 360/0
+        }
+
         private static Texture2D NewTexture()
         {
             return new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false)

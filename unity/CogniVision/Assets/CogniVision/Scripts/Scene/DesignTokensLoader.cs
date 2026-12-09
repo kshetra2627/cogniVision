@@ -151,6 +151,18 @@ namespace CogniVision.Scene
             return (body.AsNumber(), heading.AsNumber());
         }
 
+        /// <summary>SPEC 14.3 band colors (Results Dashboard direction bars/detection map).
+        /// "none" is the no-data color, never a 5th band value.</summary>
+        public static (Color Higher, Color Mixed, Color Lower, Color None) LoadBandColors(JsonValue designTokens)
+        {
+            var colors = RequireObject(designTokens, "colors");
+            return (
+                ParseHexColor(RequireString(colors, "band-higher")),
+                ParseHexColor(RequireString(colors, "band-mixed")),
+                ParseHexColor(RequireString(colors, "band-lower")),
+                ParseHexColor(RequireString(colors, "band-none")));
+        }
+
         public static Color ParseHexColor(string hex)
         {
             const int expectedLength = 7; // allow-literal: "#rrggbb" string length, a format constant, not a tunable value

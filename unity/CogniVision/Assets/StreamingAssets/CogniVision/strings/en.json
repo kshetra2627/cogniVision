@@ -1,5 +1,5 @@
 {
-  "strings_version": "2.10",
+  "strings_version": "2.11",
   "locale": "en",
   "strings": {
     "app.title": "CogniVision: Space Escape",
@@ -76,6 +76,7 @@
     "about.privacy_link": "Privacy notice",
     "about.terms_link": "Terms of use",
 
+    "dashboard.title": "Results Dashboard",
     "dashboard.footer_disclaimer": "Visual-response assessment prototype. For research and screening-support use only. Not a substitute for clinical visual-field testing.",
     "dashboard.badge_mission_complete": "Mission: Complete",
     "dashboard.badge_mission_ended_early": "Mission: Ended early",
@@ -93,14 +94,41 @@
     "dashboard.missed_pattern_sentence": "Most not-detected targets were in {region_names} ({count} of {total}).",
     "dashboard.confirmation_table_title": "Confirmation results",
     "dashboard.mission_summary_title": "Game summary (not part of the assessment)",
+    "dashboard.mission_summary_skin_label": "Rocket skin",
+    "dashboard.mission_summary_events_label": "Mission events shown",
+    "dashboard.mission_summary_galaxy_label": "Galaxy",
+    "dashboard.mission_summary_scenery_label": "Scenery asteroids shown",
+    "dashboard.trial_stats_valid_label": "Valid trials",
+    "dashboard.trial_stats_detected_label": "Detected",
+    "dashboard.trial_stats_missed_label": "Missed",
+    "dashboard.trial_stats_late_label": "Late responses",
+    "dashboard.trial_stats_detection_rate_label": "Detection rate",
+    "dashboard.trial_stats_mean_rt_label": "Mean reaction time",
+    "dashboard.trial_stats_median_rt_label": "Median reaction time",
     "dashboard.report_pending_retry": "Report generation pending. Retry.",
+    "dashboard.retry_button": "Retry",
+    "dashboard.export_button": "Export",
+    "dashboard.legend_higher": "Higher detection",
+    "dashboard.legend_mixed": "Mixed detection",
+    "dashboard.legend_lower": "Lower detection",
+    "dashboard.legend_none": "No data",
+    "dashboard.provenance_line": "Config {config_version} | Display {screen_size}, {viewing_distance_cm} cm | Seed {assessment_seed} | Catalog {catalog_version}",
 
     "training_report.title": "Training report",
     "training_report.disclaimer": "Rehabilitation exercises. Effect on vision has not been established.",
     "training_report.no_level_changes": "No region difficulty level changed in this session.",
+    "training_report.level_change_sentence": "{region}: level {old_level} to {new_level} ({reason}).",
 
     "session_quality.title": "Session quality",
     "session_quality.head_movement_not_measured": "Head movement: not measured.",
+    "session_quality.early_exit_yes": "Session ended early.",
+    "session_quality.early_exit_no": "Session completed in full.",
+    "session_quality.invalid_trials_label": "Invalid trials",
+    "session_quality.stray_presses_label": "Stray presses",
+    "session_quality.focus_losses_label": "Window focus losses",
+    "session_quality.low_frame_rate_label": "Low-frame-rate trials",
+    "session_quality.scenery_asteroids_label": "Scenery asteroids shown",
+    "session_quality.galaxy_label": "Galaxy",
 
     "export.disclaimer": "For research/screening-support use only; not a substitute for clinical visual-field testing."
   }

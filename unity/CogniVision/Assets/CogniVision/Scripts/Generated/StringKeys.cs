@@ -69,6 +69,7 @@ namespace CogniVision.Generated
         public const string ABOUT_NON_DIAGNOSTIC_DISCLAIMER = "about.non_diagnostic_disclaimer";
         public const string ABOUT_PRIVACY_LINK = "about.privacy_link";
         public const string ABOUT_TERMS_LINK = "about.terms_link";
+        public const string DASHBOARD_TITLE = "dashboard.title";
         public const string DASHBOARD_FOOTER_DISCLAIMER = "dashboard.footer_disclaimer";
         public const string DASHBOARD_BADGE_MISSION_COMPLETE = "dashboard.badge_mission_complete";
         public const string DASHBOARD_BADGE_MISSION_ENDED_EARLY = "dashboard.badge_mission_ended_early";
@@ -86,12 +87,39 @@ namespace CogniVision.Generated
         public const string DASHBOARD_MISSED_PATTERN_SENTENCE = "dashboard.missed_pattern_sentence";
         public const string DASHBOARD_CONFIRMATION_TABLE_TITLE = "dashboard.confirmation_table_title";
         public const string DASHBOARD_MISSION_SUMMARY_TITLE = "dashboard.mission_summary_title";
+        public const string DASHBOARD_MISSION_SUMMARY_SKIN_LABEL = "dashboard.mission_summary_skin_label";
+        public const string DASHBOARD_MISSION_SUMMARY_EVENTS_LABEL = "dashboard.mission_summary_events_label";
+        public const string DASHBOARD_MISSION_SUMMARY_GALAXY_LABEL = "dashboard.mission_summary_galaxy_label";
+        public const string DASHBOARD_MISSION_SUMMARY_SCENERY_LABEL = "dashboard.mission_summary_scenery_label";
+        public const string DASHBOARD_TRIAL_STATS_VALID_LABEL = "dashboard.trial_stats_valid_label";
+        public const string DASHBOARD_TRIAL_STATS_DETECTED_LABEL = "dashboard.trial_stats_detected_label";
+        public const string DASHBOARD_TRIAL_STATS_MISSED_LABEL = "dashboard.trial_stats_missed_label";
+        public const string DASHBOARD_TRIAL_STATS_LATE_LABEL = "dashboard.trial_stats_late_label";
+        public const string DASHBOARD_TRIAL_STATS_DETECTION_RATE_LABEL = "dashboard.trial_stats_detection_rate_label";
+        public const string DASHBOARD_TRIAL_STATS_MEAN_RT_LABEL = "dashboard.trial_stats_mean_rt_label";
+        public const string DASHBOARD_TRIAL_STATS_MEDIAN_RT_LABEL = "dashboard.trial_stats_median_rt_label";
         public const string DASHBOARD_REPORT_PENDING_RETRY = "dashboard.report_pending_retry";
+        public const string DASHBOARD_RETRY_BUTTON = "dashboard.retry_button";
+        public const string DASHBOARD_EXPORT_BUTTON = "dashboard.export_button";
+        public const string DASHBOARD_LEGEND_HIGHER = "dashboard.legend_higher";
+        public const string DASHBOARD_LEGEND_MIXED = "dashboard.legend_mixed";
+        public const string DASHBOARD_LEGEND_LOWER = "dashboard.legend_lower";
+        public const string DASHBOARD_LEGEND_NONE = "dashboard.legend_none";
+        public const string DASHBOARD_PROVENANCE_LINE = "dashboard.provenance_line";
         public const string TRAINING_REPORT_TITLE = "training_report.title";
         public const string TRAINING_REPORT_DISCLAIMER = "training_report.disclaimer";
         public const string TRAINING_REPORT_NO_LEVEL_CHANGES = "training_report.no_level_changes";
+        public const string TRAINING_REPORT_LEVEL_CHANGE_SENTENCE = "training_report.level_change_sentence";
         public const string SESSION_QUALITY_TITLE = "session_quality.title";
         public const string SESSION_QUALITY_HEAD_MOVEMENT_NOT_MEASURED = "session_quality.head_movement_not_measured";
+        public const string SESSION_QUALITY_EARLY_EXIT_YES = "session_quality.early_exit_yes";
+        public const string SESSION_QUALITY_EARLY_EXIT_NO = "session_quality.early_exit_no";
+        public const string SESSION_QUALITY_INVALID_TRIALS_LABEL = "session_quality.invalid_trials_label";
+        public const string SESSION_QUALITY_STRAY_PRESSES_LABEL = "session_quality.stray_presses_label";
+        public const string SESSION_QUALITY_FOCUS_LOSSES_LABEL = "session_quality.focus_losses_label";
+        public const string SESSION_QUALITY_LOW_FRAME_RATE_LABEL = "session_quality.low_frame_rate_label";
+        public const string SESSION_QUALITY_SCENERY_ASTEROIDS_LABEL = "session_quality.scenery_asteroids_label";
+        public const string SESSION_QUALITY_GALAXY_LABEL = "session_quality.galaxy_label";
         public const string EXPORT_DISCLAIMER = "export.disclaimer";
     }
 }

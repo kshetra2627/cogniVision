@@ -2,6 +2,64 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-09 — Step 13 UI built: Results Dashboard, Session Quality, Training Report, Mission
+Summary card; two real bugs found via screenshots, not inferred from tests passing
+
+Line 3's merged checkpoint (previous entry below) provided the real analysis plumbing for
+Step 13 (`ReportStatistics.ComputeVisitScreening`, three Dashboard view-models) but
+explicitly documented, in its own doc comments, that the actual Unity UI screens were not
+yet built ("Step 12/13's remaining UI-wiring work"). Built them now: `ResultsDashboardController`,
+`SessionQualityController`, `TrainingReportController` (+ a new, small `MissionSummaryViewModel`
+for the Mission Summary card's own data, which no existing view-model covered), all sharing
+a new `ClinicianScrollScreen` scaffold (ScrollRect + VerticalLayoutGroup + ContentSizeFitter)
+since the Results Dashboard in particular has an unbounded number of rows (direction bars,
+confirmation table, unlocks) that will not fit a fixed set of fractional rows the way
+`SystemCheckController`'s short fixed checklist does.
+
+**PROVISIONAL scope decision:** SPEC §13.4's full table also lists Login, Home, Patient
+detail, Confirm code and Settings -- the rest of the clinician desktop shell. None of that
+exists on this branch (no Login/Home scene, confirmed by search), and `PROJECT_GUIDE.md`'s
+own step breakdown scopes Step 13 narrowly ("the real clinician-facing Results Dashboard,
+session quality screen, and the Mission Summary game-progress card"). Built these three
+screens as standalone, independently testable/screenshot-able controllers (same precedent as
+Step 12's `PreviewPatientFlow` scene for screens not yet reachable through a full app shell),
+not wired into any Login/Home navigation flow -- that shell is not currently assigned to any
+step in the build order and is a gap worth flagging, not something to silently build now
+without the user's input on when it belongs.
+
+**Two real bugs found by actually capturing and looking at screenshots** (same discipline as
+Step 12's two bugs and Step 7's three bugs):
+1. **`Mask` component silently clips everything when the screenshot test's RenderTexture has
+   no usable stencil attachment.** The clinician screens use a `ScrollRect` with a masked
+   viewport; the first screenshot attempt (first with a `ScreenSpaceCamera` canvas, then
+   after switching to the same `RenderMode.WorldSpace` + camera.Render()-into-RenderTexture
+   technique already proven for every other screen) rendered completely blank except the
+   camera's own clear color -- a plain `Image` placed directly on the same canvas (outside
+   the masked hierarchy) rendered perfectly, isolating the bug to the mask specifically.
+   `Mask` clips via the stencil buffer, which the manual capture path's RenderTexture does
+   not reliably provide; `RectMask2D` clips geometry directly instead, has no such
+   dependency, and is Unity's own recommended choice for a `ScrollRect` viewport unless a
+   non-rectangular mask shape is needed. Switched to `RectMask2D`; fixed.
+2. **The detection map (8-wedge radial chart) rendered many times its intended 340x340 size,
+   overflowing the frame.** `Content`'s `VerticalLayoutGroup` has `childForceExpandWidth =
+   true` (so ordinary text/bar rows stretch to the column's full width); this also force-
+   stretched the detection-map container to the same full width regardless of its own
+   `LayoutElement.preferredWidth`, since `childForceExpandWidth` overrides preferred/fixed
+   sizes for every child. Fixed with the standard nested-layout-group technique: a new
+   `ClinicianScrollScreen.AddFixedSizeCenteredContainer` wraps the fixed-size element in its
+   own `HorizontalLayoutGroup` (`childForceExpandWidth = false`, centered), carving out one
+   fixed-size child inside an otherwise force-expanding column.
+
+**Deliberately not built in this step** (tracked, not silently skipped): the Export button
+and the Retry button both exist and fire real C# events (`ExportRequested`/`RetryRequested`)
+but do nothing yet -- the actual export (§17.7) is Step 15 scope and not merged into this
+branch. Session Comparison (§13.4, marked *optional*) is not built. The detection map is a
+real procedurally-generated 8-wedge radial chart (reusing the Step 9/12 SDF-texture
+convention, `ProceduralUiTextures.BuildDonutWedgeFill`/`BuildDonutWedgeOuterRing`), not a
+placeholder, but its soft-shading/legend styling is simpler than the reference image's
+smooth blended heatmap (already an explicit, SPEC-sanctioned deviation per §13.6: "8 discrete
+band-colored wedges with soft shading" is the spec'd build, not the smooth heatmap).
+
 ## 2026-12-09 — Step 13 merge: Line 3's checkpoint merged, StringTable reconciled, one real
 language-scanner bug found and fixed
 

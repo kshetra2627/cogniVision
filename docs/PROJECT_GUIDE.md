@@ -73,8 +73,8 @@ written until the team knows which headset model will be used.
 | 9 | Lunar Frontier environment (cockpit, starfield, Moon, targets) + visual-quality pass | ✅ Done | `948b106` (+`cd94179`) |
 | 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/5) | — |
 | 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/5) | — |
-| 13 | Full analysis + Results Dashboard | ⏭️ Next (Milestone A, 3/5) | — |
-| 15 | Data management: export, backup, restore, deletion | ⬜ Not started (Milestone A, 4/5) | — |
+| 13 | Full analysis + Results Dashboard | ✅ Done (Milestone A, 3/5) | — |
+| 15 | Data management: export, backup, restore, deletion | ⏭️ Next (Milestone A, 4/5) | — |
 | 14 | Rehabilitation training sessions | ⬜ Not started (Milestone A, 5/5) | — |
 | 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⬜ Not started (Milestone A) | — |
 | — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⬜ Not started (Milestone A, final) | — |
@@ -94,8 +94,8 @@ Windows build/E2E/DEMO_GUIDE) targets evening 2026-12-11, then a STOP for the us
 through `docs/HUMAN_CHECKS.md` before Milestone B starts; Milestone B targets evening
 2026-12-14; 2026-12-15 is the full §22.1 checklist day; 2026-12-16 is spare. The build order
 was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete,
-demo-ready product exists as early as possible. Steps 10 and 12 are done; Step 13 (full
-analysis + dashboard) is next.
+demo-ready product exists as early as possible. Steps 10, 12 and 13 are done; Step 15 (data
+management) is next.
 
 ---
 
@@ -316,6 +316,21 @@ directly — the encrypted database is the single shared source of truth between
   art pipeline exists yet), and the wiring from these screens to a real (not test-only)
   running session — that last one must be finished before the Windows-build end-to-end
   test later in Milestone A.
+- **Step 13 — Full analysis + Results Dashboard.** The real clinician-facing Results
+  Dashboard (screening-result card(s), three status badges, trial statistics, direction
+  bars, an 8-wedge detection map, missed-response pattern, confirmation results table,
+  Export/Retry buttons, provenance line, laptop banner), Session Quality screen, Training
+  Report, and the separate Mission Summary card — all built on the analysis plumbing
+  (`ReportStatistics.ComputeVisitScreening`, three Dashboard view-models) merged earlier from
+  a background specialist sub-session. **Scoped to these three screens only** (not the rest
+  of SPEC §13.4's clinician desktop shell — Login/Home/Patient detail/Settings — which is not
+  assigned to any step yet; see `DECISIONS.md` 2026-12-09). **Two real bugs caught by looking
+  at actual screenshots, not by tests passing:** a `Mask` component silently clipped all UI
+  to nothing in the screenshot test (no usable stencil buffer in the capture RenderTexture;
+  switched to `RectMask2D`, which doesn't depend on one); the detection map rendered many
+  times its intended size because the parent layout group's force-expand setting overrode
+  its fixed size (fixed with a nested layout group). Export/Retry buttons fire real events
+  but do nothing yet — the actual export is Step 15 scope.
 
 ---
 
@@ -324,9 +339,6 @@ directly — the encrypted database is the single shared source of truth between
 - **Step 11 — Scenery Director.** Background "scenery" asteroids drifting past between
   trials (decoration only — pressing Space during one is never counted as a response).
   Checked with: tests proving scenery never appears during an active trial window.
-- **Step 13 — Full analysis + dashboard.** The real clinician-facing Results Dashboard,
-  session quality screen, and the "Mission Summary" game-progress card.
-  Checked with: report-maths invariant tests and a dashboard-layout check.
 - **Step 14 — Rehabilitation training.** The training-session mode: weighting practice
   toward weaker directions, without ever affecting assessment statistics.
   Checked with: tests proving training sessions never appear in any assessment comparison.

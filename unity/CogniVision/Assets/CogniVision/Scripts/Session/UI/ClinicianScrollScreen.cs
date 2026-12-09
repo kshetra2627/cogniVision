@@ -1,0 +1,283 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using CogniVision.Scene.UI;
+
+namespace CogniVision.Session.UI
+{
+    /// <summary>Shared scaffolding for the clinician desktop screens that are too long for a
+    /// fixed set of fractional rows (unlike SystemCheckController's short fixed checklist):
+    /// Results Dashboard, Session Quality, Training Report (SPEC.md section 13.4). A plain
+    /// ScreenSpaceOverlay canvas with panel-light cards, a scroll view and a vertically
+    /// auto-sized content column -- same "flat/bento, not SpatialPanel" art direction as
+    /// SystemCheckController (section 14.2: SpatialPanel is patient-menu-only). Content grows
+    /// downward and scrolls rather than assuming everything fits one screen height, since the
+    /// Results Dashboard in particular has an unbounded number of rows (direction bars,
+    /// confirmation table rows, unlock lines).</summary>
+    public sealed class ClinicianScrollScreen : MonoBehaviour
+    {
+        public RectTransform Content { get; private set; }
+
+        /// <summary>A dedicated orthographic camera facing this screen's own canvas, so a
+        /// screenshot test can capture it with the exact same camera.Render()-into-
+        /// RenderTexture technique already proven to work in batchmode for every other
+        /// screen (ScreenCapture's WaitForEndOfFrame API does not work in batchmode, per
+        /// Step 12's own screenshot-capture tool). [Found 2026-12-09, DECISIONS.md "Step 13
+        /// screenshot bug": a ScreenSpaceCamera canvas rendered blank under this manual-
+        /// render technique -- its RectTransform/draw calls depend on the camera's normal
+        /// per-frame render loop in a way the manual capture path does not trigger. Switched
+        /// to the same RenderMode.WorldSpace technique SpatialPanel already uses (section
+        /// 14.2's PixelsPerMeter convention), which is a plain 3D object any camera renders
+        /// normally -- proven correct by every existing Step 8/9/12 screenshot test.</summary>
+        public Camera RenderCamera { get; private set; }
+
+        // Same world-canvas pixel/meter convention as SpatialPanel.PixelsPerMeter (not
+        // shared as a public constant there -- this screen has no SpatialPanel dependency
+        // otherwise, so it is simplest to fix the same numeric convention here too).
+        private const float PixelsPerMeter = 1000f; // allow-literal: world-canvas pixel/meter convention, a UI engineering constant, not a SPEC value
+        private const float CanvasDistanceM = 2f; // allow-literal: arbitrary distance in front of the camera, only needs to clear the near clip plane, not a SPEC value
+
+        private Color _textPrimary;
+        private Color _textSecondary;
+        private Color _accentSolid;
+        private Color _panelLightFill;
+
+        private const float RowSpacing = 4f; // allow-literal: vertical gap between stacked rows, a layout choice, not a SPEC value
+        private const float ContentPaddingPx = 24f; // allow-literal: scroll content side padding, a layout choice, not a SPEC value
+
+        public void Build(Color panelLightFill, Color textPrimary, Color textSecondary, Color accentSolid)
+        {
+            _panelLightFill = panelLightFill;
+            _textPrimary = textPrimary;
+            _textSecondary = textSecondary;
+            _accentSolid = accentSolid;
+
+            float heightM = 1080f / PixelsPerMeter;
+
+            var cameraObject = new GameObject("ClinicianScreenCamera", typeof(Camera));
+            cameraObject.transform.SetParent(transform, false);
+            RenderCamera = cameraObject.GetComponent<Camera>();
+            RenderCamera.orthographic = true;
+            RenderCamera.orthographicSize = heightM / 2f;
+            RenderCamera.clearFlags = CameraClearFlags.SolidColor;
+            RenderCamera.backgroundColor = _panelLightFill;
+            RenderCamera.cullingMask = ~0; // allow-literal: this camera exists solely to frame its own canvas; nothing else is ever placed in front of it
+
+            var canvasObject = new GameObject("ClinicianCanvas", typeof(RectTransform));
+            canvasObject.transform.SetParent(transform, false);
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = RenderCamera;
+            var canvasRt = (RectTransform)canvasObject.transform;
+            canvasRt.sizeDelta = new Vector2(1920f, 1080f); // allow-literal: matches every other screen's 1080p reference, a layout choice, not a SPEC value
+            canvasObject.transform.position = RenderCamera.transform.position + RenderCamera.transform.forward * CanvasDistanceM;
+            canvasObject.transform.rotation = RenderCamera.transform.rotation;
+            canvasObject.transform.localScale = Vector3.one / PixelsPerMeter;
+            canvasObject.AddComponent<GraphicRaycaster>();
+
+            var scrollObject = new GameObject("ScrollView", typeof(RectTransform));
+            scrollObject.transform.SetParent(canvasObject.transform, false);
+            var scrollRt = (RectTransform)scrollObject.transform;
+            scrollRt.anchorMin = Vector2.zero;
+            scrollRt.anchorMax = Vector2.one;
+            scrollRt.offsetMin = Vector2.zero;
+            scrollRt.offsetMax = Vector2.zero;
+            var scrollRect = scrollObject.AddComponent<ScrollRect>();
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+
+            var viewportObject = new GameObject("Viewport", typeof(RectTransform));
+            viewportObject.transform.SetParent(scrollObject.transform, false);
+            var viewportRt = (RectTransform)viewportObject.transform;
+            viewportRt.anchorMin = Vector2.zero;
+            viewportRt.anchorMax = Vector2.one;
+            viewportRt.offsetMin = Vector2.zero;
+            viewportRt.offsetMax = Vector2.zero;
+            // RectMask2D, not Mask: Mask clips via the stencil buffer, which silently clips
+            // away everything when a screenshot test's RenderTexture target has no usable
+            // stencil attachment (found 2026-12-09, DECISIONS.md "Step 13 screenshot bug" --
+            // a plain Image elsewhere on the same canvas rendered fine, isolating the bug to
+            // the masked hierarchy specifically). RectMask2D clips geometry directly instead
+            // and has no such dependency, and is Unity's own recommended choice for a
+            // ScrollRect viewport unless a non-rectangular mask shape is needed.
+            viewportObject.AddComponent<RectMask2D>();
+            scrollRect.viewport = viewportRt;
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(viewportObject.transform, false);
+            Content = (RectTransform)contentObject.transform;
+            Content.anchorMin = new Vector2(0f, 1f);
+            Content.anchorMax = new Vector2(1f, 1f);
+            Content.pivot = new Vector2(0.5f, 1f);
+            Content.offsetMin = new Vector2(ContentPaddingPx, Content.offsetMin.y);
+            Content.offsetMax = new Vector2(-ContentPaddingPx, Content.offsetMax.y);
+            var layoutGroup = contentObject.AddComponent<VerticalLayoutGroup>();
+            layoutGroup.childAlignment = TextAnchor.UpperCenter;
+            layoutGroup.spacing = RowSpacing;
+            layoutGroup.padding = new RectOffset(0, 0, (int)ContentPaddingPx, (int)ContentPaddingPx);
+            layoutGroup.childControlHeight = true;
+            layoutGroup.childControlWidth = true;
+            layoutGroup.childForceExpandWidth = true;
+            layoutGroup.childForceExpandHeight = false;
+            var fitter = contentObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scrollRect.content = Content;
+        }
+
+        public TextMeshProUGUI AddRow(string text, Color color, float fontSize = 16f, bool bold = false, TextAlignmentOptions align = TextAlignmentOptions.Left)
+        {
+            var rowObject = new GameObject("Row", typeof(RectTransform));
+            rowObject.transform.SetParent(Content, false);
+            var text_ = rowObject.AddComponent<TextMeshProUGUI>();
+            text_.text = text; // allow-literal: caller-supplied string-table/composed value, not a literal itself
+            text_.color = color;
+            text_.fontSize = fontSize; // allow-literal: clinician-screen body text size, a visual-design choice, not a SPEC-mandated patient-screen minimum
+            text_.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            text_.alignment = align;
+            var layoutElement = rowObject.AddComponent<LayoutElement>();
+            layoutElement.minHeight = fontSize * 1.6f; // allow-literal: row height as a multiple of font size, a layout choice, not a SPEC value
+            return text_;
+        }
+
+        public TextMeshProUGUI AddHeading(string text) => AddRow(text, _textPrimary, fontSize: 24f, bold: true); // allow-literal: clinician-screen heading size, a visual-design choice, not a SPEC-mandated patient-screen minimum
+
+        public RectTransform AddSpacer(float height)
+        {
+            var spacerObject = new GameObject("Spacer", typeof(RectTransform));
+            spacerObject.transform.SetParent(Content, false);
+            var layoutElement = spacerObject.AddComponent<LayoutElement>();
+            layoutElement.minHeight = height;
+            return (RectTransform)spacerObject.transform;
+        }
+
+        /// <summary>A visually distinct card: its own background panel, with `cardFill` as the
+        /// background color, holding its own vertically stacked rows. Returns the card's
+        /// content transform -- callers add rows to it exactly like AddRow but scoped to
+        /// `parent` instead of the screen's own Content.</summary>
+        public RectTransform AddCard(Color cardFill)
+        {
+            var cardObject = new GameObject("Card", typeof(RectTransform));
+            cardObject.transform.SetParent(Content, false);
+            var background = cardObject.AddComponent<Image>();
+            background.color = cardFill;
+            var layoutElement = cardObject.AddComponent<LayoutElement>();
+            layoutElement.minHeight = 1f; // allow-literal: ContentSizeFitter inside drives the real height, this is just a non-zero floor, not a tunable value
+            var cardLayoutGroup = cardObject.AddComponent<VerticalLayoutGroup>();
+            cardLayoutGroup.childAlignment = TextAnchor.UpperCenter;
+            cardLayoutGroup.spacing = RowSpacing;
+            cardLayoutGroup.padding = new RectOffset(16, 16, 12, 12); // allow-literal: card inner padding, a layout choice, not a SPEC value
+            cardLayoutGroup.childControlHeight = true;
+            cardLayoutGroup.childControlWidth = true;
+            cardLayoutGroup.childForceExpandWidth = true;
+            cardLayoutGroup.childForceExpandHeight = false;
+            var fitter = cardObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return (RectTransform)cardObject.transform;
+        }
+
+        public TextMeshProUGUI AddRowTo(RectTransform parent, string text, Color color, float fontSize = 16f, bool bold = false)
+        {
+            var rowObject = new GameObject("Row", typeof(RectTransform));
+            rowObject.transform.SetParent(parent, false);
+            var text_ = rowObject.AddComponent<TextMeshProUGUI>();
+            text_.text = text; // allow-literal: caller-supplied string-table/composed value, not a literal itself
+            text_.color = color;
+            text_.fontSize = fontSize; // allow-literal: clinician-screen body text size, a visual-design choice, not a SPEC-mandated patient-screen minimum
+            text_.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            var layoutElement = rowObject.AddComponent<LayoutElement>();
+            layoutElement.minHeight = fontSize * 1.6f; // allow-literal: row height as a multiple of font size, a layout choice, not a SPEC value
+            return text_;
+        }
+
+        /// <summary>A labelled horizontal bar whose filled width is proportional to `fraction`
+        /// (0..1, or an empty gray bar when null) -- used by the direction-wise performance
+        /// rows (SPEC 13.4). `rightLabel` is the small "missed / late" count shown at the
+        /// bar's right edge.</summary>
+        public void AddBarRow(string leftLabel, float? fraction, Color barColor, string rightLabel)
+        {
+            var rowObject = new GameObject("BarRow", typeof(RectTransform));
+            rowObject.transform.SetParent(Content, false);
+            var rowLayout = rowObject.AddComponent<LayoutElement>();
+            rowLayout.minHeight = 28f; // allow-literal: bar row height, a layout choice, not a SPEC value
+            var horizontalLayout = rowObject.AddComponent<HorizontalLayoutGroup>();
+            horizontalLayout.spacing = 8f; // allow-literal: gap between label/bar/count, a layout choice, not a SPEC value
+            horizontalLayout.childControlWidth = true;
+            horizontalLayout.childControlHeight = true;
+            horizontalLayout.childForceExpandHeight = true;
+
+            var labelObject = new GameObject("Label", typeof(RectTransform));
+            labelObject.transform.SetParent(rowObject.transform, false);
+            var labelText = labelObject.AddComponent<TextMeshProUGUI>();
+            labelText.text = leftLabel; // allow-literal: caller-supplied region full-name label, not a literal itself
+            labelText.color = _textPrimary;
+            labelText.fontSize = 14f; // allow-literal: bar-row label size, a visual-design choice, not a SPEC value
+            labelObject.AddComponent<LayoutElement>().preferredWidth = 110f; // allow-literal: fixed label column width, a layout choice, not a SPEC value
+
+            var trackObject = new GameObject("Track", typeof(RectTransform));
+            trackObject.transform.SetParent(rowObject.transform, false);
+            var trackImage = trackObject.AddComponent<Image>();
+            trackImage.color = new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.2f); // allow-literal: faint track background, a visual-design choice, not a SPEC value
+            trackObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            var fillObject = new GameObject("Fill", typeof(RectTransform));
+            fillObject.transform.SetParent(trackObject.transform, false);
+            var fillRt = (RectTransform)fillObject.transform;
+            fillRt.anchorMin = new Vector2(0f, 0f);
+            fillRt.anchorMax = new Vector2(Mathf.Clamp01(fraction ?? 0f), 1f);
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+            fillObject.AddComponent<Image>().color = fraction.HasValue ? barColor : _textSecondary;
+
+            var countObject = new GameObject("Count", typeof(RectTransform));
+            countObject.transform.SetParent(rowObject.transform, false);
+            var countText = countObject.AddComponent<TextMeshProUGUI>();
+            countText.text = rightLabel; // allow-literal: caller-supplied composed count text, not a literal itself
+            countText.color = _textSecondary;
+            countText.fontSize = 12f; // allow-literal: bar-row count size, a visual-design choice, not a SPEC value
+            countObject.AddComponent<LayoutElement>().preferredWidth = 90f; // allow-literal: fixed count column width, a layout choice, not a SPEC value
+        }
+
+        /// <summary>A fixed-size square container, horizontally centered in the content
+        /// column -- unlike every other row, which stretches to the column's full width
+        /// (Content's own VerticalLayoutGroup has childForceExpandWidth = true). Used by the
+        /// Results Dashboard's detection map (SPEC 13.4): without this wrapper, the map's own
+        /// fixed-size wedges would be force-stretched to the column's full width by the
+        /// parent layout group regardless of their own LayoutElement size (found 2026-12-09,
+        /// DECISIONS.md "Step 13 screenshot bug" -- the map rendered many times its intended
+        /// size, overflowing the frame, until this nested layout group was added). A nested
+        /// HorizontalLayoutGroup with childForceExpandWidth = false is the standard Unity UI
+        /// way to carve out one fixed-size child inside an otherwise force-expanding column.</summary>
+        public RectTransform AddFixedSizeCenteredContainer(float width, float height)
+        {
+            var wrapperObject = new GameObject("FixedSizeWrapper", typeof(RectTransform));
+            wrapperObject.transform.SetParent(Content, false);
+            wrapperObject.AddComponent<LayoutElement>().preferredHeight = height;
+            var wrapperLayout = wrapperObject.AddComponent<HorizontalLayoutGroup>();
+            wrapperLayout.childAlignment = TextAnchor.MiddleCenter;
+            wrapperLayout.childControlWidth = false;
+            wrapperLayout.childControlHeight = false;
+            wrapperLayout.childForceExpandWidth = false;
+            wrapperLayout.childForceExpandHeight = false;
+
+            var containerObject = new GameObject("FixedSizeContent", typeof(RectTransform));
+            containerObject.transform.SetParent(wrapperObject.transform, false);
+            var containerRt = (RectTransform)containerObject.transform;
+            containerRt.sizeDelta = new Vector2(width, height);
+            containerObject.AddComponent<LayoutElement>().minWidth = width; // allow-literal: keeps the HorizontalLayoutGroup from shrinking this child, not a tunable value
+            return containerRt;
+        }
+
+        public CogniButton AddButton(string label, Action onClick)
+        {
+            var buttonObject = new GameObject("Button", typeof(RectTransform));
+            buttonObject.transform.SetParent(Content, false);
+            buttonObject.AddComponent<LayoutElement>().minHeight = 48f; // allow-literal: button row height, a layout choice, matching PatientFlowController's own button convention, not a SPEC value
+            buttonObject.AddComponent<CanvasGroup>();
+            var button = buttonObject.AddComponent<CogniButton>();
+            button.Build(label, _accentSolid, Color.white, null, 0.28f, 16f); // allow-literal: corner-radius fraction and font size, matching SystemCheckController's own button convention, not a SPEC value
+            button.Clicked += () => onClick();
+            return button;
+        }
+    }
+}

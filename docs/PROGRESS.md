@@ -20,16 +20,16 @@ deadline 2026-12-16.** Schedule:
 **EXECUTION MODE: back to ONE line (single checkout), as of 2026-12-09.** The brief
 3-line parallel-worktree experiment (2026-12-08/09) is over — the new deadline removes the
 time pressure that motivated it. Do NOT resume Line 2 or Line 3 as background subagents.
-- `C:\Dev\CogniVision-line2` (branch `line2-step15-14`, commit `581f6d1`) and
-  `C:\Dev\CogniVision-line3` (branch `line3-step20-13`) hold **WIP CHECKPOINTS ONLY, NOT
-  FINISHED STEPS** — both compile clean but neither has had a full-suite run. When this
-  session's single line of work reaches Step 13, Step 15, and Step 14, absorb the matching
-  checkpoint into master one at a time: merge that branch, run full suites on master,
-  fix until green, commit — never merge red. Known reconciliation needed at the Step 13
-  merge: two independently-built `StringTable` loaders exist (this session's
-  `CogniVision.Core.Config.StringTable` vs. Line 3's own copy under
-  `CogniVision.Core.Strings` or similar) — keep one, delete the other and its tests.
-  Remove both extra worktrees once their work is merged in (not before).
+- `C:\Dev\CogniVision-line3` (branch `line3-step20-13`) was merged into master and finished
+  as Step 13 (2026-12-09, see "Current step" below); its worktree is now removed. The
+  StringTable reconciliation it needed is done: kept Line 3's `CogniVision.Core.Strings.StringTable`
+  (more capable, needed for the Step 20 language scanner), deleted this session's own
+  duplicate + its tests (`DECISIONS.md` 2026-12-09, "Step 13 merge").
+- `C:\Dev\CogniVision-line2` (branch `line2-step15-14`, commit `581f6d1`) still holds a **WIP
+  CHECKPOINT ONLY, NOT A FINISHED STEP** — compiles clean but has not had a full-suite run.
+  When this session's single line of work reaches Step 15 (next), absorb it into master:
+  merge the branch, run full suites on master, fix until green, commit — never merge red —
+  then finish Step 15 on master, then Step 14. Remove the `line2` worktree once merged.
 - The GPU/rendering mutex (`C:\CogniVisionGPULock`) is no longer needed with one line
   running — nothing currently holds or creates it (confirmed absent 2026-12-09); no cleanup
   action was required.
@@ -108,10 +108,33 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10 and Step 12 complete (see below). **Step 13 next** (full analysis + Results
-Dashboard + screening-result card, incl. merging Line 3's WIP checkpoint into master first).
-Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this file). No stop
-between steps; status posted every 2 steps and immediately if Milestone A is at risk.
+Step 10, Step 12 and Step 13 complete (see below). **Step 15 next** (merging Line 2's WIP
+checkpoint `line2-step15-14` into master first), then Step 14, then partial Step 20, Windows
+build + demo guide (Milestone A). Single-line execution (see DEADLINE/EXECUTION MODE note at
+the top of this file). No stop between steps; status posted every 2 steps and immediately if
+Milestone A is at risk.
+
+**Step 13: DONE (2026-12-09).** Line 3's merged checkpoint already provided the real
+analysis plumbing (`ReportStatistics.ComputeVisitScreening`, the three Dashboard
+view-models) but, by its own doc comments, none of the actual Unity UI existed yet. Built
+`ResultsDashboardController`, `SessionQualityController`, `TrainingReportController` (+ a new
+`MissionSummaryViewModel`/Mission Summary card), sharing a new `ClinicianScrollScreen`
+scaffold (ScrollRect + VerticalLayoutGroup + ContentSizeFitter, since the Results Dashboard
+has an unbounded number of rows). **PROVISIONAL scope note:** SPEC §13.4's full screen table
+also includes Login/Home/Patient detail/Settings — the rest of the clinician desktop shell,
+which does not exist on this branch and is not assigned to any step in `PROJECT_GUIDE.md`'s
+breakdown; built these three screens standalone and screenshot-testable (same precedent as
+Step 12's preview scene), not wired into a navigation flow that does not exist yet. **Two
+real bugs found via screenshots, not inferred from passing tests** (full story in
+`DECISIONS.md` 2026-12-09): a `Mask` component silently clipped all UI to nothing because the
+screenshot test's RenderTexture has no usable stencil buffer (switched to `RectMask2D`,
+which has no such dependency); the detection map (8-wedge radial chart) rendered many times
+its intended size because the parent layout group's `childForceExpandWidth` overrode its
+fixed size (fixed with a nested layout group). Deliberately not built, tracked not silently
+skipped: Export/Retry buttons fire real events but do nothing yet (export is Step 15 scope);
+Session Comparison (marked optional in SPEC). 229/229 EditMode, 42/42 PlayMode (run without
+`-nographics`), all 0 failed/0 skipped. Full step report: `docs/step_reports/step_13.md`.
+Line 3's worktree (`C:\Dev\CogniVision-line3`) removed now that its work is fully merged.
 
 **Step 10: DONE (2026-12-08).** Built in 4 parts given its size (SPEC §22's Step 10 row
 touches schema, scheduler, trial engine, analysis/screening-rule, consent code and System
@@ -280,14 +303,11 @@ Check) — all parts now complete, full suites green together:
   0 failed/0 skipped. Full step report: `docs/step_reports/step_12.md`.
 
 ## Next
-**Building now, CONTINUOUS MODE, no stop.** Step 13 (SPEC §22): full analysis + Results
-Dashboard + screening-result card. First: merge Line 3's WIP checkpoint
-(`line3-step20-13`) into master, run full suites, fix until green, reconcile the two
-independently-built StringTable loaders into one (keep this session's
-`CogniVision.Core.Config.StringTable`, delete Line 3's duplicate + its tests) — then finish
-Step 13 on master. After that: Step 15 (merging Line 2's checkpoint the same way), Step 14,
-partial Step 20, Windows build + demo guide (Milestone A) — see "Build order (reordered
-2026-12-08)" above.
+**Building now, CONTINUOUS MODE, no stop.** Step 15 (data management: export, backup,
+restore, deletion) — first merge Line 2's WIP checkpoint (`line2-step15-14`) into master, run
+full suites, fix until green, then finish Step 15 on master; remove the `line2` worktree once
+merged. After that: Step 14 (rehabilitation training), partial Step 20, Windows build + demo
+guide (Milestone A) — see "Build order (reordered 2026-12-08)" above.
 
 ## Queued fixes (done 2026-11-27, after v2.12 was approved, before Step 9)
 
