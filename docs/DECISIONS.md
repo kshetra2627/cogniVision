@@ -2,6 +2,35 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-09 09:33 — Deadline corrected (2026-12-10, not 2026-12-09 14:00); rate limit
+paused Lines 2/3; revised plan
+
+**Deadline:** 2026-12-09 14:00 was only an internal target the user set earlier; the real
+deadline is 2026-12-10. This removes the hour-by-hour time pressure that drove the 3-line
+parallel decision below, but the parallel work already in flight is kept rather than
+unwound (real, compiling progress on two lines; unwinding it would waste it for no reason).
+
+**Rate limit:** at 09:33, both background subagents (Line 2 and Line 3) hit the same
+shared-account API rate limit simultaneously and stopped mid-task (reset time: 2026-12-09
+20:40). Per the standing rule, neither was retried. Their uncommitted work was verified to
+compile (0 errors each) and checkpointed: `line2-step15-14` @ `581f6d1`, `line3-step20-13`
+@ (see git log) — **both marked WIP, not finished steps**, in `docs/PROGRESS.md`'s PARALLEL
+EXECUTION section, so neither is mistaken for done work. Full suites were never run on
+either checkpoint.
+
+**Revised plan:** Line 1 (this session) finishes Step 12 fully (its own full suites green),
+merges to master, then personally takes over Step 13 (merging Line 3's checkpoint into
+master first, full suites green after that merge, reconciling the two independently-built
+StringTable loaders into one), then Step 15 and Step 14 the same way using Line 2's
+checkpoint. Lines 2/3 as separate subagents stay paused until 20:40, then resume only
+whichever of those steps Line 1 has not already absorbed, capped by whatever concurrency
+the rate limit allows at that time.
+
+**New standing rule:** at every merge to master from now on, master must be demo-ready --
+launch and run one full session end to end with whatever exists at that point --
+and `docs/DEMO_GUIDE.md` must reflect exactly what can honestly be shown right now, so a
+real demo exists on 2026-12-10 even if Milestone A's full scope is not finished by then.
+
 ## 2026-12-08 — Switched to 3-line parallel execution (git worktrees) for Milestone A
 
 **Decision:** after Step 10, gave the user a numeric estimate for the rest of Milestone A

@@ -8,18 +8,37 @@ complete product by evening of 2026-12-09, final check/demo on 2026-12-10. See t
 order (reordered 2026-12-08)" section below for the actual step sequence — it is NOT the
 plain SPEC §22 numeric order.**
 
-**PARALLEL EXECUTION is active as of 2026-12-08, user-approved, three git worktrees, each
-with its own imported Unity project + Python venv, branched from master @ `37045d9`:**
+**PARALLEL EXECUTION, status as of 2026-12-09 09:33** (started 2026-12-08, user-approved,
+three git worktrees, each with its own imported Unity project + Python venv, branched from
+master @ `37045d9`). **Real deadline clarified: 2026-12-10, not 2026-12-09 14:00** (that was
+only an internal target) — plenty of runway, no more racing the clock.
 - `C:\Dev\CogniVision` (main checkout), branch `line1-step12` — Step 12 (patient screens).
-  Being driven directly by this session. WIP checkpoint commit `ad1e286` (design-token
-  loader additions for the spatial-UI glass panels/buttons; SpatialPanel/CogniButton
-  components, screens, flow controller and screenshots are still to build).
-- `C:\Dev\CogniVision-line2`, branch `line2-step15-14` — Step 15 (export/backup/restore/
-  deletion/retention/accounts) then Step 14 (training). Driven by a background subagent
-  (resumable via the orchestrating session if it stops).
-- `C:\Dev\CogniVision-line3`, branch `line3-step20-13` — Step 20-partial (language-test
-  infra + privacy/terms screens + licences) then Step 13 (full analysis + dashboard, incl.
-  the §18.5 between-eye/visit combination). Driven by a background subagent.
+  Driven directly by this session. In progress.
+- `C:\Dev\CogniVision-line2`, branch `line2-step15-14` — Step 15 then Step 14.
+  **Commit `581f6d1` is a WIP CHECKPOINT ONLY, NOT A FINISHED STEP** — compiles clean (0
+  errors) but full suites were never run on it; it was committed because a shared-account
+  rate limit paused the background subagent mid-task (resets 2026-12-09 20:40). Do not
+  report Step 15/14 as done from this commit alone.
+- `C:\Dev\CogniVision-line3`, branch `line3-step20-13` — Step 20-partial then Step 13.
+  **Latest commit is a WIP CHECKPOINT ONLY, NOT A FINISHED STEP**, same reason (same rate
+  limit, same reset time). Step 20-partial's language/legal content was reported 16/16
+  passed by the subagent before it stopped, but this has not been independently re-verified
+  by the orchestrating session, and no full-suite run has happened on this checkpoint either.
+- **Revised plan (user instruction, 2026-12-09 09:33):** Line 1 finishes Step 12 completely
+  (full suites green) and merges to master. Line 1 then personally takes over Step 13: merge
+  Line 3's checkpoint into master first (full suites green after that merge, never red),
+  reconcile the two independently-built StringTable loaders into one (Line 1's
+  `CogniVision.Core.Config.StringTable` vs Line 3's own copy — delete the duplicate and its
+  tests, keep one), then finish Step 13 on master directly. After Step 13: Step 15, then
+  Step 14, using Line 2's checkpoint the same way (merge first, full suites green, then
+  finish on master). Lines 2 and 3 (as separate background subagents) stay paused until
+  20:40; at 20:40, resume only whichever of Step 15/14/20-partial Line 1 has not already
+  taken over, and no more lines than the rate limit allows.
+- **Demo-readiness rule (new, 2026-12-09):** at every merge to master, master must launch and
+  run one full session end to end with whatever exists so far (CLAUDE.md/DECISIONS.md
+  updated accordingly). `docs/DEMO_GUIDE.md` is kept current with exactly what can honestly
+  be shown right now, so a real demo exists on 2026-12-10 even if Milestone A's full scope
+  is not finished.
 - **Coordination rules (must be followed by whoever resumes any line):** a GPU/rendering
   mutex at `C:\CogniVisionGPULock` (a plain directory, created via `mkdir` as an atomic
   lock before any Unity run that renders real pixels, removed right after) — only one line
@@ -28,14 +47,14 @@ with its own imported Unity project + Python venv, branched from master @ `37045
   device) that looks exactly like a real bug. EditMode and non-rendering PlayMode runs need
   no lock. `schema_enums.json`, `strings/en.json`, `design_tokens.json`,
   `assessment_laptop*.json`/schemas, and everything under `Scripts/Generated/`/
-  `cv_analysis/generated/` are owned by this (Line 1/orchestrating) session only — Line 2
-  and Line 3 must not edit them; they report what they need instead. Each line merges into
-  master only after master's own full suites pass (0 failed/0 skipped) post-merge, one line
-  at a time, never merging red.
-- See `docs/DECISIONS.md` 2026-12-08 for the full numeric justification (safe but partial
-  speedup; the deadline is still missed either way, by less).
+  `cv_analysis/generated/` are owned by this (Line 1/orchestrating) session only. Each line
+  merges into master only after master's own full suites pass (0 failed/0 skipped)
+  post-merge, one line at a time, never merging red.
+- See `docs/DECISIONS.md` 2026-12-08/2026-12-09 for the numeric justification and the rate-
+  limit/deadline-correction history.
 
-## Status: CONTINUOUS MODE, building toward Milestone A (target 2026-12-09 14:00).
+## Status: CONTINUOUS MODE, building toward Milestone A (real deadline 2026-12-10;
+2026-12-09 14:00 was only an internal target, corrected by the user 2026-12-09 09:33).
 New quality rules active as of 2026-11-24 (see "Active quality rules" below) — zero skipped
 tests, visual reference matching from Step 7 on, and independent-reviewer milestones
 (originally after Steps 8/11/13/16/18 — **after the SPEC v2.12 renumbering (2026-11-27, see
