@@ -73,7 +73,7 @@ namespace CogniVision.Scene.UI
             textRt.offsetMax = Vector2.zero;
             var tmp = textObject.AddComponent<TextMeshProUGUI>();
             tmp.text = label; // allow-literal: the caller's string-table value, not a literal itself (CogniButton never owns its own copy)
-            tmp.font = font;
+            if (font != null) tmp.font = font; // null leaves TextMeshProUGUI's own default font asset, never an invalid null assignment
             tmp.color = textColor;
             tmp.fontSize = (float)minBodyFontSizePx;
             tmp.alignment = TextAlignmentOptions.Center;

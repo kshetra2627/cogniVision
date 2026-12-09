@@ -2,6 +2,34 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-09 — Step 12: screens built, production session hand-off still open
+
+**What's deferred, and why.** `PatientFlowController` builds every required patient screen
+(SPEC §13.2) with real content, real string-table text, and real keyboard navigation. Three
+things are explicitly NOT solved by it, each a deliberate, tracked choice rather than a
+silent gap:
+1. **Production live-session hand-off.** `LiveSessionController` (the actual trial engine --
+   timing, confirmation phase, results) is gated `#if UNITY_INCLUDE_TESTS` and creates its
+   own disposable dev-only encrypted DB with an embedded test key (Step 8 review finding:
+   embedding a key in a class that could ship in a release build). `PatientFlowController`
+   exposes `GameplayShouldStart` precisely so this hand-off can be wired later without
+   reworking the screen flow, but connecting a *production* (non-test-gated, no embedded
+   key, real patient/eye/mode from the real login+consent flow) session engine to these
+   screens has not happened yet. This must be resolved before the Milestone A "Windows
+   build + one full end-to-end session" item, not after -- that item is impossible while
+   the only live engine is test-gated.
+2. **SpatialPanel's background blur** (`spatial_ui.panel_blur_px`) is not implemented --
+   see `SpatialPanel.cs`'s own doc comment. Everything else in SPEC §14.2's panel paragraph
+   (distance, rounded corners, tint/opacity, rim, contact shadow, idle float) is real.
+3. **Instructions' three icon steps are text-only** (no icon asset pipeline exists yet in
+   this all-procedural project) and the galaxy-card arc layout is implemented for the
+   general case but only ever renders a single centered card, because the catalog has one
+   galaxy until Step 16/18.
+
+None of these are safety, security, or SPEC-correctness gaps -- they are visual-polish or
+later-step integration items, explicit here so nobody mistakes "screens exist" for "a
+patient can actually run a session through them."
+
 ## 2026-12-09 09:33 — Deadline corrected (2026-12-10, not 2026-12-09 14:00); rate limit
 paused Lines 2/3; revised plan
 
