@@ -1,9 +1,9 @@
 ﻿<Solution>
-  <Project Path="CogniVision.Scene.csproj" />
   <Project Path="CogniVision.Core.csproj" />
+  <Project Path="CogniVision.Scene.csproj" />
+  <Project Path="CogniVision.Tests.EditMode.csproj" />
   <Project Path="CogniVision.Data.csproj" />
   <Project Path="CogniVision.Generated.csproj" />
-  <Project Path="CogniVision.Tests.EditMode.csproj" />
   <Project Path="CogniVision.Analysis.csproj" />
   <Project Path="CogniVision.Adventure.csproj" />
   <Project Path="CogniVision.Tests.PlayMode.csproj" />

@@ -137,5 +137,66 @@ namespace CogniVision.Tests.EditMode
             if (value == null || value.Kind != JsonKind.Number) return null;
             return (decimal)value.AsNumber();
         }
+
+        // ---- screening_fixture_01.json: visit_cases [v2.13, Step 13] ---------------------
+        // The between-eye check / visit-level combination function. Must match Python's
+        // test_visit_screening_golden_fixture exactly.
+
+        private static ReportStatistics.EyeScreeningResult EyeResultFromJson(JsonValue data)
+        {
+            if (data == null || data.Kind == JsonKind.Null) return null;
+            var reasons = new List<string>();
+            foreach (var r in Get(data, "reasons").AsArray()) reasons.Add(r.AsString());
+            return new ReportStatistics.EyeScreeningResult
+            {
+                Result = Get(data, "result").AsString(),
+                Reasons = reasons,
+                OverallRate = AsDecimalOrNull(Get(data, "overall_rate")),
+            };
+        }
+
+        [Test]
+        public void ScreeningFixture_VisitCases_MatchHandComputedExpected()
+        {
+            var fixture = LoadFixture("screening_fixture_01.json");
+            decimal betweenEyeDiffMin = (decimal)Get(Get(fixture, "thresholds"), "between_eye_diff_min").AsNumber();
+
+            var cases = Get(fixture, "visit_cases").AsArray();
+            foreach (var testCase in cases)
+            {
+                string caseName = Get(testCase, "case").AsString();
+                bool withinWindow = Get(testCase, "within_visit_window").AsBool();
+                var left = EyeResultFromJson(Get(testCase, "left_eye"));
+                var right = EyeResultFromJson(Get(testCase, "right_eye"));
+
+                testCase.TryGet("expected", out var expected);
+                if (expected != null)
+                {
+                    var fromRight = ReportStatistics.ComputeVisitScreening(right, left, withinWindow, betweenEyeDiffMin);
+                    Assert.That(fromRight.Result, Is.EqualTo(Get(expected, "result").AsString()), $"case: {caseName}");
+                    var expReasons = Get(expected, "reasons").AsArray();
+                    Assert.That(fromRight.Reasons.Count, Is.EqualTo(expReasons.Count), $"case: {caseName}");
+                    for (int i = 0; i < expReasons.Count; i++)
+                        Assert.That(fromRight.Reasons[i], Is.EqualTo(expReasons[i].AsString()), $"case: {caseName}, reason {i}");
+
+                    if (left != null)
+                    {
+                        var fromLeft = ReportStatistics.ComputeVisitScreening(left, right, withinWindow, betweenEyeDiffMin);
+                        Assert.That(fromLeft.Result, Is.EqualTo(Get(expected, "result").AsString()), $"case (symmetry): {caseName}");
+                    }
+                }
+                else
+                {
+                    var expectedLeft = Get(testCase, "expected_left");
+                    var expectedRight = Get(testCase, "expected_right");
+
+                    var resultLeft = ReportStatistics.ComputeVisitScreening(left, right, withinWindow, betweenEyeDiffMin);
+                    Assert.That(resultLeft.Result, Is.EqualTo(Get(expectedLeft, "result").AsString()), $"case: {caseName}");
+
+                    var resultRight = ReportStatistics.ComputeVisitScreening(right, left, withinWindow, betweenEyeDiffMin);
+                    Assert.That(resultRight.Result, Is.EqualTo(Get(expectedRight, "result").AsString()), $"case: {caseName}");
+                }
+            }
+        }
     }
 }
