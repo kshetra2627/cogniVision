@@ -99,6 +99,12 @@ namespace CogniVision.Scene
         public static Color LoadTextSecondaryColor(JsonValue designTokens) =>
             ParseHexColor(RequireString(RequireObject(designTokens, "colors"), "text-secondary"));
 
+        /// <summary>SPEC 14.3 "text-primary-light" -- heading/body text on clinician screens
+        /// (panel-light background), as opposed to LoadTextPrimaryDarkColor's patient-screen
+        /// (dark-background) color.</summary>
+        public static Color LoadTextPrimaryLightColor(JsonValue designTokens) =>
+            ParseHexColor(RequireString(RequireObject(designTokens, "colors"), "text-primary-light"));
+
         /// <summary>SPEC 14.2 "Spatial-style patient UI" -- every spatial_ui.* value, used by
         /// SpatialPanel and the galaxy-card arc layout. Never hard-coded in code (section 0.3).</summary>
         public static SpatialUiTokens LoadSpatialUiTokens(JsonValue designTokens)

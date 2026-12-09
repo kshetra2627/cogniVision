@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using CogniVision.Core.Config;
 using CogniVision.Core.Json;
+using CogniVision.Input;
 using CogniVision.Scene;
 using CogniVision.Scene.UI;
 using CogniVision.Scene.Galaxy;
@@ -83,6 +83,22 @@ namespace CogniVision.Session.UI
         private GalaxyEntry _selectedGalaxy;
         private Mission _selectedMission;
 
+        // Event-based (InputSystem.onEvent), not frame-polled: the same mechanism as the
+        // already-tested KeyboardResponseInput (the real gameplay response key), chosen
+        // deliberately over polling Keyboard.current[key].wasPressedThisFrame in Update()
+        // after that approach proved unreliable in PlayMode tests that queue a simulated
+        // key event and advance one frame -- wasPressedThisFrame's "this frame" did not
+        // reliably line up with this MonoBehaviour's own Update() in that test harness,
+        // while the event-based path (identical to KeyboardResponseInput's own proven
+        // pattern) is immune to that ordering question.
+        private KeyboardResponseInput _selectInput;
+
+        /// <summary>Test setup only (same pattern and reason as LiveSessionController's
+        /// field of the same name, DECISIONS.md 2026-11-26): KeyboardResponseInput's default
+        /// focus check is the real Application.isFocused, which an automated batch-mode test
+        /// run cannot guarantee stays true. Production code never sets this.</summary>
+        [NonSerialized] public System.Func<bool> DebugIsApplicationFocusedOverride;
+
         public void Build(Camera camera, JsonValue config, JsonValue stringsJson, JsonValue designTokens, GalaxyCatalog catalog, bool hasSeenTutorial)
         {
             _camera = camera;
@@ -120,19 +136,27 @@ namespace CogniVision.Session.UI
             BuildMissionCompleteScreen();
             BuildMissionEndedEarlyScreen();
 
+            _selectInput = new KeyboardResponseInput("<Keyboard>/" + _responseKeyName.ToLowerInvariant(), DebugIsApplicationFocusedOverride); // allow-literal: Input System binding path syntax, not a tunable value
+            _selectInput.ResponseReceived += _ => OnSelectPressed();
+
             ShowOnly(State.Welcome);
+        }
+
+        private void OnDestroy()
+        {
+            _selectInput?.Dispose();
         }
 
         private void Update()
         {
-            var keyboard = Keyboard.current;
-            if (keyboard == null) return;
+            if (CurrentState == State.Countdown) UpdateCountdown();
+            else if (CurrentState == State.Calibration && _calibrationArmed) UpdateCalibrationSuccess();
+        }
 
-            if (CurrentState == State.Countdown) { UpdateCountdown(); return; }
-            if (CurrentState == State.Calibration && _calibrationArmed) { UpdateCalibrationSuccess(); return; }
-
-            bool selectPressed = KeyWasPressed(keyboard, _responseKeyName);
-            if (!selectPressed) return;
+        private void OnSelectPressed()
+        {
+            if (CurrentState == State.Countdown) return;
+            if (CurrentState == State.Calibration && _calibrationArmed) return;
 
             switch (CurrentState)
             {
@@ -146,15 +170,6 @@ namespace CogniVision.Session.UI
                     ShowOnly(State.Welcome);
                     break;
             }
-        }
-
-        private static bool KeyWasPressed(Keyboard keyboard, string keyName)
-        {
-            if (Enum.TryParse<Key>(keyName, ignoreCase: true, out var key))
-            {
-                return keyboard[key].wasPressedThisFrame;
-            }
-            return false;
         }
 
         private void ArmCalibrationSuccess()
@@ -200,10 +215,10 @@ namespace CogniVision.Session.UI
         public void ShowMissionComplete(int asteroidsFlownPast, string newGalaxyUnlockedName, string newShipUnlockedName)
         {
             var root = _screenRoots[State.MissionComplete];
-            var flewPastText = root.transform.Find("Content/FlewPast").GetComponent<TextMeshProUGUI>();
+            var flewPastText = root.transform.Find("PanelCanvas/PanelContent/FlewPast").GetComponent<TextMeshProUGUI>();
             flewPastText.text = StringTable.Get(_stringsJson, "patient.mission_complete.flew_past", ("count", asteroidsFlownPast.ToString())); // allow-literal: string-table value with a runtime count substitution, not a literal itself
 
-            var unlockText = root.transform.Find("Content/Unlocks").GetComponent<TextMeshProUGUI>();
+            var unlockText = root.transform.Find("PanelCanvas/PanelContent/Unlocks").GetComponent<TextMeshProUGUI>();
             string unlocks = "";
             if (!string.IsNullOrEmpty(newGalaxyUnlockedName))
             {
@@ -277,10 +292,10 @@ namespace CogniVision.Session.UI
         }
 
         private void SetCalibrationCaptionVisible(bool visible) =>
-            _screenRoots[State.Calibration].transform.Find("Content/Caption")?.gameObject.SetActive(visible);
+            _screenRoots[State.Calibration].transform.Find("PanelCanvas/PanelContent/Caption")?.gameObject.SetActive(visible);
 
         private void SetCalibrationSuccessVisible(bool visible) =>
-            _screenRoots[State.Calibration].transform.Find("Content/Success")?.gameObject.SetActive(visible);
+            _screenRoots[State.Calibration].transform.Find("PanelCanvas/PanelContent/Success")?.gameObject.SetActive(visible);
 
         private void BuildCountdownScreen()
         {
@@ -292,7 +307,7 @@ namespace CogniVision.Session.UI
 
         private void SetCountdownNumber(int value)
         {
-            var text = _screenRoots[State.Countdown].transform.Find("Content/Number")?.GetComponent<TextMeshProUGUI>();
+            var text = _screenRoots[State.Countdown].transform.Find("PanelCanvas/PanelContent/Number")?.GetComponent<TextMeshProUGUI>();
             if (text != null) text.text = value.ToString(); // allow-literal: the live countdown number, not a literal itself
         }
 
@@ -335,6 +350,13 @@ namespace CogniVision.Session.UI
         private (GameObject Root, SpatialPanel Panel) CreateScreen(string name, double widthM, double heightM)
         {
             var root = new GameObject(name);
+            // Parented under this controller's own GameObject (not reparented away by
+            // SpatialPanel.Build -- see that method's doc comment) so destroying this
+            // controller destroys every screen with it. Found as a real bug via a Step 12
+            // screenshot: before this fix, screens were independent root-level GameObjects
+            // that a test's TearDown never destroyed, so leftover screens from earlier tests
+            // bled visually into later ones (DECISIONS.md has the full story).
+            root.transform.SetParent(transform, false);
             root.SetActive(false);
             var panel = root.AddComponent<SpatialPanel>();
             double contentPaddingM = Math.Min(widthM, heightM) * 0.08; // allow-literal: content inset as a fraction of the smaller panel dimension, a layout choice, not a SPEC value

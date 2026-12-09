@@ -108,14 +108,10 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10 complete (see below). **Step 12 (patient-facing screens, one galaxy) in progress**,
-second item of Milestone A — WIP checkpoints so far: `ad1e286`/`559e094` (design tokens),
-`bed2dfb` (SpatialPanel/CogniButton/WcagContrast foundation), `f326d6d`
-(PatientFlowController, all patient screens), `SystemCheckController` (clinician System
-Check screen) in progress now. Single-line execution (see DEADLINE/EXECUTION MODE note at
-the top of this file) — Lines 2/3's WIP checkpoints wait to be merged in when this line
-reaches Step 13/15/14. No stop between steps; status posted every 2 steps and immediately
-if Milestone A is at risk.
+Step 10 and Step 12 complete (see below). **Step 13 next** (full analysis + Results
+Dashboard + screening-result card, incl. merging Line 3's WIP checkpoint into master first).
+Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this file). No stop
+between steps; status posted every 2 steps and immediately if Milestone A is at risk.
 
 **Step 10: DONE (2026-12-08).** Built in 4 parts given its size (SPEC §22's Step 10 row
 touches schema, scheduler, trial engine, analysis/screening-rule, consent code and System
@@ -270,13 +266,28 @@ Check) — all parts now complete, full suites green together:
   System Check gate, the four fixed screening sentences in `strings/en.json`. Full details
   above under "Step 10: DONE". 193/193 EditMode, 33/33 PlayMode, 95/95 pytest, all 0 failed/
   0 skipped.
+- Step 12: patient-facing screens for one galaxy. `SpatialPanel`/`CogniButton`/
+  `WcagContrast`/`ProceduralUiTextures` (world-space glass panels, SPEC §14.2), `StringTable`
+  (first runtime reader of `strings/en.json`), `PatientFlowController` (all ten patient
+  screens), `SystemCheckController` (clinician System Check gate, §12). Two real bugs found
+  via screenshots, not inferred from passing tests (full story in `DECISIONS.md`
+  2026-12-09): screens leaking across tests (GameObjects never parented, so a test's
+  teardown never destroyed them, bleeding into later screenshots); wrong `Transform.Find`
+  paths throwing `NullReferenceException`. Deliberately deferred, tracked in DECISIONS.md:
+  `SpatialPanel`'s background blur, icon-free text-only Instructions, the production
+  (non-test-gated) live-session hand-off, a minor button-overflow layout gap. 207/207
+  EditMode, 39/39 PlayMode (run without `-nographics`, since it renders), 95/95 pytest, all
+  0 failed/0 skipped. Full step report: `docs/step_reports/step_12.md`.
 
 ## Next
-**Building now, CONTINUOUS MODE, no stop.** Step 12 (SPEC §22): patient-facing screens for
-one galaxy (Welcome, Galaxy Selection, Mission Briefing, Instructions, Calibration,
-Countdown, Pause, Mission Complete/Ended Early, eye/mode selection, eye-patch confirmation
-UI), spatial-style glass-panel art direction (§14.2), sounds. Then Step 13, 15, 14, partial
-20, Windows build + demo guide (Milestone A) — see "Build order (reordered 2026-12-08)" above.
+**Building now, CONTINUOUS MODE, no stop.** Step 13 (SPEC §22): full analysis + Results
+Dashboard + screening-result card. First: merge Line 3's WIP checkpoint
+(`line3-step20-13`) into master, run full suites, fix until green, reconcile the two
+independently-built StringTable loaders into one (keep this session's
+`CogniVision.Core.Config.StringTable`, delete Line 3's duplicate + its tests) — then finish
+Step 13 on master. After that: Step 15 (merging Line 2's checkpoint the same way), Step 14,
+partial Step 20, Windows build + demo guide (Milestone A) — see "Build order (reordered
+2026-12-08)" above.
 
 ## Queued fixes (done 2026-11-27, after v2.12 was approved, before Step 9)
 

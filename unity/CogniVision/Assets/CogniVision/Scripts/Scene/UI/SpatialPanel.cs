@@ -45,7 +45,11 @@ namespace CogniVision.Scene.UI
         {
             _tokens = tokens;
 
-            transform.SetParent(null, false);
+            // Deliberately NOT reparenting here: Transform.position/rotation set world-space
+            // values regardless of parent, so a caller can keep this panel organized under
+            // its own hierarchy (e.g. PatientFlowController parents every screen under
+            // itself so destroying one GameObject cleans up all of them) without affecting
+            // where the panel actually appears.
             transform.position = forCamera.transform.position + forCamera.transform.forward * (float)tokens.PanelDistanceM;
             transform.rotation = forCamera.transform.rotation;
             _basePosition = transform.position;

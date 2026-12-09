@@ -2,6 +2,40 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-09 — Step 12 screenshots caught two real bugs (not inferred from tests passing)
+
+Same project pattern as Step 7's three bugs (DECISIONS.md 2026-11-25): "found only because
+an actual screenshot was captured and looked at, not inferred from the test passing." Both
+below were invisible to the PlayMode tests (which checked `CurrentState` transitions and
+text content, both of which were already correct) and only showed up as visibly broken
+screenshots.
+
+1. **Screen GameObjects leaked across tests, bleeding into later screenshots.**
+   `PatientFlowController.CreateScreen` created each screen (Welcome, Countdown, etc.) as an
+   independent root-level GameObject, never parented under the controller itself. A test's
+   `TearDown` destroying the controller's own GameObject therefore never destroyed the
+   screens it built, so later tests (and the screenshot capture) ran in a scene still full of
+   previous tests' leftover, supposedly-inactive screens at the same world position --
+   `SetActive(false)` was being called correctly, but on screens nobody ever cleaned up, so a
+   NEW controller's `ShowOnly` call only ever affected its OWN ten screens, leaving old ones
+   from earlier tests simultaneously visible. Fixed by parenting every screen under the
+   controller's own transform in `CreateScreen`, and removing `SpatialPanel.Build`'s
+   `transform.SetParent(null, false)` (unnecessary -- world position/rotation are set
+   explicitly regardless of parent, so it was only getting in the way of correct ownership).
+2. **`Transform.Find` paths were wrong.** `ShowMissionComplete`/countdown-number/calibration-
+   caption code searched for `"Content/X"`, but `SpatialPanel`'s actual hierarchy is
+   `PanelCanvas/PanelContent/X` (`Content` is a C# property name, not a GameObject name).
+   This silently returned `null` and the dependent code threw `NullReferenceException` the
+   moment it ran (`ShowMissionComplete`, the screenshot capture) -- never a quiet wrong value.
+
+**Known, non-blocking layout gap (not fixed, logged instead):** buttons on several screens
+visually extend slightly past the panel's rounded bottom edge (still fully visible and
+clickable, not a functional defect) -- needs a follow-up visual-layout pass once there is
+time to iterate on exact anchor/padding values, not chased further right now given the
+schedule. Also still true from the earlier Step 12 entry: `SpatialPanel`'s background blur
+is not implemented, Instructions' icons are text-only, and the production (non-test-gated)
+live-session hand-off is still open.
+
 ## 2026-12-09 (mid-morning) — Deadline moved to 2026-12-16; back to one line
 
 **Deadline:** moved again, from 2026-12-10 to **2026-12-16**. Full schedule (see

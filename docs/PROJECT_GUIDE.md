@@ -72,8 +72,8 @@ written until the team knows which headset model will be used.
 | 8 | First full working session, end to end | ✅ Done | `4f3a190` (+`c8633c7`) |
 | 9 | Lunar Frontier environment (cockpit, starfield, Moon, targets) + visual-quality pass | ✅ Done | `948b106` (+`cd94179`) |
 | 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/5) | — |
-| 12 | Patient-facing screens for one galaxy | ⏭️ Next (Milestone A, 2/5) | — |
-| 13 | Full analysis + Results Dashboard | ⬜ Not started (Milestone A, 3/5) | — |
+| 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/5) | — |
+| 13 | Full analysis + Results Dashboard | ⏭️ Next (Milestone A, 3/5) | — |
 | 15 | Data management: export, backup, restore, deletion | ⬜ Not started (Milestone A, 4/5) | — |
 | 14 | Rehabilitation training sessions | ⬜ Not started (Milestone A, 5/5) | — |
 | 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⬜ Not started (Milestone A) | — |
@@ -94,8 +94,8 @@ Windows build/E2E/DEMO_GUIDE) targets evening 2026-12-11, then a STOP for the us
 through `docs/HUMAN_CHECKS.md` before Milestone B starts; Milestone B targets evening
 2026-12-14; 2026-12-15 is the full §22.1 checklist day; 2026-12-16 is spare. The build order
 was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete,
-demo-ready product exists as early as possible. Step 10 is done; Step 12 (patient-facing
-screens) is in progress.
+demo-ready product exists as early as possible. Steps 10 and 12 are done; Step 13 (full
+analysis + dashboard) is next.
 
 ---
 
@@ -302,6 +302,20 @@ directly — the encrypted database is the single shared source of truth between
   guessed and is excluded from the screening result. **Built partly by a background
   specialist sub-session** (the confirmation scheduler and C# side) working in parallel with
   the main session (the Python side) on separate files, then checked and merged together.
+- **Step 12 — Patient-facing screens for one galaxy.** All ten patient screens (Welcome,
+  Galaxy Selection, Mission Briefing, Instructions, Calibration, Countdown, Paused,
+  Confirmation-phase-start, Mission Complete, Mission Ended Early) as real, working,
+  keyboard-navigable spatial-style world-space glass panels (section 14.2), plus the
+  clinician-facing System Check gate (section 12). **Two real bugs caught by looking at
+  actual screenshots, not by tests passing:** screen objects leaking across tests (never
+  parented under their controller, so a test's cleanup never destroyed them, and leftover
+  screens from earlier tests visibly bled into later screenshots); wrong internal lookup
+  paths that crashed the moment certain screens tried to update their own text. Three
+  things deliberately not done yet, tracked in `DECISIONS.md` rather than silently skipped:
+  the background blur behind each glass panel, icon-free text-only Instructions (no icon
+  art pipeline exists yet), and the wiring from these screens to a real (not test-only)
+  running session — that last one must be finished before the Windows-build end-to-end
+  test later in Milestone A.
 
 ---
 
@@ -310,10 +324,6 @@ directly — the encrypted database is the single shared source of truth between
 - **Step 11 — Scenery Director.** Background "scenery" asteroids drifting past between
   trials (decoration only — pressing Space during one is never counted as a response).
   Checked with: tests proving scenery never appears during an active trial window.
-- **Step 12 — Patient-facing screens.** The real on-screen menus for one galaxy (Welcome,
-  Instructions, Calibration, Countdown, Mission Complete, etc.).
-  Checked with: a full manual click-through, plus the visual-reference comparison already
-  used in Steps 7–9.
 - **Step 13 — Full analysis + dashboard.** The real clinician-facing Results Dashboard,
   session quality screen, and the "Mission Summary" game-progress card.
   Checked with: report-maths invariant tests and a dashboard-layout check.
