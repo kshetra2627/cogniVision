@@ -86,12 +86,16 @@ written until the team knows which headset model will be used.
 | 20 (rest) | Remaining polish + full §22.1 release checklist | ⬜ Not started (Milestone B, 6/6) | — |
 | VR | VR headset version (the final intended product) | ⬜ Not started — planned, unscheduled; waiting to be told which headset has arrived | — |
 
-**Current status:** the project switched to **CONTINUOUS MODE** on 2026-12-08 (deadline:
-complete product by evening 2026-12-09, final check/demo 2026-12-10) — building every
-remaining step in order, without stopping for approval between steps. The build order was
-also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete, demo-ready
-product exists as early as possible ("Milestone A"), with the rest ("Milestone B") after.
-Step 10 is done; Step 12 (patient-facing screens) is next.
+**Current status:** the project is in **CONTINUOUS MODE** (since 2026-12-08), building every
+remaining step in order, without stopping for approval between steps, on a **single line**
+(a brief 3-git-worktree parallel experiment on 2026-12-08/09 was dropped once the deadline
+moved out). **Final deadline: 2026-12-16.** Milestone A (Steps 12/13/15/14/20-partial +
+Windows build/E2E/DEMO_GUIDE) targets evening 2026-12-11, then a STOP for the user to work
+through `docs/HUMAN_CHECKS.md` before Milestone B starts; Milestone B targets evening
+2026-12-14; 2026-12-15 is the full §22.1 checklist day; 2026-12-16 is spare. The build order
+was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete,
+demo-ready product exists as early as possible. Step 10 is done; Step 12 (patient-facing
+screens) is in progress.
 
 ---
 

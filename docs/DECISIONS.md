@@ -2,6 +2,31 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-09 (mid-morning) — Deadline moved to 2026-12-16; back to one line
+
+**Deadline:** moved again, from 2026-12-10 to **2026-12-16**. Full schedule (see
+`docs/PROGRESS.md`'s DEADLINE note for the authoritative version): Milestone A
+(Steps 12/13/15/14/20-partial, Windows build+E2E+DEMO_GUIDE) by evening 2026-12-11, then a
+mandatory STOP to hand the user `docs/HUMAN_CHECKS.md`; Milestone B (16, 11, 18, 17, 19,
+rest of 20) by evening 2026-12-14; 2026-12-15 is the full §22.1 checklist with evidence;
+2026-12-16 is spare.
+
+**Execution mode:** back to a single line. The 2026-12-08/09 three-line git-worktree
+parallel experiment is dropped — its entire reason (racing an hours-away deadline) no
+longer applies with six more days available, and single-line execution removes the real
+risks that experiment surfaced (GPU contention on concurrent rendering tests; the
+account-wide rate limit hitting two subagents at once). Lines 2 (`line2-step15-14`, WIP
+checkpoint `581f6d1`) and Line 3 (`line3-step20-13`, WIP checkpoint) are not resumed as
+subagents; their work is absorbed into master one checkpoint at a time, when this session's
+single line of work reaches Step 13 (Line 3's checkpoint) and Steps 15/14 (Line 2's
+checkpoint), each merge followed by a full green suite run on master before continuing.
+The worktrees are removed once their work is merged in, not before. The GPU lock directory
+(`C:\CogniVisionGPULock`) was confirmed absent — nothing was left behind to clean up.
+
+**Still true, unchanged:** same exit criteria per step, same security rules, same
+PROVISIONAL-decision protocol for SPEC ambiguity, same status-update cadence, same
+demo-readiness rule at every merge to master.
+
 ## 2026-12-09 — Step 12: screens built, production session hand-off still open
 
 **What's deferred, and why.** `PatientFlowController` builds every required patient screen

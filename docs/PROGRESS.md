@@ -3,58 +3,45 @@
 **If resuming a new session:** read `/CLAUDE.md`, `/docs/SPEC.md`, `/docs/DECISIONS.md`,
 this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Current step"
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
-MODE): build every remaining step in order, without waiting for per-step approval. Deadline:
-complete product by evening of 2026-12-09, final check/demo on 2026-12-10. See the "Build
-order (reordered 2026-12-08)" section below for the actual step sequence — it is NOT the
-plain SPEC §22 numeric order.**
+MODE): build every remaining step in order, without waiting for per-step approval.**
 
-**PARALLEL EXECUTION, status as of 2026-12-09 09:33** (started 2026-12-08, user-approved,
-three git worktrees, each with its own imported Unity project + Python venv, branched from
-master @ `37045d9`). **Real deadline clarified: 2026-12-10, not 2026-12-09 14:00** (that was
-only an internal target) — plenty of runway, no more racing the clock.
-- `C:\Dev\CogniVision` (main checkout), branch `line1-step12` — Step 12 (patient screens).
-  Driven directly by this session. In progress.
-- `C:\Dev\CogniVision-line2`, branch `line2-step15-14` — Step 15 then Step 14.
-  **Commit `581f6d1` is a WIP CHECKPOINT ONLY, NOT A FINISHED STEP** — compiles clean (0
-  errors) but full suites were never run on it; it was committed because a shared-account
-  rate limit paused the background subagent mid-task (resets 2026-12-09 20:40). Do not
-  report Step 15/14 as done from this commit alone.
-- `C:\Dev\CogniVision-line3`, branch `line3-step20-13` — Step 20-partial then Step 13.
-  **Latest commit is a WIP CHECKPOINT ONLY, NOT A FINISHED STEP**, same reason (same rate
-  limit, same reset time). Step 20-partial's language/legal content was reported 16/16
-  passed by the subagent before it stopped, but this has not been independently re-verified
-  by the orchestrating session, and no full-suite run has happened on this checkpoint either.
-- **Revised plan (user instruction, 2026-12-09 09:33):** Line 1 finishes Step 12 completely
-  (full suites green) and merges to master. Line 1 then personally takes over Step 13: merge
-  Line 3's checkpoint into master first (full suites green after that merge, never red),
-  reconcile the two independently-built StringTable loaders into one (Line 1's
-  `CogniVision.Core.Config.StringTable` vs Line 3's own copy — delete the duplicate and its
-  tests, keep one), then finish Step 13 on master directly. After Step 13: Step 15, then
-  Step 14, using Line 2's checkpoint the same way (merge first, full suites green, then
-  finish on master). Lines 2 and 3 (as separate background subagents) stay paused until
-  20:40; at 20:40, resume only whichever of Step 15/14/20-partial Line 1 has not already
-  taken over, and no more lines than the rate limit allows.
-- **Demo-readiness rule (new, 2026-12-09):** at every merge to master, master must launch and
-  run one full session end to end with whatever exists so far (CLAUDE.md/DECISIONS.md
-  updated accordingly). `docs/DEMO_GUIDE.md` is kept current with exactly what can honestly
-  be shown right now, so a real demo exists on 2026-12-10 even if Milestone A's full scope
-  is not finished.
-- **Coordination rules (must be followed by whoever resumes any line):** a GPU/rendering
-  mutex at `C:\CogniVisionGPULock` (a plain directory, created via `mkdir` as an atomic
-  lock before any Unity run that renders real pixels, removed right after) — only one line
-  may render at a time, because concurrent batch-mode Unity instances fighting over one GPU
-  reproduces a real, already-seen failure (`RenderTexture.Create failed`, a null graphics
-  device) that looks exactly like a real bug. EditMode and non-rendering PlayMode runs need
-  no lock. `schema_enums.json`, `strings/en.json`, `design_tokens.json`,
-  `assessment_laptop*.json`/schemas, and everything under `Scripts/Generated/`/
-  `cv_analysis/generated/` are owned by this (Line 1/orchestrating) session only. Each line
-  merges into master only after master's own full suites pass (0 failed/0 skipped)
-  post-merge, one line at a time, never merging red.
-- See `docs/DECISIONS.md` 2026-12-08/2026-12-09 for the numeric justification and the rate-
-  limit/deadline-correction history.
+**DEADLINE, latest (2026-12-09, supersedes every earlier deadline note below): final
+deadline 2026-12-16.** Schedule:
+- **Milestone A** (Steps 12→13→15→14→20-partial→Windows build+E2E+DEMO_GUIDE): target
+  evening **2026-12-11**. **STOP at the end of Milestone A and give the user the
+  HUMAN_CHECKS list; wait for them before starting Milestone B.**
+- **Milestone B**, in order: Step 16 → Step 11 → Step 18 (three galaxies, one at a time,
+  each independently validated and committed) → Step 17 → Step 19 → rest of Step 20: target
+  evening **2026-12-14**.
+- **2026-12-15:** full §22.1 release checklist, item by item, with evidence; final
+  end-to-end test.
+- **2026-12-16:** spare.
 
-## Status: CONTINUOUS MODE, building toward Milestone A (real deadline 2026-12-10;
-2026-12-09 14:00 was only an internal target, corrected by the user 2026-12-09 09:33).
+**EXECUTION MODE: back to ONE line (single checkout), as of 2026-12-09.** The brief
+3-line parallel-worktree experiment (2026-12-08/09) is over — the new deadline removes the
+time pressure that motivated it. Do NOT resume Line 2 or Line 3 as background subagents.
+- `C:\Dev\CogniVision-line2` (branch `line2-step15-14`, commit `581f6d1`) and
+  `C:\Dev\CogniVision-line3` (branch `line3-step20-13`) hold **WIP CHECKPOINTS ONLY, NOT
+  FINISHED STEPS** — both compile clean but neither has had a full-suite run. When this
+  session's single line of work reaches Step 13, Step 15, and Step 14, absorb the matching
+  checkpoint into master one at a time: merge that branch, run full suites on master,
+  fix until green, commit — never merge red. Known reconciliation needed at the Step 13
+  merge: two independently-built `StringTable` loaders exist (this session's
+  `CogniVision.Core.Config.StringTable` vs. Line 3's own copy under
+  `CogniVision.Core.Strings` or similar) — keep one, delete the other and its tests.
+  Remove both extra worktrees once their work is merged in (not before).
+- The GPU/rendering mutex (`C:\CogniVisionGPULock`) is no longer needed with one line
+  running — nothing currently holds or creates it (confirmed absent 2026-12-09); no cleanup
+  action was required.
+- **Demo-readiness rule (still in force):** at every merge to master, master must launch and
+  run one full session end to end with whatever exists so far; `docs/DEMO_GUIDE.md` stays
+  current with exactly what can honestly be shown right now.
+- See `docs/DECISIONS.md` for the full history: the parallel-execution decision
+  (2026-12-08), the first deadline correction and rate-limit pause (2026-12-09 09:33), and
+  this second deadline change (2026-12-09, mid-morning).
+
+## Status: CONTINUOUS MODE, single line, building toward Milestone A (deadline
+2026-12-16; see the DEADLINE note above for the full Milestone A/B/checklist schedule).
 New quality rules active as of 2026-11-24 (see "Active quality rules" below) — zero skipped
 tests, visual reference matching from Step 7 on, and independent-reviewer milestones
 (originally after Steps 8/11/13/16/18 — **after the SPEC v2.12 renumbering (2026-11-27, see
@@ -66,13 +53,14 @@ wording to confirm the user population is resolved: adults suspected of or diagn
 glaucoma, not children (SPEC v2.12, 2026-11-27).**
 
 ## Build order (reordered 2026-12-08 — see DECISIONS.md for why)
-User-directed reorder: ship a complete, demo-ready product by the deadline rather than
-following SPEC §22's plain numeric order. Nothing is dropped or lowered in quality — only
-the order changes. Where a later step's feature is needed earlier (e.g. Galaxy Selection
-before progression exists), it is built correctly for one galaxy so the later step extends
-it without rewriting.
+User-directed reorder: ship a complete, demo-ready product early rather than following SPEC
+§22's plain numeric order. Nothing is dropped or lowered in quality — only the order
+changes. Where a later step's feature is needed earlier (e.g. Galaxy Selection before
+progression exists), it is built correctly for one galaxy so the later step extends it
+without rewriting.
 
-**Milestone A — complete, demo-ready product (target 2026-12-09 14:00):**
+**Milestone A — complete, demo-ready product (target evening 2026-12-11; STOP for
+HUMAN_CHECKS at the end, see DEADLINE note above):**
 1. Step 10 — per-eye sessions, adult consent, confirmation retest, screening rules
 2. Step 12 — patient-facing screens (one galaxy: Lunar Frontier only)
 3. Step 13 — full analysis, Results Dashboard, Session Quality, screening result card
@@ -83,7 +71,8 @@ it without rewriting.
 7. Windows standalone build (gitignored `Builds/`), full end-to-end session test, and
    `docs/DEMO_GUIDE.md`
 
-**Milestone B — after A, same quality bar, in this order:**
+**Milestone B — after A (and after the user checks HUMAN_CHECKS.md), same quality bar, in
+this order (target evening 2026-12-14):**
 8. Step 16 — mission progression and unlocks
 9. Step 11 — Scenery Director (background asteroids)
 10. Step 18 — the 3 other galaxies, one at a time, each independently validated against
@@ -119,9 +108,14 @@ it without rewriting.
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10 complete (see below). **CONTINUOUS MODE active — building Step 12 next** (patient-
-facing screens, one galaxy), second item of Milestone A. No stop between steps; status
-posted every 2 steps and immediately if Milestone A is at risk.
+Step 10 complete (see below). **Step 12 (patient-facing screens, one galaxy) in progress**,
+second item of Milestone A — WIP checkpoints so far: `ad1e286`/`559e094` (design tokens),
+`bed2dfb` (SpatialPanel/CogniButton/WcagContrast foundation), `f326d6d`
+(PatientFlowController, all patient screens), `SystemCheckController` (clinician System
+Check screen) in progress now. Single-line execution (see DEADLINE/EXECUTION MODE note at
+the top of this file) — Lines 2/3's WIP checkpoints wait to be merged in when this line
+reaches Step 13/15/14. No stop between steps; status posted every 2 steps and immediately
+if Milestone A is at risk.
 
 **Step 10: DONE (2026-12-08).** Built in 4 parts given its size (SPEC §22's Step 10 row
 touches schema, scheduler, trial engine, analysis/screening-rule, consent code and System
