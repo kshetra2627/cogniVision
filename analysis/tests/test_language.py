@@ -33,7 +33,7 @@ STRINGS_EN_PATH = (
 )
 STAGING_LEGAL_PATH = (
     REPO_ROOT / "unity" / "CogniVision" / "Assets" / "StreamingAssets" / "CogniVision"
-    / "strings" / "en_pending_orchestrator_merge.json"
+    / "strings" / "en.json"
 )
 
 

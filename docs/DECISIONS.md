@@ -2,6 +2,42 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-09 — Step 13 merge: Line 3's checkpoint merged, StringTable reconciled, one real
+language-scanner bug found and fixed
+
+Line 1 (this session) merged `line1-step12` into master (fast-forward, Step 12 complete),
+then merged `line3-step20-13`'s WIP checkpoint (Step 20-partial language/legal infra +
+privacy/terms content + Step 13 dashboard view-models, including a real, working
+`compute_visit_screening`/`ComputeVisitScreening` between-eye/visit combination function --
+saved real work for Step 13). The merge itself had no file conflicts (the two lines never
+touched the same files, per the parallel-execution rule).
+
+**StringTable reconciliation** (user instruction): two independently-built loaders existed
+-- this session's `CogniVision.Core.Config.StringTable` (simple, static, tuple-based
+substitution) and Line 3's `CogniVision.Core.Strings.StringTable` (instance-based, a real
+`{name}` template parser mirrored by `language_scan.py`, needed for the Step 20 language
+scanner to validate rendered text). Kept Line 3's (more capable, already has a Python
+mirror); migrated `PatientFlowController`/`SystemCheckController` and their tests to it;
+deleted the duplicate and its tests. Also merged `strings/en_pending_orchestrator_merge.json`
+(Line 3's staging file, created because `strings/en.json` was orchestrator-owned during the
+parallel run) into the real `strings/en.json`, updated every test that referenced the
+staging file to use the real one, deleted the staging file, and removed the now-dead
+`StringTable.Merged` fallback method that existed only to bridge the two files.
+
+**Real bug found while re-running the full suite after the merge** (not inferred from the
+merge "looking clean" -- found by actually running pytest): the Step 20 language scanner's
+patient-screen checks (`region_names`/`extra_words` in `forbidden_phrases.json`) used naive
+substring containment (`needle in haystack`) instead of whole-word matching. Short region
+codes like `"BR"` and words like `"age"` are literal substrings of entirely innocent English
+words -- `"break"` contains `"br"`, `"message"` contains `"age"` -- so the scanner flagged
+`patient.paused.message` ("Taking a short break…") as forbidden, a false positive that would
+have made the language test permanently red the moment any patient-facing sentence
+happened to contain one of these short substrings (extremely likely given the list includes
+2-letter codes). Fixed in both `language_scan.py` and `ForbiddenPhraseScanner.cs` with a
+`\bneedle\b` regex word-boundary match (identical fix mirrored in both languages, per the
+project's cross-language parity convention) -- never loosened the check or the forbidden-word
+list itself, found and fixed the actual bug in the matching logic.
+
 ## 2026-12-09 — Step 12 screenshots caught two real bugs (not inferred from tests passing)
 
 Same project pattern as Step 7's three bugs (DECISIONS.md 2026-11-25): "found only because

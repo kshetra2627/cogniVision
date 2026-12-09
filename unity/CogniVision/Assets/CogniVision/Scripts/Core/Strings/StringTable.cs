@@ -7,15 +7,10 @@ namespace CogniVision.Core.Strings
 {
     /// <summary>SPEC.md section 23.3 "Dynamic and exported text": text may only be composed
     /// from templates in strings/en.json with named placeholders. Engine-agnostic (takes raw
-    /// JSON text, like ConfigLoader), so it is testable without Play mode and works equally
-    /// for strings/en.json and the Step 20-partial staging file
-    /// (strings/en_pending_orchestrator_merge.json -- see docs/step_reports/step_20_partial.md
-    /// for why a staging file exists: strings/en.json is claimed by the orchestrating session
-    /// for this parallel build run and must not be edited directly from this branch). A
-    /// caller that needs keys from both loads each file into its own StringTable and tries
-    /// the staging one as a fallback (see <see cref="Merged"/>) until the orchestrator merges
-    /// the staging keys into strings/en.json, at which point the fallback becomes a no-op and
-    /// can be deleted.</summary>
+    /// JSON text, like ConfigLoader), so it is testable without Play mode. The only
+    /// implementation of this class (a second, independently-built one existed briefly
+    /// during the 2026-12-08/09 parallel-worktree build and was deleted at merge time,
+    /// DECISIONS.md "Step 13 merge").</summary>
     public sealed class StringTable
     {
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>();
@@ -79,16 +74,6 @@ namespace CogniVision.Core.Strings
                 }
             }
             return sb.ToString();
-        }
-
-        /// <summary>Combines a primary table with a fallback table (keys in `primary` win).
-        /// Used only during the Step 20-partial/Step 13 transition described above.</summary>
-        public static StringTable Merged(StringTable primary, StringTable fallback)
-        {
-            var merged = new StringTable();
-            foreach (var kvp in fallback._values) merged._values[kvp.Key] = kvp.Value;
-            foreach (var kvp in primary._values) merged._values[kvp.Key] = kvp.Value;
-            return merged;
         }
     }
 }

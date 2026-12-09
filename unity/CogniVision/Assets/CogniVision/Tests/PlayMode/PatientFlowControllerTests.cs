@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using CogniVision.Core.Json;
+using CogniVision.Core.Strings;
 using CogniVision.Scene.Galaxy;
 using CogniVision.Session.UI;
 
@@ -21,6 +22,9 @@ namespace CogniVision.Tests.PlayMode
         private static JsonValue LoadJson(string folder, string file) =>
             JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, folder, file)));
 
+        private static StringTable LoadStringTable(string folder, string file) =>
+            StringTable.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, folder, file)));
+
         private GameObject _cameraObject;
         private GameObject _flowObject;
         private PatientFlowController _flow;
@@ -31,7 +35,7 @@ namespace CogniVision.Tests.PlayMode
         {
             var config = LoadJson("config", "assessment_laptop.json");
             var designTokens = LoadJson("config", "design_tokens.json");
-            var stringsJson = LoadJson("strings", "en.json");
+            var strings = LoadStringTable("strings", "en.json");
             var catalog = GalaxyCatalog.FromJson(LoadJson("config", "galaxy_catalog.json"));
 
             _cameraObject = new GameObject("TestCamera");
@@ -40,7 +44,7 @@ namespace CogniVision.Tests.PlayMode
             _flowObject = new GameObject("PatientFlowUnderTest");
             _flow = _flowObject.AddComponent<PatientFlowController>();
             _flow.DebugIsApplicationFocusedOverride = () => true; // batch-mode test run cannot guarantee real OS focus
-            _flow.Build(camera, config, stringsJson, designTokens, catalog, hasSeenTutorial: false);
+            _flow.Build(camera, config, strings, designTokens, catalog, hasSeenTutorial: false);
 
             _keyboard = InputSystem.AddDevice<Keyboard>();
         }

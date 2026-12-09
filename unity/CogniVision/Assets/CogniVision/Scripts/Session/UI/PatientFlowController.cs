@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using CogniVision.Core.Config;
+using CogniVision.Core.Strings;
 using CogniVision.Core.Json;
 using CogniVision.Input;
 using CogniVision.Scene;
@@ -49,7 +49,7 @@ namespace CogniVision.Session.UI
         public State CurrentState { get; private set; }
 
         private Camera _camera;
-        private JsonValue _stringsJson;
+        private StringTable _strings;
         private JsonValue _designTokens;
         private SpatialUiTokens _spatialTokens;
         private Color _panelFill;
@@ -99,10 +99,10 @@ namespace CogniVision.Session.UI
         /// run cannot guarantee stays true. Production code never sets this.</summary>
         [NonSerialized] public System.Func<bool> DebugIsApplicationFocusedOverride;
 
-        public void Build(Camera camera, JsonValue config, JsonValue stringsJson, JsonValue designTokens, GalaxyCatalog catalog, bool hasSeenTutorial)
+        public void Build(Camera camera, JsonValue config, StringTable strings, JsonValue designTokens, GalaxyCatalog catalog, bool hasSeenTutorial)
         {
             _camera = camera;
-            _stringsJson = stringsJson;
+            _strings = strings;
             _designTokens = designTokens;
             _spatialTokens = DesignTokensLoader.LoadSpatialUiTokens(designTokens);
             (_panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
@@ -216,17 +216,17 @@ namespace CogniVision.Session.UI
         {
             var root = _screenRoots[State.MissionComplete];
             var flewPastText = root.transform.Find("PanelCanvas/PanelContent/FlewPast").GetComponent<TextMeshProUGUI>();
-            flewPastText.text = StringTable.Get(_stringsJson, "patient.mission_complete.flew_past", ("count", asteroidsFlownPast.ToString())); // allow-literal: string-table value with a runtime count substitution, not a literal itself
+            flewPastText.text = _strings.Render("patient.mission_complete.flew_past", new Dictionary<string, object> { ["count"] = asteroidsFlownPast }); // allow-literal: string-table value with a runtime count substitution, not a literal itself
 
             var unlockText = root.transform.Find("PanelCanvas/PanelContent/Unlocks").GetComponent<TextMeshProUGUI>();
             string unlocks = "";
             if (!string.IsNullOrEmpty(newGalaxyUnlockedName))
             {
-                unlocks += StringTable.Get(_stringsJson, "patient.mission_complete.new_galaxy_unlocked", ("name", newGalaxyUnlockedName)) + "\n";
+                unlocks += _strings.Render("patient.mission_complete.new_galaxy_unlocked", new Dictionary<string, object> { ["name"] = newGalaxyUnlockedName }) + "\n";
             }
             if (!string.IsNullOrEmpty(newShipUnlockedName))
             {
-                unlocks += StringTable.Get(_stringsJson, "patient.mission_complete.new_ship_unlocked", ("name", newShipUnlockedName));
+                unlocks += _strings.Render("patient.mission_complete.new_ship_unlocked", new Dictionary<string, object> { ["name"] = newShipUnlockedName });
             }
             unlockText.text = unlocks; // allow-literal: built above entirely from string-table values, not a literal itself
             ShowOnly(State.MissionComplete);
@@ -239,8 +239,8 @@ namespace CogniVision.Session.UI
         private void BuildWelcomeScreen()
         {
             var (root, panel) = CreateScreen("WelcomeScreen", widthM: 1.0, heightM: 0.6); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddHeading(panel.Content, StringTable.Get(_stringsJson, "patient.welcome.title"), TextAlignmentOptions.Center, 0f, 1f, 0.45f, 1f);
-            AddButton(panel.Content, "StartButton", StringTable.Get(_stringsJson, "patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.GalaxySelection));
+            AddHeading(panel.Content, _strings.GetRaw("patient.welcome.title"), TextAlignmentOptions.Center, 0f, 1f, 0.45f, 1f);
+            AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.GalaxySelection));
             _screenRoots[State.Welcome] = root;
         }
 
@@ -248,18 +248,18 @@ namespace CogniVision.Session.UI
         {
             var (root, panel) = CreateScreen("GalaxySelectionScreen", widthM: 1.1, heightM: 0.6); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
             AddHeading(panel.Content, _selectedGalaxy.DisplayName, TextAlignmentOptions.Center, 0f, 1f, 0.7f, 1f);
-            AddBodyText(panel.Content, StringTable.Get(_stringsJson, "patient.galaxy_selection.change_ship"), TextAlignmentOptions.Center, 0f, 1f, 0.45f, 0.65f, _textSecondary);
-            AddButton(panel.Content, "StartButton", StringTable.Get(_stringsJson, "patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.MissionBriefing));
+            AddBodyText(panel.Content, _strings.GetRaw("patient.galaxy_selection.change_ship"), TextAlignmentOptions.Center, 0f, 1f, 0.45f, 0.65f, _textSecondary);
+            AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.MissionBriefing));
             _screenRoots[State.GalaxySelection] = root;
         }
 
         private void BuildMissionBriefingScreen()
         {
             var (root, panel) = CreateScreen("MissionBriefingScreen", widthM: 1.2, heightM: 0.65); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            string briefingText = StringTable.Get(_stringsJson, _selectedMission.BriefingKey);
+            string briefingText = _strings.GetRaw(_selectedMission.BriefingKey);
             AddBodyText(panel.Content, briefingText, TextAlignmentOptions.Center, 0f, 1f, 0.55f, 0.95f, _textPrimary);
-            AddBodyText(panel.Content, StringTable.Get(_stringsJson, "patient.briefing.controls_reminder"), TextAlignmentOptions.Center, 0f, 1f, 0.35f, 0.5f, _textSecondary);
-            AddButton(panel.Content, "StartButton", StringTable.Get(_stringsJson, "patient.button.start"), 0.35f, 0f, 0.65f, 0.28f,
+            AddBodyText(panel.Content, _strings.GetRaw("patient.briefing.controls_reminder"), TextAlignmentOptions.Center, 0f, 1f, 0.35f, 0.5f, _textSecondary);
+            AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.35f, 0f, 0.65f, 0.28f,
                 () => ShowOnly(_hasSeenTutorial ? State.Calibration : State.Instructions));
             _screenRoots[State.MissionBriefing] = root;
         }
@@ -267,10 +267,10 @@ namespace CogniVision.Session.UI
         private void BuildInstructionsScreen()
         {
             var (root, panel) = CreateScreen("InstructionsScreen", widthM: 1.2, heightM: 0.7); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddBodyText(panel.Content, "1. " + StringTable.Get(_stringsJson, "patient.instructions.step1"), TextAlignmentOptions.Center, 0f, 1f, 0.75f, 0.92f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
-            AddBodyText(panel.Content, "2. " + StringTable.Get(_stringsJson, "patient.instructions.step2"), TextAlignmentOptions.Center, 0f, 1f, 0.58f, 0.75f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
-            AddBodyText(panel.Content, "3. " + StringTable.Get(_stringsJson, "patient.instructions.step3"), TextAlignmentOptions.Center, 0f, 1f, 0.41f, 0.58f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
-            AddButton(panel.Content, "StartButton", StringTable.Get(_stringsJson, "patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.Calibration));
+            AddBodyText(panel.Content, "1. " + _strings.GetRaw("patient.instructions.step1"), TextAlignmentOptions.Center, 0f, 1f, 0.75f, 0.92f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
+            AddBodyText(panel.Content, "2. " + _strings.GetRaw("patient.instructions.step2"), TextAlignmentOptions.Center, 0f, 1f, 0.58f, 0.75f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
+            AddBodyText(panel.Content, "3. " + _strings.GetRaw("patient.instructions.step3"), TextAlignmentOptions.Center, 0f, 1f, 0.41f, 0.58f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
+            AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.Calibration));
             _screenRoots[State.Instructions] = root;
         }
 
@@ -284,8 +284,8 @@ namespace CogniVision.Session.UI
             var fixation = fixationObject.AddComponent<FixationTarget>();
             fixation.Build(DesignTokensLoader.LoadFixationTokens(_designTokens), _spatialTokens.PanelDistanceM);
 
-            AddBodyText(panel.Content, StringTable.Get(_stringsJson, "patient.calibration.caption"), TextAlignmentOptions.Bottom, 0f, 1f, 0f, 0.4f, _textPrimary, name: "Caption");
-            var successText = AddHeading(panel.Content, StringTable.Get(_stringsJson, "patient.calibration.success"), TextAlignmentOptions.Center, 0f, 1f, 0.4f, 0.6f, name: "Success");
+            AddBodyText(panel.Content, _strings.GetRaw("patient.calibration.caption"), TextAlignmentOptions.Bottom, 0f, 1f, 0f, 0.4f, _textPrimary, name: "Caption");
+            var successText = AddHeading(panel.Content, _strings.GetRaw("patient.calibration.success"), TextAlignmentOptions.Center, 0f, 1f, 0.4f, 0.6f, name: "Success");
             successText.gameObject.SetActive(false);
 
             _screenRoots[State.Calibration] = root;
@@ -300,7 +300,7 @@ namespace CogniVision.Session.UI
         private void BuildCountdownScreen()
         {
             var (root, panel) = CreateScreen("CountdownScreen", widthM: 0.7, heightM: 0.5); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddHeading(panel.Content, StringTable.Get(_stringsJson, "patient.countdown.get_ready"), TextAlignmentOptions.Center, 0f, 1f, 0.55f, 0.85f);
+            AddHeading(panel.Content, _strings.GetRaw("patient.countdown.get_ready"), TextAlignmentOptions.Center, 0f, 1f, 0.55f, 0.85f);
             AddHeading(panel.Content, _countdownSeconds.ToString(), TextAlignmentOptions.Center, 0f, 1f, 0.15f, 0.5f, name: "Number");
             _screenRoots[State.Countdown] = root;
         }
@@ -314,14 +314,14 @@ namespace CogniVision.Session.UI
         private void BuildPausedScreen()
         {
             var (root, panel) = CreateScreen("PausedScreen", widthM: 0.9, heightM: 0.4); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddHeading(panel.Content, StringTable.Get(_stringsJson, "patient.paused.message"), TextAlignmentOptions.Center, 0f, 1f, 0f, 1f);
+            AddHeading(panel.Content, _strings.GetRaw("patient.paused.message"), TextAlignmentOptions.Center, 0f, 1f, 0f, 1f);
             _screenRoots[State.Paused] = root;
         }
 
         private void BuildConfirmationPhaseStartScreen()
         {
             var (root, panel) = CreateScreen("ConfirmationPhaseStartScreen", widthM: 0.9, heightM: 0.4); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddHeading(panel.Content, StringTable.Get(_stringsJson, "patient.confirmation_phase_start"), TextAlignmentOptions.Center, 0f, 1f, 0f, 1f);
+            AddHeading(panel.Content, _strings.GetRaw("patient.confirmation_phase_start"), TextAlignmentOptions.Center, 0f, 1f, 0f, 1f);
             _screenRoots[State.ConfirmationPhaseStart] = root;
         }
 
@@ -329,19 +329,19 @@ namespace CogniVision.Session.UI
         {
             var (root, panel) = CreateScreen("MissionCompleteScreen", widthM: 1.2, heightM: 0.8); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
             AddHeading(panel.Content, _selectedGalaxy.DisplayName, TextAlignmentOptions.Center, 0f, 1f, 0.85f, 1f);
-            AddHeading(panel.Content, StringTable.Get(_stringsJson, "patient.mission_complete.title"), TextAlignmentOptions.Center, 0f, 1f, 0.68f, 0.85f);
-            AddBodyText(panel.Content, StringTable.Get(_stringsJson, "patient.mission_complete.subtitle"), TextAlignmentOptions.Center, 0f, 1f, 0.56f, 0.68f, _textPrimary);
+            AddHeading(panel.Content, _strings.GetRaw("patient.mission_complete.title"), TextAlignmentOptions.Center, 0f, 1f, 0.68f, 0.85f);
+            AddBodyText(panel.Content, _strings.GetRaw("patient.mission_complete.subtitle"), TextAlignmentOptions.Center, 0f, 1f, 0.56f, 0.68f, _textPrimary);
             AddBodyText(panel.Content, "", TextAlignmentOptions.Center, 0f, 1f, 0.44f, 0.56f, _textPrimary, name: "FlewPast");
             AddBodyText(panel.Content, "", TextAlignmentOptions.Center, 0f, 1f, 0.28f, 0.44f, _textSecondary, name: "Unlocks");
-            AddButton(panel.Content, "ContinueButton", StringTable.Get(_stringsJson, "patient.button.continue"), 0.35f, 0f, 0.65f, 0.2f, () => ShowOnly(State.Welcome));
+            AddButton(panel.Content, "ContinueButton", _strings.GetRaw("patient.button.continue"), 0.35f, 0f, 0.65f, 0.2f, () => ShowOnly(State.Welcome));
             _screenRoots[State.MissionComplete] = root;
         }
 
         private void BuildMissionEndedEarlyScreen()
         {
             var (root, panel) = CreateScreen("MissionEndedEarlyScreen", widthM: 1.1, heightM: 0.55); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddBodyText(panel.Content, StringTable.Get(_stringsJson, "patient.mission_ended_early.message"), TextAlignmentOptions.Center, 0f, 1f, 0.4f, 0.9f, _textPrimary);
-            AddButton(panel.Content, "ContinueButton", StringTable.Get(_stringsJson, "patient.button.continue"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.Welcome));
+            AddBodyText(panel.Content, _strings.GetRaw("patient.mission_ended_early.message"), TextAlignmentOptions.Center, 0f, 1f, 0.4f, 0.9f, _textPrimary);
+            AddButton(panel.Content, "ContinueButton", _strings.GetRaw("patient.button.continue"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.Welcome));
             _screenRoots[State.MissionEndedEarly] = root;
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using CogniVision.Core.Json;
 
 namespace CogniVision.Core.Language
@@ -113,14 +114,14 @@ namespace CogniVision.Core.Language
             {
                 foreach (var region in _patientRegionNames)
                 {
-                    if (lowered.Contains(region.ToLowerInvariant()))
+                    if (ContainsWholeWord(lowered, region))
                     {
                         violations.Add($"patient-screen forbidden region name '{region}'");
                     }
                 }
                 foreach (var word in _patientExtraWords)
                 {
-                    if (lowered.Contains(word.ToLowerInvariant()))
+                    if (ContainsWholeWord(lowered, word))
                     {
                         violations.Add($"patient-screen forbidden word '{word}'");
                     }
@@ -128,6 +129,31 @@ namespace CogniVision.Core.Language
             }
 
             return violations;
+        }
+
+        /// <summary>Whole-word match, not substring containment -- mirrors
+        /// analysis/cv_analysis/language_scan.py's _contains_whole_word exactly. Real bug
+        /// found 2026-12-09 (DECISIONS.md "Step 13 merge"): short region codes like "BR" and
+        /// words like "age" are substrings of entirely innocent words ("break", "message"),
+        /// so a naive Contains check flagged ordinary patient-facing sentences as forbidden.
+        /// `\b` treats the hyphen in names like "Upper-left" as a non-word character, so the
+        /// whole hyphenated name still anchors correctly at both ends without extra handling.
+        ///
+        /// A punctuation-only needle (e.g. "%") has no `\w` character at all, so `\b` never
+        /// anchors meaningfully around it (there is no word/non-word transition to find at
+        /// the end of a string right after a symbol) -- a second real bug found while fixing
+        /// the first: the word-boundary fix alone made "72%" stop matching "%". Falls back
+        /// to plain substring containment for exactly that case, which carries no
+        /// false-positive risk for a bare symbol.</summary>
+        private static bool ContainsWholeWord(string haystackLower, string needle)
+        {
+            string needleLower = needle.ToLowerInvariant();
+            if (!Regex.IsMatch(needleLower, @"\w"))
+            {
+                return haystackLower.Contains(needleLower);
+            }
+            string pattern = @"\b" + Regex.Escape(needleLower) + @"\b";
+            return Regex.IsMatch(haystackLower, pattern);
         }
 
         private static bool MatchesWildcardPattern(string haystack, string[] parts)

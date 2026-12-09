@@ -1,6 +1,7 @@
 using System.IO;
 using UnityEngine;
 using CogniVision.Core.Json;
+using CogniVision.Core.Strings;
 using CogniVision.Scene.Galaxy;
 using CogniVision.Session.UI;
 
@@ -24,7 +25,7 @@ namespace CogniVision.Session
             var assessmentConfig = JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "assessment_laptop.json")));
             var displayProfile = JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "profiles", "laptop_display_default.json")));
             var designTokens = JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "design_tokens.json")));
-            var stringsJson = JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "strings", "en.json")));
+            var strings = StringTable.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "strings", "en.json")));
             var catalog = GalaxyCatalog.FromJson(JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "galaxy_catalog.json"))));
 
             var environmentObject = new GameObject("LunarFrontierEnvironment");
@@ -34,7 +35,7 @@ namespace CogniVision.Session
 
             var flowObject = new GameObject("PatientFlowController");
             var flow = flowObject.AddComponent<PatientFlowController>();
-            flow.Build(environment.MainCamera, assessmentConfig, stringsJson, designTokens, catalog, hasSeenTutorial: false);
+            flow.Build(environment.MainCamera, assessmentConfig, strings, designTokens, catalog, hasSeenTutorial: false);
 
             gameObject.AddComponent<GameViewResolutionNotice>().TargetCamera = environment.MainCamera;
         }

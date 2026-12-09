@@ -47,6 +47,61 @@
     "clinician.system_check.start_session": "START SESSION",
     "clinician.system_check.response_key_hint": "Press SPACE once to test the response key.",
 
-    "brief.lunar": "This mission heads through the Lunar Frontier to the Moon."
+    "brief.lunar": "This mission heads through the Lunar Frontier to the Moon.",
+
+    "privacy.title": "Privacy notice",
+    "privacy.version_date": "Version {version}, dated {date}. This is a draft for review by the project supervisor or institution.",
+    "privacy.intro": "This notice explains what information CogniVision: Space Escape stores when it is used for a screening or training session, and what happens to it.",
+    "privacy.data_stored": "What is stored: a pseudonymous patient code, session dates, which eye was tested, the session mode, the computed assessment statistics and screening result. No names, no age, and no date of birth are ever stored.",
+    "privacy.data_location": "Where it is stored: on this laptop only, inside an encrypted database. Nothing is sent over a network or to any cloud service.",
+    "privacy.who_can_see": "Who can see it: only clinician accounts set up on this installation, after signing in. Each account's access follows the role permissions set up by the administrator.",
+    "privacy.retention": "How long it is kept: reviewed on the retention schedule set in Settings. A clinician can review and act on that schedule at any time.",
+    "privacy.how_to_delete": "How to delete it: an administrator account can permanently delete a patient's record, including every stored session, from Settings.",
+    "privacy.non_diagnostic_disclaimer": "This prototype does not diagnose glaucoma. It is a screening-support tool: only an eye doctor can diagnose glaucoma, after any further tests this screening recommends.",
+    "privacy.consent_is_patients_own": "Consent is given by the adult patient themselves, never by a guardian on their behalf.",
+    "privacy.contact_intro": "Questions about this data can be directed to {organisation_name} ({contact_name}): {email}, {phone}.",
+    "privacy.contact_not_configured": "The contact details for this installation have not yet been set up. Ask the clinician responsible for this installation to complete this in Settings, About.",
+
+    "terms.title": "Terms of use",
+    "terms.version_date": "Version {version}, dated {date}. This is a draft for review by the project supervisor or institution.",
+    "terms.intro": "These terms apply to clinicians and patients using CogniVision: Space Escape on this installation.",
+    "terms.acceptable_use": "This application is a research and screening-support prototype. It is used only under the supervision of a trained clinician or operator, with the patient's own informed consent.",
+    "terms.non_diagnostic_disclaimer": "This prototype does not diagnose glaucoma. It is a screening-support tool: only an eye doctor can diagnose glaucoma, after any further tests this screening recommends.",
+    "terms.consent_is_patients_own": "Consent is given by the adult patient themselves, never by a guardian on their behalf.",
+    "terms.data_handling_reference": "See the Privacy notice for how session data is stored and protected on this installation.",
+    "terms.contact_intro": "Questions about these terms can be directed to {organisation_name} ({contact_name}): {email}, {phone}.",
+    "terms.contact_not_configured": "The contact details for this installation have not yet been set up. Ask the clinician responsible for this installation to complete this in Settings, About.",
+
+    "about.non_diagnostic_disclaimer": "This prototype does not diagnose glaucoma. It is a screening-support tool: only an eye doctor can diagnose glaucoma, after any further tests this screening recommends.",
+    "about.privacy_link": "Privacy notice",
+    "about.terms_link": "Terms of use",
+
+    "dashboard.footer_disclaimer": "Visual-response assessment prototype. For research and screening-support use only. Not a substitute for clinical visual-field testing.",
+    "dashboard.badge_mission_complete": "Mission: Complete",
+    "dashboard.badge_mission_ended_early": "Mission: Ended early",
+    "dashboard.badge_quality_ok": "Assessment quality: OK",
+    "dashboard.badge_quality_warning": "Assessment quality: WARNING",
+    "dashboard.badge_quality_invalid": "Assessment quality: INVALID",
+    "dashboard.badge_report_ready": "Report: Ready",
+    "dashboard.badge_report_pending": "Report: Pending",
+    "dashboard.badge_report_failed": "Report: Failed",
+    "dashboard.eye_badge_left": "Eye tested: Left",
+    "dashboard.eye_badge_right": "Eye tested: Right",
+    "dashboard.screening_card_this_eye_title": "Screening result (this eye)",
+    "dashboard.screening_card_visit_title": "Screening result (this visit, both eyes)",
+    "dashboard.screening_card_no_fellow_eye_note": "The other eye has not been tested within {visit_window_hours} hours, so only this eye's own result is shown.",
+    "dashboard.missed_pattern_sentence": "Most not-detected targets were in {region_names} ({count} of {total}).",
+    "dashboard.confirmation_table_title": "Confirmation results",
+    "dashboard.mission_summary_title": "Game summary (not part of the assessment)",
+    "dashboard.report_pending_retry": "Report generation pending. Retry.",
+
+    "training_report.title": "Training report",
+    "training_report.disclaimer": "Rehabilitation exercises. Effect on vision has not been established.",
+    "training_report.no_level_changes": "No region difficulty level changed in this session.",
+
+    "session_quality.title": "Session quality",
+    "session_quality.head_movement_not_measured": "Head movement: not measured.",
+
+    "export.disclaimer": "For research/screening-support use only; not a substitute for clinical visual-field testing."
   }
 }

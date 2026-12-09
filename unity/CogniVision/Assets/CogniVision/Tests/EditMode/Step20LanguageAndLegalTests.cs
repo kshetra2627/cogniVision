@@ -49,9 +49,9 @@ namespace CogniVision.Tests.EditMode
         [Test]
         public void StagingLegalStrings_ValidateAgainstStringsEnSchema()
         {
-            var configText = ReadConfig("strings", "en_pending_orchestrator_merge.json");
+            var configText = ReadConfig("strings", "en.json");
             var schemaText = ReadConfig("config", "schemas", "strings_en.schema.json");
-            Assert.DoesNotThrow(() => ConfigLoader.LoadAndValidate("en_pending_orchestrator_merge.json", configText, schemaText));
+            Assert.DoesNotThrow(() => ConfigLoader.LoadAndValidate("en.json", configText, schemaText));
         }
 
         // ---- ForbiddenPhraseScanner (mirrors Python test_language.py's examples) ----------
@@ -115,7 +115,7 @@ namespace CogniVision.Tests.EditMode
         [Test]
         public void StringTable_RendersNamedPlaceholders()
         {
-            var table = StringTable.Parse(ReadConfig("strings", "en_pending_orchestrator_merge.json"));
+            var table = StringTable.Parse(ReadConfig("strings", "en.json"));
             var rendered = table.Render("privacy.version_date", new Dictionary<string, object> { ["version"] = "1.0", ["date"] = "2026-12-08" });
             Assert.That(rendered, Does.Contain("1.0"));
             Assert.That(rendered, Does.Contain("2026-12-08"));
@@ -124,20 +124,20 @@ namespace CogniVision.Tests.EditMode
         [Test]
         public void StringTable_MissingPlaceholderValue_Throws()
         {
-            var table = StringTable.Parse(ReadConfig("strings", "en_pending_orchestrator_merge.json"));
+            var table = StringTable.Parse(ReadConfig("strings", "en.json"));
             Assert.Throws<KeyNotFoundException>(() => table.Render("privacy.version_date", new Dictionary<string, object>()));
         }
 
         [Test]
         public void StringTable_UnknownKey_Throws()
         {
-            var table = StringTable.Parse(ReadConfig("strings", "en_pending_orchestrator_merge.json"));
+            var table = StringTable.Parse(ReadConfig("strings", "en.json"));
             Assert.Throws<KeyNotFoundException>(() => table.GetRaw("no.such.key"));
         }
 
         // ---- LegalNoticeContent ---------------------------------------------------------
 
-        private static StringTable LoadLegalStrings() => StringTable.Parse(ReadConfig("strings", "en_pending_orchestrator_merge.json"));
+        private static StringTable LoadLegalStrings() => StringTable.Parse(ReadConfig("strings", "en.json"));
 
         [Test]
         public void PrivacyNotice_IncludesEveryRequiredElement()

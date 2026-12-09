@@ -29,7 +29,7 @@ def test_new_config_file_matches_its_schema(config_name, schema_name):
 
 
 def test_staging_legal_strings_file_matches_strings_en_schema():
-    instance = _load(STRINGS_DIR / "en_pending_orchestrator_merge.json")
+    instance = _load(STRINGS_DIR / "en.json")
     schema = _load(CONFIG_DIR / "schemas" / "strings_en.schema.json")
     jsonschema.validate(instance=instance, schema=schema)
 

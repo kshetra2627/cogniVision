@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CogniVision.Core.Json;
+using CogniVision.Core.Strings;
 using CogniVision.Scene.Galaxy;
 using CogniVision.Session.UI;
 
@@ -24,6 +25,9 @@ namespace CogniVision.Tests.PlayMode
 
         private static JsonValue LoadJson(string folder, string file) =>
             JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, folder, file)));
+
+        private static StringTable LoadStringTable(string folder, string file) =>
+            StringTable.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, folder, file)));
 
         private static void CaptureCameraToPng(Camera camera, string path)
         {
@@ -56,7 +60,7 @@ namespace CogniVision.Tests.PlayMode
             var assessmentConfig = LoadJson("config", "assessment_laptop.json");
             var displayProfile = LoadJson("profiles", "laptop_display_default.json");
             var designTokens = LoadJson("config", "design_tokens.json");
-            var stringsJson = LoadJson("strings", "en.json");
+            var strings = LoadStringTable("strings", "en.json");
             var catalog = GalaxyCatalog.FromJson(LoadJson("config", "galaxy_catalog.json"));
 
             var environmentObject = new GameObject("PreviewEnvironment");
@@ -66,7 +70,7 @@ namespace CogniVision.Tests.PlayMode
 
             var flowObject = new GameObject("PatientFlow");
             var flow = flowObject.AddComponent<PatientFlowController>();
-            flow.Build(environment.MainCamera, assessmentConfig, stringsJson, designTokens, catalog, hasSeenTutorial: false);
+            flow.Build(environment.MainCamera, assessmentConfig, strings, designTokens, catalog, hasSeenTutorial: false);
 
             string outDir = Path.Combine(RepoRoot, "docs", "screenshots", "step_12");
             Directory.CreateDirectory(outDir);

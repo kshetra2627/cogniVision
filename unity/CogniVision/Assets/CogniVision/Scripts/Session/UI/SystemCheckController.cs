@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using CogniVision.Core.Config;
 using CogniVision.Core.Json;
+using CogniVision.Core.Strings;
 using CogniVision.Input;
 using CogniVision.Scene;
 using CogniVision.Scene.UI;
@@ -49,7 +49,7 @@ namespace CogniVision.Session.UI
         public Toggle EyePatchToggle => _eyePatchToggle;
         public bool IsReadyToStart => AllRequiredChecksPass();
 
-        private JsonValue _stringsJson;
+        private StringTable _strings;
         private Color _panelLightFill;
         private Color _textPrimary;
         private Color _textSecondary;
@@ -71,9 +71,9 @@ namespace CogniVision.Session.UI
         /// called, since KeyboardResponseInput captures it at construction time.</summary>
         [NonSerialized] public Func<bool> DebugIsApplicationFocusedOverride;
 
-        public void Build(JsonValue stringsJson, JsonValue designTokens, string sessionMode, string eye, string responseKeyName, IReadOnlyList<CheckItem> dataChecks)
+        public void Build(StringTable strings, JsonValue designTokens, string sessionMode, string eye, string responseKeyName, IReadOnlyList<CheckItem> dataChecks)
         {
-            _stringsJson = stringsJson;
+            _strings = strings;
             _responseKeyName = responseKeyName;
             _dataChecks = dataChecks;
             (_panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
@@ -91,25 +91,25 @@ namespace CogniVision.Session.UI
             background.color = _panelLightFill;
 
             float y = 0.95f;
-            AddHeading(canvasObject.transform, StringTable.Get(_stringsJson, "clinician.system_check.title"), ref y);
+            AddHeading(canvasObject.transform, _strings.GetRaw("clinician.system_check.title"), ref y);
             AddBodyRow(canvasObject.transform, $"{sessionMode} — {eye}", ref y); // allow-literal: en-dash-free separator between two already-looked-up values, not user-facing copy text
 
             foreach (var item in _dataChecks)
             {
-                AddCheckRow(canvasObject.transform, StringTable.Get(_stringsJson, item.LabelKey), item.Passed, item.IsWarningOnly, ref y);
+                AddCheckRow(canvasObject.transform, _strings.GetRaw(item.LabelKey), item.Passed, item.IsWarningOnly, ref y);
             }
 
-            AddInteractiveCheckRow(canvasObject.transform, StringTable.Get(_stringsJson, "clinician.system_check.seated"), ref y, out _seatedToggle);
+            AddInteractiveCheckRow(canvasObject.transform, _strings.GetRaw("clinician.system_check.seated"), ref y, out _seatedToggle);
             _seatedToggle.onValueChanged.AddListener(v => { SeatedConfirmed = v; RefreshReadyState(); });
 
-            AddInteractiveCheckRow(canvasObject.transform, StringTable.Get(_stringsJson, "clinician.system_check.eye_patch"), ref y, out _eyePatchToggle);
+            AddInteractiveCheckRow(canvasObject.transform, _strings.GetRaw("clinician.system_check.eye_patch"), ref y, out _eyePatchToggle);
             _eyePatchToggle.onValueChanged.AddListener(v => { EyePatchConfirmed = v; RefreshReadyState(); });
 
             _responseKeyStatusText = AddBodyRow(canvasObject.transform,
-                StringTable.Get(_stringsJson, "clinician.system_check.response_key") + ": " + StringTable.Get(_stringsJson, "clinician.system_check.response_key_hint"),
+                _strings.GetRaw("clinician.system_check.response_key") + ": " + _strings.GetRaw("clinician.system_check.response_key_hint"),
                 ref y);
 
-            _startButton = AddButton(canvasObject.transform, StringTable.Get(_stringsJson, "clinician.system_check.start_session"), ref y, () => StartSessionRequested?.Invoke());
+            _startButton = AddButton(canvasObject.transform, _strings.GetRaw("clinician.system_check.start_session"), ref y, () => StartSessionRequested?.Invoke());
 
             _responseKeyProbe = new KeyboardResponseInput("<Keyboard>/" + _responseKeyName.ToLowerInvariant(), DebugIsApplicationFocusedOverride); // allow-literal: Input System binding path syntax, not a tunable value
             _responseKeyProbe.ResponseReceived += _ => OnResponseKeyPressed();
@@ -138,7 +138,7 @@ namespace CogniVision.Session.UI
             ResponseKeyTested = true;
             if (_responseKeyStatusText != null)
             {
-                _responseKeyStatusText.text = StringTable.Get(_stringsJson, "clinician.system_check.response_key") + ": OK"; // allow-literal: short inline status suffix, not user-facing copy text on its own
+                _responseKeyStatusText.text = _strings.GetRaw("clinician.system_check.response_key") + ": OK"; // allow-literal: short inline status suffix, not user-facing copy text on its own
             }
             RefreshReadyState();
         }

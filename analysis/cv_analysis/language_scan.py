@@ -43,6 +43,27 @@ def _is_allowed_exact(text: str, forbidden: dict) -> bool:
     return text in forbidden.get("allowed_exact_sentences", [])
 
 
+def _contains_whole_word(haystack_lower: str, needle: str) -> bool:
+    """Whole-word match, not substring containment. Real bug found 2026-12-09 (DECISIONS.md
+    "Step 13 merge"): short region codes like "BR" and words like "age" are substrings of
+    entirely innocent words ("break", "message"), so a naive `needle in haystack` check
+    flagged ordinary patient-facing sentences as forbidden. `\\b` treats the hyphen in names
+    like "Upper-left" as a non-word character, so the whole hyphenated name still anchors
+    correctly at both ends without extra handling.
+
+    A punctuation-only needle (e.g. "%") has no `\\w` character at all, so `\\b` never
+    anchors meaningfully around it (there is no word/non-word transition to find at the end
+    of a string right after a symbol) -- found as a second real bug while fixing the first:
+    the word-boundary fix alone made "72%" stop matching "%". Falls back to plain substring
+    containment for exactly that case, which carries no false-positive risk for a bare
+    symbol."""
+    needle_lower = needle.lower()
+    if not re.search(r"\w", needle_lower):
+        return needle_lower in haystack_lower
+    pattern = r"\b" + re.escape(needle_lower) + r"\b"
+    return re.search(pattern, haystack_lower) is not None
+
+
 def scan_text(text: str, forbidden: dict, *, patient_screen: bool = False) -> List[str]:
     """Returns a list of human-readable violation descriptions, empty if text is clean.
     If `text` exactly equals one of forbidden['allowed_exact_sentences'], it is skipped
@@ -72,10 +93,10 @@ def scan_text(text: str, forbidden: dict, *, patient_screen: bool = False) -> Li
     if patient_screen:
         extra = forbidden.get("patient_screen_additional_forbidden", {})
         for region in extra.get("region_names", []):
-            if region.lower() in lowered:
+            if _contains_whole_word(lowered, region):
                 violations.append(f"patient-screen forbidden region name '{region}'")
         for word in extra.get("extra_words", []):
-            if word.lower() in lowered:
+            if _contains_whole_word(lowered, word):
                 violations.append(f"patient-screen forbidden word '{word}'")
 
     return violations

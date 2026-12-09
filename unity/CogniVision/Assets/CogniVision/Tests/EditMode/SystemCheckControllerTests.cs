@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using CogniVision.Core.Json;
+using CogniVision.Core.Strings;
 using CogniVision.Session.UI;
 
 namespace CogniVision.Tests.EditMode
@@ -21,7 +22,7 @@ namespace CogniVision.Tests.EditMode
             }
         }");
 
-        private static JsonValue Strings() => JsonValue.Parse(@"{
+        private static StringTable Strings() => StringTable.Parse(@"{
             ""strings_version"": ""1"", ""locale"": ""en"",
             ""strings"": {
                 ""clinician.system_check.title"": ""SYSTEM CHECK"",
