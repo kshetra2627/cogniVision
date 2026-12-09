@@ -353,5 +353,60 @@ namespace CogniVision.Analysis
             // Rule 3: otherwise NO_FURTHER_TESTS_INDICATED.
             return new PerEyeScreeningResult { Result = "NO_FURTHER_TESTS_INDICATED", Reasons = new List<string>() };
         }
+
+        // ---- SPEC 18.5 between-eye check + visit-level combination [v2.13, Step 13] -------
+        // Mirrors analysis/cv_analysis/screening.py's compute_visit_screening exactly
+        // (section 23.1). [v2.13] "One function, every surface": the Results Dashboard and
+        // export code paths both call THIS method to get a visit result -- never a separate
+        // copy, never re-derived from raw numbers, never reworded (SPEC 18.5).
+
+        public sealed class EyeScreeningResult
+        {
+            public string Result; // FURTHER_TESTS_RECOMMENDED / NO_FURTHER_TESTS_INDICATED / REPEAT_TEST
+            public List<string> Reasons;
+            public decimal? OverallRate;
+        }
+
+        /// <summary>Called once per eye, from that eye's perspective: <paramref name="thisEyeResult"/>
+        /// is the eye whose card/row is being shown; <paramref name="fellowEyeResult"/> is the other
+        /// eye's already-computed per-eye result, or null if no fellow-eye session exists at all.
+        /// When there is no fellow eye, or the two sessions were not started within
+        /// `visit_window_hours` of each other, the visit result is just this eye's own result
+        /// (SPEC 18.5) -- no between-eye check runs. Otherwise the combined visit result follows
+        /// the fixed priority: FURTHER_TESTS_RECOMMENDED (either eye, or the between-eye rate
+        /// difference) beats REPEAT_TEST (either eye) beats NO_FURTHER_TESTS_INDICATED.</summary>
+        public static EyeScreeningResult ComputeVisitScreening(
+            EyeScreeningResult thisEyeResult,
+            EyeScreeningResult fellowEyeResult,
+            bool withinVisitWindow,
+            decimal betweenEyeDiffMin)
+        {
+            if (fellowEyeResult == null || !withinVisitWindow)
+            {
+                return new EyeScreeningResult { Result = thisEyeResult.Result, Reasons = new List<string>(thisEyeResult.Reasons) };
+            }
+
+            var recommendedReasons = new List<string>();
+            if (thisEyeResult.Result == "FURTHER_TESTS_RECOMMENDED") recommendedReasons.AddRange(thisEyeResult.Reasons);
+            if (fellowEyeResult.Result == "FURTHER_TESTS_RECOMMENDED") recommendedReasons.AddRange(fellowEyeResult.Reasons);
+
+            if (thisEyeResult.OverallRate.HasValue && fellowEyeResult.OverallRate.HasValue)
+            {
+                decimal diff = Math.Abs(thisEyeResult.OverallRate.Value - fellowEyeResult.OverallRate.Value);
+                if (diff >= betweenEyeDiffMin)
+                {
+                    recommendedReasons.Add($"Right eye and left eye detection rates differ by {FormatPercent(diff)}%");
+                }
+            }
+
+            if (recommendedReasons.Count > 0) return new EyeScreeningResult { Result = "FURTHER_TESTS_RECOMMENDED", Reasons = recommendedReasons };
+
+            var repeatReasons = new List<string>();
+            if (thisEyeResult.Result == "REPEAT_TEST") repeatReasons.AddRange(thisEyeResult.Reasons);
+            if (fellowEyeResult.Result == "REPEAT_TEST") repeatReasons.AddRange(fellowEyeResult.Reasons);
+            if (repeatReasons.Count > 0) return new EyeScreeningResult { Result = "REPEAT_TEST", Reasons = repeatReasons };
+
+            return new EyeScreeningResult { Result = "NO_FURTHER_TESTS_INDICATED", Reasons = new List<string>() };
+        }
     }
 }

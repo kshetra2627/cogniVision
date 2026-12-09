@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cognivision://schemas/forbidden_phrases.schema.json",
+  "title": "CogniVision config/forbidden_phrases.json",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["forbidden_phrases_version", "allowed_exact_sentences", "allowed_sentence_keys", "forbidden_phrases"],
+  "properties": {
+    "forbidden_phrases_version": { "type": "string", "minLength": 1 },
+    "allowed_exact_sentences": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "allowed_sentence_keys": { "type": "object" },
+    "forbidden_phrases": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "forbidden_regex_phrases": { "type": "object" },
+    "forbidden_characters": { "type": "object" },
+    "patient_screen_additional_forbidden": { "type": "object" },
+    "removed_from_forbidden_list_2026_12_08": { "type": "object" }
+  }
+}

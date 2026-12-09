@@ -1,11 +1,12 @@
-"""SPEC.md section 18.5: the per-eye screening result. Pure threshold logic over
-already-computed statistics -- never reads Patient.follow_up_outcome (that field is not even
-a parameter of this function, by construction, so it cannot be an input). The between-eye
-check and visit-level combination are explicitly Step 13 scope (SPEC section 22: "the
-dashboard screening-result card and the between-eye/visit combination function go into Step
-13"), not implemented here. Reason-string ordering is fixed by
-testdata/screening_fixture_01.json's "reason_ordering_convention" note, mirrored exactly by
-Scripts/Analysis/ReportStatistics.cs's ComputePerEyeScreening (section 23.1).
+"""SPEC.md section 18.5: the per-eye screening result, plus (Step 13) the between-eye check
+and visit-level combination function. Both are pure threshold logic over already-computed
+statistics -- never reads Patient.follow_up_outcome (that field is not even a parameter of
+either function, by construction, so it cannot be an input). Reason-string ordering is fixed
+by testdata/screening_fixture_01.json's "reason_ordering_convention" note, mirrored exactly by
+Scripts/Analysis/ReportStatistics.cs's ComputePerEyeScreening/ComputeVisitScreening (section
+23.1). [v2.13] compute_visit_screening is the ONE function called by both the Results
+Dashboard and export code paths to get a visit result (SPEC 18.5 "One function, every
+surface.") -- never re-derived or reworded by either caller.
 """
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import List, Optional, TypedDict
@@ -22,6 +23,13 @@ class ScreeningThresholds(TypedDict):
     hemifield_diff_min: Decimal
     min_trials_per_half: int
     overall_rate_min: Decimal
+    between_eye_diff_min: Decimal
+
+
+class EyeScreeningResult(TypedDict):
+    result: str  # FURTHER_TESTS_RECOMMENDED / NO_FURTHER_TESTS_INDICATED / REPEAT_TEST
+    reasons: List[str]
+    overall_rate: Optional[Decimal]
 
 
 def _pct(value: Decimal) -> str:
@@ -84,4 +92,58 @@ def compute_per_eye_screening(
         return {"result": "FURTHER_TESTS_RECOMMENDED", "reasons": reasons}
 
     # Rule 3: otherwise NO_FURTHER_TESTS_INDICATED.
+    return {"result": "NO_FURTHER_TESTS_INDICATED", "reasons": []}
+
+
+def compute_visit_screening(
+    this_eye_result: EyeScreeningResult,
+    fellow_eye_result: Optional[EyeScreeningResult],
+    within_visit_window: bool,
+    thresholds: ScreeningThresholds,
+) -> dict:
+    """SPEC 18.5 "Between-eye check" and "Visit result". Pure, stateless function of two
+    already-computed per-eye results (never does its own DB access, never stored anywhere --
+    SPEC 18.5 "computed on demand ... by every place that shows a visit result"). Called once
+    per eye, from that eye's perspective: `this_eye_result` is the eye whose card/row is being
+    shown, `fellow_eye_result` is the other eye's already-computed per-eye result (or None if
+    no fellow-eye session exists for this patient at all).
+
+    When there is no fellow eye, or the two sessions were not started within
+    `visit_window_hours` of each other, the "visit result" is just this eye's own result
+    (SPEC 18.5: "the visit result is reported as just that one eye's own result") -- no
+    between-eye check runs at all in that case.
+
+    When both exist and are within the visit window, the combined visit result is computed
+    per the fixed priority (SPEC 18.5 "Visit result"): FURTHER_TESTS_RECOMMENDED (either eye's
+    per-eye result was that, or the between-eye rate difference trips) beats REPEAT_TEST
+    (either eye's per-eye result was that) beats NO_FURTHER_TESTS_INDICATED. The between-eye
+    reason sentence's wording is fixed regardless of call order (SPEC 20/23.5 fixture:
+    "Right eye and left eye detection rates differ by N%")."""
+    if fellow_eye_result is None or not within_visit_window:
+        return {"result": this_eye_result["result"], "reasons": list(this_eye_result["reasons"])}
+
+    recommended_reasons: List[str] = []
+    if this_eye_result["result"] == "FURTHER_TESTS_RECOMMENDED":
+        recommended_reasons.extend(this_eye_result["reasons"])
+    if fellow_eye_result["result"] == "FURTHER_TESTS_RECOMMENDED":
+        recommended_reasons.extend(fellow_eye_result["reasons"])
+
+    this_rate = this_eye_result.get("overall_rate")
+    fellow_rate = fellow_eye_result.get("overall_rate")
+    if this_rate is not None and fellow_rate is not None:
+        diff = abs(this_rate - fellow_rate)
+        if diff >= thresholds["between_eye_diff_min"]:
+            recommended_reasons.append(f"Right eye and left eye detection rates differ by {_pct(diff)}%")
+
+    if recommended_reasons:
+        return {"result": "FURTHER_TESTS_RECOMMENDED", "reasons": recommended_reasons}
+
+    repeat_reasons: List[str] = []
+    if this_eye_result["result"] == "REPEAT_TEST":
+        repeat_reasons.extend(this_eye_result["reasons"])
+    if fellow_eye_result["result"] == "REPEAT_TEST":
+        repeat_reasons.extend(fellow_eye_result["reasons"])
+    if repeat_reasons:
+        return {"result": "REPEAT_TEST", "reasons": repeat_reasons}
+
     return {"result": "NO_FURTHER_TESTS_INDICATED", "reasons": []}

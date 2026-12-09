@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cognivision://schemas/app_settings.schema.json",
+  "title": "CogniVision config/app_settings.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["app_settings_version", "data_folder_name", "log_level", "clinician_contact"],
+  "properties": {
+    "app_settings_version": { "type": "string", "minLength": 1 },
+    "data_folder_name": { "type": "string", "minLength": 1 },
+    "log_level": { "enum": ["debug", "info", "warn", "error"] },
+    "clinician_contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organisation_name", "contact_name", "email", "phone"],
+      "description": "SPEC.md section 14.6: the contact for the responsible clinician or organisation shown on the Privacy notice and Terms of use screens. Never hardcoded in a screen or string template. Blank strings are valid until the installing clinic fills them in during setup; the Privacy/Terms screens show a clinician-visible placeholder notice when any field is blank, never a blank line to the reader.",
+      "properties": {
+        "organisation_name": { "type": "string" },
+        "contact_name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" }
+      }
+    }
+  }
+}
