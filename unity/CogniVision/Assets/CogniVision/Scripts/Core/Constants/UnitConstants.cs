@@ -12,6 +12,8 @@ namespace CogniVision.Core.Constants
         public const double DegToRad = Math.PI / 180.0;
         public const double RadToDeg = 180.0 / Math.PI;
         public const int MillisecondsPerSecond = 1000;
+        public const int SecondsPerDay = 86400;
+        public const long MillisecondsPerDay = (long)MillisecondsPerSecond * SecondsPerDay;
 
         /// <summary>SPEC.md section 5.1 R1/G6: each of the 8 canonical regions spans a 45-degree sector.</summary>
         public const double RegionSectorDeg = 45.0;

@@ -122,6 +122,28 @@ def test_session_not_found_exits_4(fixture_db):
     assert proc.stdout == ""
 
 
+def test_training_mode_session_is_rejected(fixture_db):
+    """SPEC.md section 19.3: analyze.py must never run the assessment-shaped report
+    pipeline on a training session -- Unity builds and stores that report itself. This is
+    a defensive guard, not the normal path (step 14)."""
+    conn = sqlcipher3.connect(str(fixture_db))
+    conn.execute(f"PRAGMA key = \"x'{TEST_KEY_HEX}'\";")
+    conn.execute(f"PRAGMA cipher_compatibility = {security_constants.SQLCIPHER_COMPATIBILITY_VERSION};")
+    config_snapshot = json.dumps({"config": {"config_version": "2.10"}})
+    conn.execute(
+        "INSERT INTO Session VALUES ('sess-training', 'CV-ABC123', 'training', 'left', 'laptop_display', 'complete', 0, ?, 1);",
+        (config_snapshot,),
+    )
+    conn.commit()
+    conn.close()
+
+    proc = run_analyze(fixture_db, "sess-training", TEST_KEY_HEX)
+
+    assert proc.returncode == 1
+    assert proc.stdout == ""  # SPEC 2.4: nothing but the JSON envelope on stdout, ever
+    assert "training" in proc.stderr
+
+
 def test_stdout_is_exactly_one_json_line(fixture_db):
     """SPEC 2.4: 'writes one JSON envelope to stdout and nothing else. All diagnostics go
     to stderr.' A later step's Unity-side parser must be able to trust this."""

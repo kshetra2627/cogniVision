@@ -14,7 +14,8 @@
         "CogniVision.Generated",
         "CogniVision.Session",
         "CogniVision.Scene",
-        "CogniVision.Scene.Galaxy"
+        "CogniVision.Scene.Galaxy",
+        "CogniVision.UI.Clinician"
     ],
     "includePlatforms": [
         "Editor"
