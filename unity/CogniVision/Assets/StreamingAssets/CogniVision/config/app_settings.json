@@ -1,7 +1,8 @@
 {
-  "app_settings_version": "1.0",
+  "app_settings_version": "1.1",
   "data_folder_name": "CogniVision",
   "log_level": "info",
+  "idle_lock_minutes": 15,
   "clinician_contact": {
     "organisation_name": "",
     "contact_name": "",

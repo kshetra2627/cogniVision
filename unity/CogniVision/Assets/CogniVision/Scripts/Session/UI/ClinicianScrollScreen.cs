@@ -142,6 +142,17 @@ namespace CogniVision.Session.UI
 
         public TextMeshProUGUI AddHeading(string text) => AddRow(text, _textPrimary, fontSize: 24f, bold: true); // allow-literal: clinician-screen heading size, a visual-design choice, not a SPEC-mandated patient-screen minimum
 
+        /// <summary>Destroys every row/card/field added so far, so a multi-stage screen
+        /// (SPEC 17.4 first-run setup: create admin -> show recovery key -> re-type it) can
+        /// rebuild its content in place rather than needing a second canvas/camera.</summary>
+        public void ClearContent()
+        {
+            for (int i = Content.childCount - 1; i >= 0; i--)
+            {
+                UnityEngine.Object.DestroyImmediate(Content.GetChild(i).gameObject);
+            }
+        }
+
         public RectTransform AddSpacer(float height)
         {
             var spacerObject = new GameObject("Spacer", typeof(RectTransform));
@@ -266,6 +277,95 @@ namespace CogniVision.Session.UI
             containerRt.sizeDelta = new Vector2(width, height);
             containerObject.AddComponent<LayoutElement>().minWidth = width; // allow-literal: keeps the HorizontalLayoutGroup from shrinking this child, not a tunable value
             return containerRt;
+        }
+
+        /// <summary>A single-line text entry field (username, password, patient code, typed
+        /// confirmation phrase, etc.) -- the one place a `TMP_InputField` is built in this
+        /// codebase, so every clinician screen that needs typed input shares the same look
+        /// and behavior. `isPassword` switches to `ContentType.Password` (masked characters);
+        /// SPEC 17.1/17.5 never asks for anything fancier than that.</summary>
+        public TMP_InputField AddTextField(string placeholder, bool isPassword = false)
+        {
+            var fieldObject = new GameObject("TextField", typeof(RectTransform));
+            fieldObject.transform.SetParent(Content, false);
+            fieldObject.AddComponent<LayoutElement>().minHeight = 40f; // allow-literal: text field row height, a layout choice, not a SPEC value
+
+            var background = fieldObject.AddComponent<Image>();
+            background.color = Color.white;
+            background.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.2f), 0.2f); // allow-literal: corner-radius fraction, matches CogniButton's own rounding convention, not a SPEC value
+            background.type = Image.Type.Sliced;
+
+            var textAreaObject = new GameObject("TextArea", typeof(RectTransform));
+            textAreaObject.transform.SetParent(fieldObject.transform, false);
+            var textAreaRt = (RectTransform)textAreaObject.transform;
+            textAreaRt.anchorMin = Vector2.zero;
+            textAreaRt.anchorMax = Vector2.one;
+            textAreaRt.offsetMin = new Vector2(12f, 6f); // allow-literal: text field inner padding, a layout choice, not a SPEC value
+            textAreaRt.offsetMax = new Vector2(-12f, -6f); // allow-literal: text field inner padding, a layout choice, not a SPEC value
+            textAreaObject.AddComponent<RectMask2D>();
+
+            var placeholderObject = new GameObject("Placeholder", typeof(RectTransform));
+            placeholderObject.transform.SetParent(textAreaObject.transform, false);
+            var placeholderRt = (RectTransform)placeholderObject.transform;
+            placeholderRt.anchorMin = Vector2.zero;
+            placeholderRt.anchorMax = Vector2.one;
+            placeholderRt.offsetMin = Vector2.zero;
+            placeholderRt.offsetMax = Vector2.zero;
+            var placeholderText = placeholderObject.AddComponent<TextMeshProUGUI>();
+            placeholderText.text = placeholder; // allow-literal: caller-supplied string-table value, not a literal itself
+            placeholderText.color = new Color(0.5f, 0.5f, 0.5f, 1f); // allow-literal: standard placeholder-text gray, a visual-design choice, not a SPEC value
+            placeholderText.fontStyle = FontStyles.Italic;
+            placeholderText.fontSize = 16f; // allow-literal: text field font size, a visual-design choice, not a SPEC value
+
+            var textObject = new GameObject("Text", typeof(RectTransform));
+            textObject.transform.SetParent(textAreaObject.transform, false);
+            var textRt = (RectTransform)textObject.transform;
+            textRt.anchorMin = Vector2.zero;
+            textRt.anchorMax = Vector2.one;
+            textRt.offsetMin = Vector2.zero;
+            textRt.offsetMax = Vector2.zero;
+            var inputText = textObject.AddComponent<TextMeshProUGUI>();
+            inputText.color = _textPrimary;
+            inputText.fontSize = 16f; // allow-literal: text field font size, a visual-design choice, not a SPEC value
+
+            var inputField = fieldObject.AddComponent<TMP_InputField>();
+            inputField.textViewport = textAreaRt;
+            inputField.textComponent = inputText;
+            inputField.placeholder = placeholderText;
+            inputField.contentType = isPassword ? TMP_InputField.ContentType.Password : TMP_InputField.ContentType.Standard;
+            return inputField;
+        }
+
+        /// <summary>A labelled checkbox row (e.g. SPEC 12/18.1's eye-patch confirmation).
+        /// Same row-with-a-control layout as AddTextField, just a Toggle instead.</summary>
+        public Toggle AddToggleRow(string label)
+        {
+            var rowObject = new GameObject("ToggleRow", typeof(RectTransform));
+            rowObject.transform.SetParent(Content, false);
+            rowObject.AddComponent<LayoutElement>().minHeight = 32f; // allow-literal: toggle row height, a layout choice, not a SPEC value
+            var horizontalLayout = rowObject.AddComponent<HorizontalLayoutGroup>();
+            horizontalLayout.spacing = 8f; // allow-literal: gap between checkbox and label, a layout choice, not a SPEC value
+            horizontalLayout.childControlWidth = true;
+            horizontalLayout.childControlHeight = true;
+            horizontalLayout.childForceExpandHeight = true;
+
+            var toggleObject = new GameObject("Toggle", typeof(RectTransform));
+            toggleObject.transform.SetParent(rowObject.transform, false);
+            toggleObject.AddComponent<LayoutElement>().preferredWidth = 24f; // allow-literal: checkbox width, a layout choice, not a SPEC value
+            var toggleImage = toggleObject.AddComponent<Image>();
+            toggleImage.color = Color.white;
+            var toggle = toggleObject.AddComponent<Toggle>();
+            toggle.targetGraphic = toggleImage;
+
+            var labelObject = new GameObject("Label", typeof(RectTransform));
+            labelObject.transform.SetParent(rowObject.transform, false);
+            var labelText = labelObject.AddComponent<TextMeshProUGUI>();
+            labelText.text = label; // allow-literal: caller-supplied string-table value, not a literal itself
+            labelText.color = _textPrimary;
+            labelText.fontSize = 16f; // allow-literal: toggle-row label size, a visual-design choice, not a SPEC value
+            labelObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            return toggle;
         }
 
         public CogniButton AddButton(string label, Action onClick)

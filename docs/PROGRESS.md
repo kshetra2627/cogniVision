@@ -65,9 +65,11 @@ HUMAN_CHECKS at the end, see DEADLINE note above):**
 3. Step 13 — full analysis, Results Dashboard, Session Quality, screening result card
 4. Step 15 — export, backup, restore, deletion, retention, account management
 5. Step 14 — rehabilitation training sessions
-6. Step 20 (partial) — privacy policy/terms screens, app icon, splash off, tutorial, §20
+6. Step 13b — clinician shell (Login/Home/Patient detail/Settings/Start-session/System
+   Check gate/About) and a production (non-test-gated) session controller
+7. Step 20 (partial) — privacy policy/terms screens, app icon, splash off, tutorial, §20
    language test, asset licences complete (rest of Step 20 deferred to Milestone B)
-7. Windows standalone build (gitignored `Builds/`), full end-to-end session test, and
+8. Windows standalone build (gitignored `Builds/`), full end-to-end session test, and
    `docs/DEMO_GUIDE.md`
 
 **Milestone B — after A (and after the user checks HUMAN_CHECKS.md), same quality bar, in
@@ -107,10 +109,34 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10, Step 12, Step 13, Step 15 and Step 14 all complete (see below). **Partial Step 20
-next** (release-critical polish items), then Windows build + demo guide (Milestone A, final
-item). Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this file). No
-stop between steps; status posted every 2 steps and immediately if Milestone A is at risk.
+Step 10, Step 12, Step 13, Step 15, Step 14 and Step 13b all complete (see below). **Partial
+Step 20 next** (release-critical polish items), then Windows build + demo guide (Milestone
+A, final item). Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this
+file). No stop between steps; status posted every 2 steps and immediately if Milestone A is
+at risk.
+
+**Updated Milestone A estimate (2026-12-10, after Step 13b):** on pace for the evening
+2026-12-11 target. Step 13b was the largest remaining unknown (full clinician shell plus a
+production session controller, inserted ahead of schedule at the user's direction); with it
+done, only partial Step 20 (privacy/terms screens, app icon, splash, tutorial, §20 language
+test, asset licences) and the Windows build + end-to-end test + DEMO_GUIDE remain before the
+Milestone A stop.
+
+**Step 13b: DONE (2026-12-10).** Clinician shell (First-run, Login, Home, Patient detail,
+Start session, System Check gate, Results/reports, Settings, About, Logout, inactivity
+auto-lock) and a production (non-test-gated) session controller sharing its trial-engine
+core with the test-only `LiveSessionController` through a new `SessionEngine` class. Plus
+three required security fixes: exception messages no longer embed patient codes/session-
+id pairs/usernames/passwords/keys anywhere in `Scripts/`; `CvLog` now enforces SPEC §17.6's
+message-catalog/parameter-allowlist rule at compile time instead of trusting callers, with
+`tools/check_hardcoding.py` failing on any `Debug.Log*` call outside it; `idle_lock_minutes`
+given schema bounds. Found and fixed, while building the required
+"release build contains no `_fast.json` config" test, that the fast-timing test configs
+actually shipped in StreamingAssets (packaged into every build regardless of `#if` guards)
+— relocated them to a genuinely Player-build-excluded test-data folder. 336/336 EditMode,
+45/45 PlayMode (run without `-nographics`), 128/128 pytest, all 0 failed/0 skipped. Full
+step report: `docs/step_reports/step_13b.md`; full reasoning for every PROVISIONAL point and
+security fix: `docs/DECISIONS.md` 2026-12-10 "Step 13b".
 
 **Step 14: DONE (2026-12-10).** Line 2's merged checkpoint already built and unit-tested
 every standalone SPEC §19 piece (region weighting, per-region levels, trial generator,

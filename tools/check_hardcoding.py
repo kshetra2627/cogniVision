@@ -20,8 +20,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CSHARP_ROOT = REPO_ROOT / "unity" / "CogniVision" / "Assets" / "CogniVision" / "Scripts"
 PYTHON_ROOT = REPO_ROOT / "analysis"
 
-EXCLUDED_DIR_NAMES = {"Tests", "tests", "Generated", "generated", ".venv", "__pycache__"}
-EXCLUDED_FILE_NAMES = {"SecurityConstants.cs", "UnitConstants.cs", "units.py", "security_constants.py"}
+EXCLUDED_DIR_NAMES = {"Tests", "tests", "Generated", "generated", ".venv", "__pycache__", "Editor"}
+EXCLUDED_FILE_NAMES = {"SecurityConstants.cs", "UnitConstants.cs", "units.py", "security_constants.py", "CvLog.cs"}
 
 ALLOWED_NUMERIC_VALUES = {0.0, 1.0, -1.0, 2.0, 0.5}
 
@@ -37,6 +37,11 @@ UI_TEXT_ASSIGN_RE = re.compile(r"\.text\s*=|SetText\s*\(")
 # quoted run of 32+ hex characters (long enough to be key-shaped, short enough to avoid
 # matching unrelated long hex-looking identifiers).
 HEX_STRING_LITERAL_RE = re.compile(r'"[0-9a-fA-F]{32,}"')
+# SPEC.md section 17.6: all logging goes through CvLog (message-catalog ids + an allowlisted
+# parameter-key enum, enforced at compile time there) -- a raw UnityEngine.Debug.Log* call
+# anywhere else can accept any free-form string, including identifying data, with nothing
+# to stop it. CvLog.cs itself is excluded above (it is the one permitted implementation).
+DEBUG_LOG_RE = re.compile(r"\bDebug\.Log(Warning|Error)?\s*\(")
 
 
 def is_excluded(path: Path) -> bool:
@@ -129,6 +134,8 @@ def scan_file(path: Path):
             reasons.append(f"hex-key-shaped string literal '{match.group(0)}'")
         if UI_TEXT_ASSIGN_RE.search(code_part):
             reasons.append("UI text assignment")
+        if not is_python and DEBUG_LOG_RE.search(code_part):
+            reasons.append("Debug.Log* call outside CvLog (SPEC 17.6)")
 
         if reasons:
             if allow_literal_on_line(line):

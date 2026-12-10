@@ -17,6 +17,8 @@ namespace CogniVision.Tests.PlayMode
     /// instead) so this runs in a few real seconds.</summary>
     public class LiveSessionControllerTests
     {
+        private static string TestConfigDir => System.IO.Path.Combine(Application.dataPath, "CogniVision", "Tests", "PlayMode", "TestData", "config");
+
         /// <summary>SPEC.md section 22 Step 10 exit criterion: "a PlayMode test proving a
         /// flagged region actually gets confirmation trials in a live session." Uses
         /// assessment_laptop_quicktest_fast_confirmation.json (16 trials = 2 per region, so
@@ -33,6 +35,7 @@ namespace CogniVision.Tests.PlayMode
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
             controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast_confirmation.json"; // allow-literal: test-only fast-timing config, never used by the real scene
+            controller.DebugConfigDirectoryOverride = TestConfigDir;
 
             float elapsed = 0f;
             // allow-literal: test safety timeout, not a SPEC value. Generous because this
@@ -75,6 +78,7 @@ namespace CogniVision.Tests.PlayMode
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
             controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json"; // allow-literal: test-only fast-timing config, never used by the real scene
+            controller.DebugConfigDirectoryOverride = TestConfigDir;
 
             float elapsed = 0f;
             const float pressIntervalSeconds = 0.12f; // allow-literal: test-only poll interval, not a SPEC value
@@ -125,6 +129,7 @@ namespace CogniVision.Tests.PlayMode
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
             controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json"; // allow-literal: test-only fast-timing config, never used by the real scene
+            controller.DebugConfigDirectoryOverride = TestConfigDir;
 
             try
             {
@@ -178,6 +183,7 @@ namespace CogniVision.Tests.PlayMode
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true;
             controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json";
+            controller.DebugConfigDirectoryOverride = TestConfigDir;
 
             float elapsed = 0f;
             const float pressIntervalSeconds = 0.05f; // allow-literal: shorter than the fast config's inter-trial window so several presses land inside it, not a SPEC value
@@ -213,6 +219,70 @@ namespace CogniVision.Tests.PlayMode
 
                 Assert.That(controller.DebugResultsText, Does.Contain($"Stray presses: {strayEvents}"),
                     "the results screen must show the same stray-press count the session actually logged");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+            }
+        }
+
+        /// <summary>SPEC 7.5/13.1/17.5 (Step 13b): "Esc is allowed at any time during the
+        /// patient flow. It opens the password overlay and pauses the session immediately."
+        /// Proves the real wiring (KeyboardClinicianControls -> SessionEngine), not just the
+        /// already-unit-tested pause/resume mechanics in isolation: a real simulated Esc key
+        /// event closes the in-flight trial as invalid (clinician_pause), the session does
+        /// not advance on its own the way a focus-regain would, and only resumes once the
+        /// owner calls DebugResumeAfterClinicianAuthenticated() (standing in for the real
+        /// password check, which is Authorization's job, not SessionEngine's).</summary>
+        [UnityTest]
+        public IEnumerator LiveSession_EscPressed_ClosesInFlightTrialAsClinicianPause_ThenResumesAfterAuthentication()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var controllerObject = new GameObject("TestLiveSessionControllerClinicianPause");
+            var controller = controllerObject.AddComponent<LiveSessionController>();
+            controller.DebugIsApplicationFocusedOverride = () => true;
+            controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json";
+            controller.DebugConfigDirectoryOverride = TestConfigDir;
+
+            try
+            {
+                // Let the first trial begin, then press Esc mid-trial.
+                yield return new WaitForSecondsRealtime(0.1f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                InputSystem.Update();
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.Update();
+                yield return null;
+
+                Assert.That(controller.DebugCountTrialsWithInvalidReason("clinician_pause"), Is.EqualTo(1),
+                    "the trial in progress when Esc was pressed must be recorded invalid (clinician_pause)");
+                Assert.That(controller.IsSessionComplete, Is.False, "pausing must not complete the session");
+
+                // Unlike focus-lost, a clinician pause does NOT auto-resume -- it waits for
+                // authentication. Give it a moment to prove it really is stuck.
+                yield return new WaitForSecondsRealtime(0.3f);
+                Assert.That(controller.IsSessionComplete, Is.False, "a clinician pause must not resume on its own");
+
+                controller.DebugResumeAfterClinicianAuthenticated();
+
+                float elapsed = 0f;
+                const float pressIntervalSeconds = 0.12f; // allow-literal: test-only poll interval, not a SPEC value
+                const float timeoutSeconds = 30f; // allow-literal: test safety timeout, not a SPEC value
+                while (!controller.IsSessionComplete && elapsed < timeoutSeconds)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                    InputSystem.Update();
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    InputSystem.Update();
+
+                    yield return new WaitForSecondsRealtime(pressIntervalSeconds);
+                    elapsed += pressIntervalSeconds;
+                }
+
+                Assert.That(controller.IsSessionComplete, Is.True, "session must complete after resuming post-authentication");
             }
             finally
             {

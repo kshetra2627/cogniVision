@@ -2,6 +2,83 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-10 — Step 13b: clinician shell, production session controller, security fixes
+
+User-directed insertion before the remaining Step 20 items: "the clinician shell and a
+production session controller are required for Milestone A." Full gap audit, build, and
+test results are in `docs/step_reports/step_13b.md`; only the open PROVISIONAL points and
+reasoning are recorded here.
+
+**PROVISIONAL — `idle_lock_minutes` default and schema bounds.** SPEC.md names the setting
+(inactivity auto-lock) but gives no default value and no min/max. Set the default to `15`
+(minutes) and the JSON Schema bounds to `minimum: 1, maximum: 120`. Reasoning: 15 minutes is
+a conventional clinical-workstation idle timeout (long enough not to interrupt a clinician
+mid-conversation with a patient, short enough that an unattended unlocked session doesn't
+sit open for hours); 1–120 minutes rejects both "effectively always locked" and "never
+locks" misconfigurations while leaving room for a slower clinic workflow. Revisit if SPEC
+is ever updated to pin an exact value.
+
+**PROVISIONAL — `app.log` size cap.** SPEC §17.6 describes the message-catalog/parameter-
+allowlist rules in detail but states no size limit for `app.log` itself. Added a 10 MB
+single-backup rotation (`CvLog`, `MaxLogFileBytes`) purely as an engineering safety net
+against unbounded disk growth over a long-running clinic install, not because SPEC asks for
+it. Revisit if SPEC is ever updated to pin an exact retention/rotation policy.
+
+**PROVISIONAL — `ProtectedConfigLoader.NoApprovedVersionYet` on a file that already exists
+on disk.** SPEC §17.8 covers "file matches its approved hash" and "file changed since
+approval" but not the edge case of a file that exists in `<data_dir>` with no
+`approved_config_version` row at all (e.g. a `<data_dir>` folder that predates this feature,
+or one assembled by hand during testing). Chose to self-heal by auto-approving the file as
+it stands, rather than throwing — reasoning: there is no tampering signal to react to (no
+prior approved hash exists to compare against), and refusing to start the app over a
+missing administrative record would be a worse outcome than silently establishing one. If
+SPEC is ever updated to require an explicit admin action for this case instead, revisit.
+
+**Decision — exception messages must never embed patient codes, session-id+patient-code
+pairs, usernames, passwords, or key material.** Not previously stated anywhere in SPEC.md
+or CLAUDE.md, but necessary to prevent exactly the kind of leak `SessionReassignmentService`
+had: putting the correct target patient code inside `TypedCodeMismatchException.Message`
+defeats the point of typed confirmation (a UI error-text display becomes a place to read
+back the value the clinician was supposed to type blind) and risks the same value reaching
+`app.log` or a crash report. Fixed message text everywhere; any data a caller genuinely
+needs (role, action, counts, paths) stays on public exception properties, never composed
+into `.Message`.
+
+**Decision — `CvLog` enforces SPEC §17.6 at compile time, not by caller discipline.**
+Previously `CvLog`-equivalent logging (direct `UnityEngine.Debug.Log*` calls) trusted every
+call site to remember the no-identifying-data rule by convention. Redesigned so a violation
+cannot compile: message ids are a closed enum, parameter keys are a closed allowlisted enum
+with no patient-code/username/password/key member defined at all. `tools/check_hardcoding.py`
+now fails any `Debug.Log*` call found outside `CvLog.cs` itself (tests/Editor excepted),
+closing the gap where a future call site could bypass the catalog entirely.
+
+**Decision — fast-timing test configs moved out of StreamingAssets.** Found while writing
+`ReleaseBuildCleanlinessTests.cs` (the user's explicit "a release build contains no test DB
+key, no test-gated code, and no `_fast.json` config" requirement): the two
+`assessment_laptop_quicktest_fast*.json` files (DECISIONS.md 2026-11-27) lived under
+`StreamingAssets/CogniVision/config/`, which Unity packages verbatim into every Player
+build regardless of any `#if` compile guard — so the claim (made in a doc comment at the
+time, never actually tested) that a release build shipped no such file was false. Moved
+both files to `Tests/PlayMode/TestData/config/`, a plain folder that is not `Resources/` and
+not `StreamingAssets/` and therefore genuinely excluded from any Player build. Added
+`LiveSessionController.DebugConfigDirectoryOverride` (test-only, same null-safety pattern as
+the pre-existing `DebugConfigFileNameOverride`) so tests can still point at the relocated
+files.
+
+**Decision — shell working directory.** The Bash tool's shell was observed resetting its
+working directory to an unrelated OneDrive folder between calls this session. `CLAUDE.md`
+now states the project lives only at `C:\Dev\CogniVision`; every command in this and future
+sessions must `cd /c/Dev/CogniVision` first rather than assuming the previous command's
+directory carried over.
+
+**Not a decision, a correction while building this step:** `KeyboardClinicianControls.cs`
+(built Step 4, never live-tested until this session, since nothing drove a real clinician
+shell before now) used `InputAction.performed`, which does not reliably fire from simulated
+`InputSystem.QueueStateEvent`/`InputSystem.Update()` events in batch-mode PlayMode tests —
+the same bug class already found and fixed for `KeyboardResponseInput` in Step 1/8.
+Rewritten to the same low-level `InputSystem.onEvent` + `ButtonControl.ReadValueFromEvent`
+rising-edge pattern.
+
 ## 2026-12-10 — Step 14 finished: rehabilitation training wired into a real live session
 
 Line 2's merged checkpoint (same one Step 15 was built on) already built and unit-tested

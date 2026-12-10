@@ -4,11 +4,17 @@
   "title": "CogniVision config/app_settings.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["app_settings_version", "data_folder_name", "log_level", "clinician_contact"],
+  "required": ["app_settings_version", "data_folder_name", "log_level", "idle_lock_minutes", "clinician_contact"],
   "properties": {
     "app_settings_version": { "type": "string", "minLength": 1 },
     "data_folder_name": { "type": "string", "minLength": 1 },
     "log_level": { "enum": ["debug", "info", "warn", "error"] },
+    "idle_lock_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120,
+      "description": "SPEC.md section 17.5 'Idle lock: clinician screens lock after idle_lock_minutes'. PROVISIONAL default (15) and PROVISIONAL bounds (1-120) -- SPEC names this value but does not pin a number or a range; see DECISIONS.md. Floor of 1 minute keeps the lock meaningful; ceiling of 120 minutes (2 hours) keeps a forgotten unlocked session bounded per the SPEC 17.2 threat model (a lost or stolen laptop)."
+    },
     "clinician_contact": {
       "type": "object",
       "additionalProperties": false,

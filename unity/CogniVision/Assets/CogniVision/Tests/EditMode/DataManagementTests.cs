@@ -504,6 +504,49 @@ namespace CogniVision.Tests.EditMode
             Assert.That(SessionRepository.GetStatus(_conn, sessionId1), Is.Null);
         }
 
+        // ================= Reassignment =================
+
+        [Test]
+        public void ReassignSession_ClinicianRole_RealFileWritten_SessionMovesToTargetPatient()
+        {
+            string fromPatientId = NewPatientWithConsent();
+            string toPatientId = NewPatientWithConsent(1100);
+            string sessionId = NewSession(fromPatientId);
+
+            SessionReassignmentService.Reassign(_conn, sessionId, fromPatientId, toPatientId, toPatientId, Role.Clinician, Actor, 10000);
+
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT patient_id FROM Session WHERE session_id = $id;";
+            cmd.Parameters.AddWithValue("$id", sessionId);
+            Assert.That((string)cmd.ExecuteScalar(), Is.EqualTo(toPatientId));
+        }
+
+        [Test]
+        public void ReassignSession_TypedCodeMismatch_Throws_NothingReassigned()
+        {
+            string fromPatientId = NewPatientWithConsent();
+            string toPatientId = NewPatientWithConsent(1100);
+            string sessionId = NewSession(fromPatientId);
+
+            Assert.Throws<SessionReassignmentService.TypedCodeMismatchException>(() =>
+                SessionReassignmentService.Reassign(_conn, sessionId, fromPatientId, toPatientId, "CV-WRONG1", Role.Clinician, Actor, 10000));
+
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT patient_id FROM Session WHERE session_id = $id;";
+            cmd.Parameters.AddWithValue("$id", sessionId);
+            Assert.That((string)cmd.ExecuteScalar(), Is.EqualTo(fromPatientId));
+        }
+
+        [Test]
+        public void ReassignSession_TargetPatientDoesNotExist_Throws()
+        {
+            string fromPatientId = NewPatientWithConsent();
+            string sessionId = NewSession(fromPatientId);
+
+            Assert.Throws<SessionReassignmentService.TargetPatientNotFoundException>(() =>
+                SessionReassignmentService.Reassign(_conn, sessionId, fromPatientId, "CV-NOPE0001", "CV-NOPE0001", Role.Clinician, Actor, 10000));
+        }
+
         // ================= Retention =================
 
         [Test]

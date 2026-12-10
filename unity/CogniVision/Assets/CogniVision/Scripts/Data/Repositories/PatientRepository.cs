@@ -1,9 +1,22 @@
 using System;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 
 namespace CogniVision.Data.Repositories
 {
+    /// <summary>SPEC.md section 13.4 Home screen row: "code, session count, last session
+    /// date". Never a name, age or DOB -- there is none to show.</summary>
+    public sealed class PatientSummaryRow
+    {
+        public string PatientId;
+        public long CreatedAt;
+        public bool ConsentRecorded;
+        public int SessionCount;
+        public long? LastSessionStartedAt;
+    }
+
+
     /// <summary>SPEC.md section 17.1 (patient profile rules) and section 4 (Patient table).
     /// Sessions cannot start for a patient until RecordConsent has been called (enforced by
     /// callers checking patient_consent_recorded; see SPEC 4 Patient notes). **[v2.12]** Field
@@ -92,6 +105,36 @@ WHERE patient_id = $patient_id;";
             cmd.Parameters.AddWithValue("$by", recordedByUsername);
             cmd.Parameters.AddWithValue("$patient_id", patientId);
             cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>SPEC 13.4 Home screen: "Searchable/filterable patient code list (code,
+        /// session count, last session date)." Searching/filtering itself is the caller's
+        /// (UI's) job over this already-small list -- there is no separate patient name to
+        /// search by, only the code.</summary>
+        public static List<PatientSummaryRow> ListSummaries(SqliteConnection connection)
+        {
+            var result = new List<PatientSummaryRow>();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+SELECT p.patient_id, p.created_at, p.patient_consent_recorded,
+       COUNT(s.session_id) AS session_count, MAX(s.started_at) AS last_started_at
+FROM Patient p
+LEFT JOIN Session s ON s.patient_id = p.patient_id
+GROUP BY p.patient_id
+ORDER BY p.created_at DESC;";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(new PatientSummaryRow
+                {
+                    PatientId = reader.GetString(0),
+                    CreatedAt = reader.GetInt64(1),
+                    ConsentRecorded = reader.GetInt64(2) == 1,
+                    SessionCount = reader.GetInt32(3), // allow-literal: SELECT column ordinal, not a tunable value
+                    LastSessionStartedAt = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4), // allow-literal: SELECT column ordinal, not a tunable value
+                });
+            }
+            return result;
         }
 
         public static bool Exists(SqliteConnection connection, string patientId)

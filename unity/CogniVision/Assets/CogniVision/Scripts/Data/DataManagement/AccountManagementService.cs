@@ -13,9 +13,12 @@ namespace CogniVision.Data.DataManagement
     /// methods.</summary>
     public static class AccountManagementService
     {
+        /// <summary>SPEC 17.6: exception messages here are fixed and generic, never echoing
+        /// a username -- the caller (UI) that already knows which username it submitted can
+        /// show that itself; a generic catch-and-log path must never pick it up implicitly.</summary>
         public sealed class DuplicateUsernameException : Exception
         {
-            public DuplicateUsernameException(string username) : base($"An account named \"{username}\" already exists.") { }
+            public DuplicateUsernameException() : base("An account with that name already exists.") { }
         }
 
         public sealed class PasswordTooShortException : Exception
@@ -26,13 +29,13 @@ namespace CogniVision.Data.DataManagement
 
         public sealed class LastActiveAdminException : Exception
         {
-            public LastActiveAdminException(string username)
-                : base($"Cannot disable \"{username}\": it is the last active admin.") { }
+            public LastActiveAdminException()
+                : base("Cannot disable this account: it is the last active admin.") { }
         }
 
         public sealed class AccountNotFoundException : Exception
         {
-            public AccountNotFoundException(string username) : base($"No account named \"{username}\".") { }
+            public AccountNotFoundException() : base("No account with that name exists.") { }
         }
 
         /// <summary>Admin only (SPEC 17.5 permission table).</summary>
@@ -45,7 +48,7 @@ namespace CogniVision.Data.DataManagement
 
             if (keystore.FindAccount(newUsername) != null)
             {
-                throw new DuplicateUsernameException(newUsername);
+                throw new DuplicateUsernameException();
             }
             if (newPassword == null || newPassword.Length < SecurityConstants.MinPasswordLength)
             {
@@ -76,11 +79,11 @@ namespace CogniVision.Data.DataManagement
             var account = keystore.FindAccount(usernameToDisable);
             if (account == null)
             {
-                throw new AccountNotFoundException(usernameToDisable);
+                throw new AccountNotFoundException();
             }
             if (!Authorization.CanDisableAccount(keystore.Accounts, usernameToDisable))
             {
-                throw new LastActiveAdminException(usernameToDisable);
+                throw new LastActiveAdminException();
             }
 
             account.Disabled = true;
@@ -102,7 +105,7 @@ namespace CogniVision.Data.DataManagement
             var account = keystore.FindAccount(username);
             if (account == null)
             {
-                throw new AccountNotFoundException(username);
+                throw new AccountNotFoundException();
             }
             if (newPassword == null || newPassword.Length < SecurityConstants.MinPasswordLength)
             {

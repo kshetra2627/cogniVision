@@ -72,7 +72,9 @@ namespace CogniVision.Security
             {
                 if (SecurityConstants.RecoveryKeyAlphabet.IndexOf(c) < 0)
                 {
-                    throw new InvalidRecoveryKeyException($"recovery key contains an invalid character: '{c}'");
+                    // SPEC 17.6: never echo key material (even a single typed character) in
+                    // an exception message.
+                    throw new InvalidRecoveryKeyException("recovery key contains a character outside its alphabet");
                 }
             }
 

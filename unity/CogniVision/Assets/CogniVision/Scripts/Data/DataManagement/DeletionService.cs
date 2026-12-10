@@ -15,10 +15,14 @@ namespace CogniVision.Data.DataManagement
     /// (wal_checkpoint TRUNCATE).</summary>
     public static class DeletionService
     {
+        /// <summary>SPEC 17.6: exception messages must never carry a patient code (they can
+        /// end up in a generic catch-and-log path, unlike a property the caller must
+        /// deliberately choose to read) -- the message is fixed and generic; it never echoes
+        /// the expected or typed code.</summary>
         public sealed class TypedCodeMismatchException : Exception
         {
-            public TypedCodeMismatchException(string expectedCode)
-                : base($"Typed code did not match the patient code \"{expectedCode}\".") { }
+            public TypedCodeMismatchException()
+                : base("Typed code did not match the patient code.") { }
         }
 
         /// <summary>SPEC 17.1 item 6 / 17.5: "Deleting a session or a patient history
@@ -30,7 +34,7 @@ namespace CogniVision.Data.DataManagement
 
             if (typedPatientCode != patientId)
             {
-                throw new TypedCodeMismatchException(patientId);
+                throw new TypedCodeMismatchException();
             }
 
             using (var transaction = connection.BeginTransaction())
@@ -60,7 +64,7 @@ namespace CogniVision.Data.DataManagement
 
             if (typedPatientCode != patientId)
             {
-                throw new TypedCodeMismatchException(patientId);
+                throw new TypedCodeMismatchException();
             }
 
             using (var transaction = connection.BeginTransaction())
@@ -74,7 +78,7 @@ namespace CogniVision.Data.DataManagement
                 if (rows == 0)
                 {
                     transaction.Rollback();
-                    throw new InvalidOperationException($"No session \"{sessionId}\" found for patient \"{patientId}\".");
+                    throw new InvalidOperationException("No matching session found for that patient."); // allow-literal: SPEC 17.6, never pair a session id with a patient code in an exception message
                 }
 
                 AuditEventRepository.InsertInTransaction(

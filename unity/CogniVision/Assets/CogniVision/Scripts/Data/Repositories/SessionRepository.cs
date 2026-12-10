@@ -11,6 +11,21 @@ namespace CogniVision.Data.Repositories
         public int PlannedTrialCount;
     }
 
+    /// <summary>SPEC 13.4 Patient detail screen: "session list (date, eye, platform, mode,
+    /// galaxy, mission status, quality, report status)." Galaxy/mission status come from
+    /// GameplaySession (Step 16, not built yet) -- omitted here, not invented.</summary>
+    public sealed class PatientSessionRow
+    {
+        public string SessionId;
+        public string Mode;
+        public string Eye;
+        public string Platform;
+        public long StartedAt;
+        public string Status;
+        public string QualityFlag;
+        public string ReportStatus;
+    }
+
     /// <summary>Thrown by SessionRepository.Create when SPEC.md section 4's Patient note
     /// ("sessions cannot start when [patient_consent_recorded is] 0") is violated. The
     /// clinician UI (a later step) must also gate the Start button on this so the patient
@@ -18,8 +33,10 @@ namespace CogniVision.Data.Repositories
     /// again here as defense in depth.</summary>
     public sealed class ConsentNotRecordedException : Exception
     {
-        public ConsentNotRecordedException(string patientId)
-            : base($"Patient {patientId} has no consent recorded; a session cannot start.") { }
+        // SPEC 17.6: no patient code in the message -- a generic catch-and-log path must
+        // never pick one up implicitly.
+        public ConsentNotRecordedException()
+            : base("This patient has no consent recorded; a session cannot start.") { }
     }
 
     /// <summary>Thrown by SessionRepository.Create when the eye-patch confirmation (SPEC.md
@@ -68,7 +85,7 @@ namespace CogniVision.Data.Repositories
 
             if (!PatientRepository.HasRecordedConsent(connection, patientId))
             {
-                throw new ConsentNotRecordedException(patientId);
+                throw new ConsentNotRecordedException();
             }
 
             if (!eyePatchConfirmed)
@@ -214,6 +231,32 @@ WHERE session_id = $session_id;";
             cmd.Parameters.AddWithValue("$session_id", sessionId);
             var result = cmd.ExecuteScalar();
             return result as string;
+        }
+
+        public static List<PatientSessionRow> ListForPatient(SqliteConnection connection, string patientId)
+        {
+            var result = new List<PatientSessionRow>();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = @"
+SELECT session_id, mode, eye, platform, started_at, status, quality_flag, report_status
+FROM Session WHERE patient_id = $patient_id ORDER BY started_at DESC;";
+            cmd.Parameters.AddWithValue("$patient_id", patientId);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(new PatientSessionRow
+                {
+                    SessionId = reader.GetString(0),
+                    Mode = reader.GetString(1),
+                    Eye = reader.GetString(2),
+                    Platform = reader.GetString(3), // allow-literal: SELECT column ordinal, not a tunable value
+                    StartedAt = reader.GetInt64(4), // allow-literal: SELECT column ordinal, not a tunable value
+                    Status = reader.GetString(5), // allow-literal: SELECT column ordinal, not a tunable value
+                    QualityFlag = reader.IsDBNull(6) ? null : reader.GetString(6), // allow-literal: SELECT column ordinal, not a tunable value
+                    ReportStatus = reader.GetString(7), // allow-literal: SELECT column ordinal, not a tunable value
+                });
+            }
+            return result;
         }
     }
 }

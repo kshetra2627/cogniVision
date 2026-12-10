@@ -1,4 +1,8 @@
 # CogniVision — working rules for Claude Code
+- **This project lives only at `C:\Dev\CogniVision`.** The Bash tool's shell can reset its
+  working directory to an unrelated OneDrive folder between calls — always `cd /c/Dev/CogniVision`
+  (or the PowerShell equivalent) at the start of every command; never assume the previous
+  command's directory carried over.
 - The spec is /docs/SPEC.md (v2.13, software-only). Read the relevant section before each change.
 - CogniVision is a glaucoma **screening** test, like the visual field screening done at eye-testing centres, made more engaging as a space game. It gives a screening result (further tests recommended / no further tests indicated / repeat the test, SPEC §18.5) — never a diagnosis, never a probability or percentage chance of glaucoma. Only an eye doctor diagnoses glaucoma, after any further tests this screening recommends.
 - Users are adults screened or monitored for glaucoma at eye-care centres or clinics, not children, always with a clinician or trained operator. All patient-facing text is calm, respectful and adult (SPEC §13.2) — no childish address, no "Space Explorer"-style exclamations.

@@ -19,6 +19,8 @@ namespace CogniVision.Tests.PlayMode
     /// real persisted per-region levels.</summary>
     public class LiveSessionControllerTrainingTests
     {
+        private static string TestConfigDir => System.IO.Path.Combine(Application.dataPath, "CogniVision", "Tests", "PlayMode", "TestData", "config");
+
         [UnityTest]
         public IEnumerator LiveTrainingSession_WithRealInputEvents_CompletesWithNoConfirmationPhaseAndATrainingReport()
         {
@@ -27,6 +29,7 @@ namespace CogniVision.Tests.PlayMode
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true; // batch-mode runs cannot guarantee real OS focus throughout a long suite
             controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json"; // allow-literal: test-only fast-timing config, never used by the real scene
+            controller.DebugConfigDirectoryOverride = TestConfigDir;
             controller.DebugModeOverride = "training";
 
             float elapsed = 0f;
@@ -90,6 +93,7 @@ namespace CogniVision.Tests.PlayMode
             var controller = controllerObject.AddComponent<LiveSessionController>();
             controller.DebugIsApplicationFocusedOverride = () => true;
             controller.DebugConfigFileNameOverride = "assessment_laptop_quicktest_fast.json";
+            controller.DebugConfigDirectoryOverride = TestConfigDir;
             controller.DebugModeOverride = "training";
 
             float elapsed = 0f;

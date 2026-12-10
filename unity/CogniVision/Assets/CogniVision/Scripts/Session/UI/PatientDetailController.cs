@@ -1,0 +1,142 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+using CogniVision.Core.Json;
+using CogniVision.Core.Strings;
+using CogniVision.Data.DataManagement;
+using CogniVision.Data.Repositories;
+using CogniVision.Scene;
+using CogniVision.Security;
+using Microsoft.Data.Sqlite;
+
+namespace CogniVision.Session.UI
+{
+    /// <summary>SPEC.md section 13.4 Patient detail: "Code, created date, consent status,
+    /// session list..., actions: Start session, View results, Reassign (confirmation),
+    /// Reset game progress (admin...), Delete (typed confirmation)." Reset game progress is
+    /// omitted for real (not hidden behind a fake button) -- it needs PlayerProgress, which
+    /// does not exist until Step 16; see DECISIONS.md.</summary>
+    public sealed class PatientDetailController : MonoBehaviour
+    {
+        public event Action<string> StartSessionRequested;
+        public event Action<string> ViewResultsRequested;
+        public event Action BackRequested;
+        /// <summary>Fired after a reassign/delete actually changes this patient's own
+        /// session list, so the owner can rebuild this screen or return Home.</summary>
+        public event Action Changed;
+
+        private StringTable _strings;
+        private SqliteConnection _conn;
+        private string _patientId;
+        private Role _role;
+        private string _actor;
+        private ClinicianScrollScreen _screen;
+        private Color _textPrimary;
+        private Color _textSecondary;
+        private Color _bandLower;
+
+        public void Build(StringTable strings, JsonValue designTokens, SqliteConnection connection, string patientId, Role role, string actor)
+        {
+            _strings = strings;
+            _conn = connection;
+            _patientId = patientId;
+            _role = role;
+            _actor = actor;
+
+            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
+            _textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
+            var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
+            _bandLower = DesignTokensLoader.LoadBandColors(designTokens).Lower;
+
+            _screen = gameObject.AddComponent<ClinicianScrollScreen>();
+            _screen.Build(panelLightFill, _textPrimary, _textSecondary, accent);
+            Rebuild();
+        }
+
+        private void Rebuild()
+        {
+            _screen.ClearContent();
+
+            _screen.AddHeading(_strings.Render("patient_detail.title", new System.Collections.Generic.Dictionary<string, object> { ["code"] = _patientId }));
+
+            bool consentRecorded = PatientRepository.HasRecordedConsent(_conn, _patientId);
+            _screen.AddRow(consentRecorded ? _strings.GetRaw("patient_detail.consent_label") : _strings.GetRaw("patient_detail.consent_not_recorded"), _textPrimary);
+            if (!consentRecorded)
+            {
+                _screen.AddButton(_strings.GetRaw("patient_detail.record_consent_button"), () =>
+                {
+                    PatientRepository.RecordConsent(_conn, _patientId, "consent-2026-10", _actor, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()); // allow-literal: PROVISIONAL consent-text version id until a real versioned consent-text asset exists, see DECISIONS.md
+                    Rebuild();
+                });
+            }
+
+            _screen.AddButton(_strings.GetRaw("patient_detail.start_session_button"), () => StartSessionRequested?.Invoke(_patientId));
+
+            _screen.AddHeading(_strings.GetRaw("patient_detail.sessions_title"));
+            var sessions = SessionRepository.ListForPatient(_conn, _patientId);
+            if (sessions.Count == 0)
+            {
+                _screen.AddRow(_strings.GetRaw("patient_detail.no_sessions_message"), _textSecondary);
+            }
+            foreach (var s in sessions)
+            {
+                string date = DateTimeOffset.FromUnixTimeMilliseconds(s.StartedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string line = $"{date} - {s.Mode} - {s.Eye} - {s.Status} - quality {s.QualityFlag ?? "-"} - report {s.ReportStatus}"; // allow-literal: composed from already-computed session fields, not a literal itself
+                _screen.AddRow(line, _textPrimary);
+                if (s.ReportStatus == "ok")
+                {
+                    string sessionId = s.SessionId;
+                    _screen.AddButton(_strings.GetRaw("patient_detail.view_results_button"), () => ViewResultsRequested?.Invoke(sessionId));
+                }
+            }
+
+            BuildReassignSection(sessions);
+            if (_role == Role.Admin) BuildDeleteSection();
+
+            _screen.AddButton(_strings.GetRaw("patient_detail.back_button"), () => BackRequested?.Invoke());
+        }
+
+        private void BuildReassignSection(System.Collections.Generic.List<PatientSessionRow> sessions)
+        {
+            if (sessions.Count == 0) return;
+            string sessionToReassign = sessions[0].SessionId; // allow-literal: simplest first real implementation reassigns the most recent session; a per-row picker is future polish, not a SPEC requirement
+
+            var targetField = _screen.AddTextField(_strings.GetRaw("patient_detail.reassign_target_placeholder"));
+            var confirmField = _screen.AddTextField(_strings.GetRaw("patient_detail.reassign_confirm_placeholder"));
+            var errorText = _screen.AddRow(string.Empty, _bandLower);
+            _screen.AddButton(_strings.GetRaw("patient_detail.reassign_button"), () =>
+            {
+                try
+                {
+                    SessionReassignmentService.Reassign(_conn, sessionToReassign, _patientId, targetField.text, confirmField.text, _role, _actor, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                    Changed?.Invoke();
+                }
+                catch (Exception e) when (e is SessionReassignmentService.TypedCodeMismatchException
+                    || e is SessionReassignmentService.TargetPatientNotFoundException
+                    || e is AuthorizationDeniedException)
+                {
+                    errorText.text = e.Message; // allow-literal: already-fixed, generic exception message (SPEC 17.6), not composed here
+                }
+            });
+        }
+
+        private void BuildDeleteSection()
+        {
+            var confirmField = _screen.AddTextField(_strings.GetRaw("patient_detail.delete_confirm_placeholder"));
+            var errorText = _screen.AddRow(string.Empty, _bandLower);
+            _screen.AddButton(_strings.GetRaw("patient_detail.delete_button"), () =>
+            {
+                try
+                {
+                    DeletionService.DeletePatientHistory(_conn, _patientId, confirmField.text, _role, _actor, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                    BackRequested?.Invoke();
+                }
+                catch (Exception e) when (e is DeletionService.TypedCodeMismatchException || e is AuthorizationDeniedException)
+                {
+                    errorText.text = e.Message; // allow-literal: already-fixed, generic exception message (SPEC 17.6), not composed here
+                }
+            });
+        }
+    }
+}

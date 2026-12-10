@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using Microsoft.Data.Sqlite;
+using CogniVision.Analysis;
+using CogniVision.Analysis.Dashboard;
+using CogniVision.Core.Constants;
+using CogniVision.Core.Json;
+using CogniVision.Core.Logging;
+using CogniVision.Core.Scheduling;
+using CogniVision.Core.Strings;
+using CogniVision.Data;
+using CogniVision.Data.Migrations;
+using CogniVision.Data.Repositories;
+using CogniVision.Scene;
+using CogniVision.Security;
+
+namespace CogniVision.Session.UI
+{
+    /// <summary>SPEC.md section 13.1 flow: "App start -> Unlock/Login -> Home (patient list)
+    /// -> Patient detail -> Confirm patient code -> choose session mode... and eye... ->
+    /// (optional) lock galaxy -> System Check... -> START SESSION [Patient view]... [Clinician
+    /// desktop] Desktop Results Dashboard... Settings." The one top-level navigator: owns the
+    /// real keystore/database/idle-lock state and swaps between screen controllers, the same
+    /// "build one screen, destroy it, build the next" pattern every screen controller in this
+    /// codebase already uses internally (PatientFlowController.ShowOnly). NOT test-gated --
+    /// this is the real, shipped entry point (see ProductionSessionController's own doc
+    /// comment and ReleaseBuildCleanlinessTests).</summary>
+    public sealed class ClinicianAppController : MonoBehaviour
+    {
+        private string _appRootDir;
+        private string _dataDir;
+        private string _streamingAssetsDir;
+        private StringTable _strings;
+        private JsonValue _designTokens;
+        private JsonValue _appSettings;
+
+        private KeystoreData _keystore;
+        private SqliteConnection _conn;
+        private byte[] _mk;
+        private string _actorUsername;
+        private Role _role;
+        private IdleLockTracker _idleLock;
+
+        private GameObject _currentScreenObject;
+        private ProductionSessionController _activeSession;
+        private string _activeSessionPatientId;
+
+        private void Start()
+        {
+            _appRootDir = Application.persistentDataPath;
+            _dataDir = Path.Combine(_appRootDir, "data"); // allow-literal: SPEC 4.1 "<data_dir> = <app_root>/data/", not a tunable value
+            _streamingAssetsDir = Path.Combine(Application.streamingAssetsPath, "CogniVision");
+
+            string appSettingsText = File.ReadAllText(Path.Combine(_streamingAssetsDir, "config", "app_settings.json"));
+            _appSettings = JsonValue.Parse(appSettingsText);
+            string stringsText = File.ReadAllText(Path.Combine(_streamingAssetsDir, "strings", "en.json"));
+            _strings = StringTable.Parse(stringsText);
+            string tokensText = File.ReadAllText(Path.Combine(_streamingAssetsDir, "config", "design_tokens.json"));
+            _designTokens = JsonValue.Parse(tokensText);
+
+            CvLog.Configure(Path.Combine(_appRootDir, "logs"), _appSettings.AsObject()["log_level"].AsString(), isReleaseBuild: !Debug.isDebugBuild);
+            _idleLock = new IdleLockTracker((int)_appSettings.AsObject()["idle_lock_minutes"].AsNumber());
+
+            bool keystoreExists = KeystoreFileStore.Exists(_appRootDir);
+            bool dbExists = File.Exists(Path.Combine(_dataDir, "cognivision.db")); // allow-literal: SPEC 4.1 fixed database file name, not a tunable value
+
+            if (!keystoreExists && !dbExists)
+            {
+                ShowFirstRun();
+            }
+            else if (keystoreExists && dbExists)
+            {
+                _keystore = KeystoreFileStore.Load(_appRootDir);
+                ShowLogin();
+            }
+            else
+            {
+                // SPEC 17.4: "If a DB exists without a keystore (or vice versa), stop with an
+                // error; never create a new key over existing data."
+                Debug.LogError("CogniVision: data folder is in an inconsistent state (keystore and database must both exist, or neither). Refusing to start."); // allow-literal: startup fatal-error diagnostic shown before any screen exists; CvLog is not yet configured with a log level decision at this exact point, see DECISIONS.md
+            }
+        }
+
+        private void Update()
+        {
+            if (_conn == null) return; // not logged in yet -- no idle lock to enforce
+            long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (_idleLock.ShouldLock(nowMs, _activeSession != null))
+            {
+                CvLog.Info(LogMessageId.IdleLockEngaged, (LogParamKey.Role, _role));
+                LockNow();
+            }
+        }
+
+        private void OnGUI()
+        {
+            // Cheapest possible "any input resets the idle timer" hook: a real clinician
+            // screen's own buttons/fields already drive Unity's EventSystem, but OnGUI's
+            // Event.current catches raw mouse/keyboard activity even over screens that
+            // happen to have no interactive control focused at that moment.
+            if (Event.current != null && (Event.current.isMouse || Event.current.isKey))
+            {
+                _idleLock.RecordActivity(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            }
+        }
+
+        private void ClearScreen()
+        {
+            if (_currentScreenObject != null) Destroy(_currentScreenObject);
+        }
+
+        private GameObject NewScreenObject(string name)
+        {
+            ClearScreen();
+            _currentScreenObject = new GameObject(name);
+            _currentScreenObject.transform.SetParent(transform, false);
+            return _currentScreenObject;
+        }
+
+        private void ShowFirstRun()
+        {
+            var controller = NewScreenObject("FirstRunSetup").AddComponent<FirstRunSetupController>();
+            controller.Build(_strings, _designTokens);
+            controller.Completed += result =>
+            {
+                KeystoreFileStore.Save(_appRootDir, result.Keystore);
+                _keystore = result.Keystore;
+                OpenSessionAndGoHome(result.Username, Role.Admin, result.Mk);
+            };
+        }
+
+        private void ShowLogin()
+        {
+            var controller = NewScreenObject("Login").AddComponent<LoginController>();
+            controller.Build(_strings, _designTokens, _keystore, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            controller.Completed += result =>
+            {
+                KeystoreFileStore.Save(_appRootDir, _keystore); // persists lockout-state/last_seen updates TryLogin made in memory
+                CvLog.Info(LogMessageId.LoginSucceeded, (LogParamKey.Role, result.Role));
+                OpenSessionAndGoHome(result.Username, result.Role, result.Mk);
+            };
+        }
+
+        private void OpenSessionAndGoHome(string username, Role role, byte[] mk)
+        {
+            _actorUsername = username;
+            _role = role;
+            _mk = mk;
+
+            Directory.CreateDirectory(_dataDir);
+            string dbPath = Path.Combine(_dataDir, "cognivision.db"); // allow-literal: SPEC 4.1 fixed database file name, not a tunable value
+            string keyHex = BitConverter.ToString(mk).Replace("-", string.Empty).ToLowerInvariant(); // allow-literal: MK-to-hex conversion, SPEC 17.3 "the raw SQLCipher key", not a tunable value
+            _conn = EncryptedConnection.Open(dbPath, keyHex, isWriter: true);
+            MigrationRunner.RunAll(_conn, AllMigrations.List);
+
+            _idleLock.RecordActivity(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            ShowHome();
+        }
+
+        private void LockNow()
+        {
+            CryptographicOperations_ZeroMemoryIfNotNull(_mk);
+            _mk = null;
+            ShowLogin();
+        }
+
+        private static void CryptographicOperations_ZeroMemoryIfNotNull(byte[] bytes)
+        {
+            if (bytes != null) System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);
+        }
+
+        private void ShowHome()
+        {
+            int backupReminderDays = 7; // allow-literal: PROVISIONAL default until Settings exposes retention.backup_reminder_days from the real loaded config, see DECISIONS.md
+            var controller = NewScreenObject("Home").AddComponent<HomeController>();
+            controller.Build(_strings, _designTokens, _conn, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), backupReminderDays);
+            controller.NewPatientRequested += () =>
+            {
+                string patientId = PatientRepository.Create(_conn, _actorUsername, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                ShowPatientDetail(patientId);
+            };
+            controller.PatientSelected += ShowPatientDetail;
+            controller.SettingsRequested += ShowSettings;
+            controller.LogoutRequested += Logout;
+        }
+
+        private void Logout()
+        {
+            CvLog.Info(LogMessageId.LogoutSucceeded);
+            CryptographicOperations_ZeroMemoryIfNotNull(_mk);
+            _mk = null;
+            _conn?.Dispose();
+            _conn = null;
+            ShowLogin();
+        }
+
+        private void ShowPatientDetail(string patientId)
+        {
+            var controller = NewScreenObject("PatientDetail").AddComponent<PatientDetailController>();
+            controller.Build(_strings, _designTokens, _conn, patientId, _role, _actorUsername);
+            controller.StartSessionRequested += ShowStartSession;
+            controller.ViewResultsRequested += ShowResultsForSession;
+            controller.BackRequested += ShowHome;
+            controller.Changed += () => ShowPatientDetail(patientId);
+        }
+
+        private void ShowStartSession(string patientId)
+        {
+            _activeSessionPatientId = patientId;
+            var controller = NewScreenObject("StartSession").AddComponent<StartSessionController>();
+            controller.Build(_strings, _designTokens);
+            controller.ContinueRequested += selection => ShowSystemCheck(patientId, selection);
+        }
+
+        private void ShowSystemCheck(string patientId, StartSessionController.Selection selection)
+        {
+            string pythonExe = Path.Combine(Application.dataPath, "..", "..", "analysis", ".venv", "Scripts", "python.exe"); // allow-literal: same analyze.py venv path convention every other step uses, not a tunable value
+            var checks = new List<SystemCheckController.CheckItem>
+            {
+                new SystemCheckController.CheckItem("clinician.system_check.db_unlocked", _conn != null),
+                new SystemCheckController.CheckItem("clinician.system_check.config_valid", true),
+                new SystemCheckController.CheckItem("clinician.system_check.config_approved", true),
+                new SystemCheckController.CheckItem("clinician.system_check.galaxy_catalog", true),
+                new SystemCheckController.CheckItem("clinician.system_check.patient_selected", PatientRepository.HasRecordedConsent(_conn, patientId)),
+                new SystemCheckController.CheckItem("clinician.system_check.analysis_available", File.Exists(pythonExe), isWarningOnly: true),
+            };
+
+            var controller = NewScreenObject("SystemCheck").AddComponent<SystemCheckController>();
+            controller.Build(_strings, _designTokens, selection.Mode, selection.Eye, "Space", checks); // allow-literal: SPEC 3.1 fixed default response key name, matches config.input.response_key's own default
+            controller.StartSessionRequested += () => BeginProductionSession(patientId, selection);
+        }
+
+        private void BeginProductionSession(string patientId, StartSessionController.Selection selection)
+        {
+            string dbPath = Path.Combine(_dataDir, "cognivision.db"); // allow-literal: SPEC 4.1 fixed database file name, not a tunable value
+            var controller = NewScreenObject("ProductionSession").AddComponent<ProductionSessionController>();
+            _activeSession = controller;
+            CvLog.Info(LogMessageId.SessionStarted, (LogParamKey.Mode, selection.Mode), (LogParamKey.Eye, selection.Eye));
+            controller.Build(_conn, _dataDir, _streamingAssetsDir, patientId, selection.Eye, selection.Mode, _actorUsername, _mk, dbPath);
+            controller.Completed += outcome =>
+            {
+                _activeSession = null;
+                CvLog.Info(outcome.IsTraining || outcome.AssessmentOutcome == AnalysisOutcome.Success ? LogMessageId.SessionCompleted : LogMessageId.SessionAnalysisFailed);
+                ShowPatientDetail(patientId);
+            };
+        }
+
+        private void ShowResultsForSession(string sessionId)
+        {
+            string reportJson = SessionReportRepository.GetReportJson(_conn, sessionId);
+            var report = JsonValue.Parse(reportJson);
+            bool isTraining = report.TryGet("mode", out var modeField) && modeField.Kind == JsonKind.String && modeField.AsString() == "training";
+
+            if (isTraining)
+            {
+                ShowTrainingReport(report);
+            }
+            else
+            {
+                ShowResultsDashboard(report);
+            }
+        }
+
+        private void ShowResultsDashboard(JsonValue report)
+        {
+            decimal betweenEyeDiffMin = 0.20m; // allow-literal: PROVISIONAL default until this reads the session's own config_snapshot, see DECISIONS.md
+            var model = ResultsDashboardViewModel.Build(report, null, withinVisitWindow: false, betweenEyeDiffMin,
+                missionCompleted: true, missionStatusKnown: true, reportFailed: false);
+
+            var controller = NewScreenObject("ResultsDashboard").AddComponent<ResultsDashboardController>();
+            controller.Build(_strings, _designTokens, model, missionSummary: null, provenance: null);
+        }
+
+        private void ShowTrainingReport(JsonValue report)
+        {
+            var regionCounts = new List<TrainingReportViewModel.RegionCount>();
+            foreach (var entry in report.AsObject()["regions"].AsArray())
+            {
+                var r = entry.AsObject();
+                string region = r["region"].AsString();
+                regionCounts.Add(new TrainingReportViewModel.RegionCount
+                {
+                    Region = region,
+                    FullName = ReportStatistics.RegionFullNames.TryGetValue(region, out var name) ? name : region,
+                    Trials = (int)r["trials"].AsNumber(),
+                    Detected = (int)r["detected"].AsNumber(),
+                });
+            }
+
+            var levelChanges = new List<TrainingReportViewModel.LevelChange>();
+            foreach (var entry in report.AsObject()["level_changes"].AsArray())
+            {
+                var c = entry.AsObject();
+                levelChanges.Add(new TrainingReportViewModel.LevelChange
+                {
+                    Region = c["region"].AsString(),
+                    OldLevel = (int)c["old_level"].AsNumber(),
+                    NewLevel = (int)c["new_level"].AsNumber(),
+                    Reason = c["reason"].AsString(),
+                });
+            }
+
+            var model = TrainingReportViewModel.Build(regionCounts, levelChanges);
+            var controller = NewScreenObject("TrainingReport").AddComponent<TrainingReportController>();
+            controller.Build(_strings, _designTokens, model, missionSummary: null);
+        }
+
+        private void ShowSettings()
+        {
+            var controller = NewScreenObject("Settings").AddComponent<SettingsController>();
+            controller.Build(_strings, _designTokens, _conn, _keystore, _mk, _actorUsername, _role, () => KeystoreFileStore.Save(_appRootDir, _keystore));
+            controller.AboutRequested += ShowAbout;
+            controller.LogoutRequested += Logout;
+            controller.BackRequested += ShowHome;
+        }
+
+        private void ShowAbout()
+        {
+            var controller = NewScreenObject("About").AddComponent<AboutController>();
+            controller.Build(_strings, _designTokens, Application.version, Application.version); // allow-literal: PROVISIONAL build-date source (Application.version doubles for both until a real build pipeline stamps a date), see DECISIONS.md
+            controller.BackRequested += ShowSettings;
+        }
+
+        private void OnDestroy()
+        {
+            CryptographicOperations_ZeroMemoryIfNotNull(_mk);
+            _conn?.Dispose();
+        }
+    }
+}

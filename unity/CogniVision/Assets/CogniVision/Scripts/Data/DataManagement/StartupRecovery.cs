@@ -22,11 +22,17 @@ namespace CogniVision.Data.DataManagement
         /// /docs/backup_restore_howto.md."</summary>
         public sealed class RollbackFailedException : Exception
         {
+            // SPEC 17.7 explicitly wants the exact folder names shown to the admin for
+            // manual recovery -- kept here as properties the recovery-dialog UI reads and
+            // displays deliberately. SPEC 17.6 still applies to the generic .Message text
+            // (these paths live under Application.persistentDataPath, which embeds the
+            // Windows account name): never put a path in .Message, where a generic
+            // catch-and-log path could pick it up without anyone choosing to.
             public readonly string DataDir;
             public readonly string PreRestorePath;
 
             public RollbackFailedException(string dataDir, string preRestorePath, Exception inner)
-                : base($"Restore rollback failed. Data dir: \"{dataDir}\", pre-restore folder: \"{preRestorePath}\". See docs/backup_restore_howto.md.", inner)
+                : base("Restore rollback failed. See the DataDir/PreRestorePath properties and docs/backup_restore_howto.md.", inner)
             {
                 DataDir = dataDir;
                 PreRestorePath = preRestorePath;

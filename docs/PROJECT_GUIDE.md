@@ -71,11 +71,12 @@ written until the team knows which headset model will be used.
 | 7 | First real 3D rendering proof | ✅ Done | `9cf8274` |
 | 8 | First full working session, end to end | ✅ Done | `4f3a190` (+`c8633c7`) |
 | 9 | Lunar Frontier environment (cockpit, starfield, Moon, targets) + visual-quality pass | ✅ Done | `948b106` (+`cd94179`) |
-| 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/5) | — |
-| 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/5) | — |
-| 13 | Full analysis + Results Dashboard | ✅ Done (Milestone A, 3/5) | — |
-| 15 | Data management: export, backup, restore, deletion | ✅ Done (Milestone A, 4/5) | — |
-| 14 | Rehabilitation training sessions | ✅ Done (Milestone A, 5/5) | — |
+| 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/6) | — |
+| 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/6) | — |
+| 13 | Full analysis + Results Dashboard | ✅ Done (Milestone A, 3/6) | — |
+| 15 | Data management: export, backup, restore, deletion | ✅ Done (Milestone A, 4/6) | — |
+| 14 | Rehabilitation training sessions | ✅ Done (Milestone A, 5/6) | — |
+| 13b | Clinician shell + production session controller (user-directed insertion) | ✅ Done (Milestone A, 6/6) | — |
 | 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⏭️ Next (Milestone A) | — |
 | — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⬜ Not started (Milestone A, final) | — |
 | 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 1/6) | — |
@@ -89,14 +90,18 @@ written until the team knows which headset model will be used.
 **Current status:** the project is in **CONTINUOUS MODE** (since 2026-12-08), building every
 remaining step in order, without stopping for approval between steps, on a **single line**
 (a brief 3-git-worktree parallel experiment on 2026-12-08/09 was dropped once the deadline
-moved out). **Final deadline: 2026-12-16.** Milestone A (Steps 12/13/15/14/20-partial +
+moved out). **Final deadline: 2026-12-16.** Milestone A (Steps 12/13/15/14/13b/20-partial +
 Windows build/E2E/DEMO_GUIDE) targets evening 2026-12-11, then a STOP for the user to work
 through `docs/HUMAN_CHECKS.md` before Milestone B starts; Milestone B targets evening
 2026-12-14; 2026-12-15 is the full §22.1 checklist day; 2026-12-16 is spare. The build order
 was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete,
-demo-ready product exists as early as possible. Steps 10, 12, 13, 15 and 14 are done; partial
-Step 20 (release-critical polish) is next, then the Windows build/E2E/DEMO_GUIDE item that
-closes out Milestone A.
+demo-ready product exists as early as possible. Step 13b (clinician shell + production
+session controller) was inserted ahead of partial Step 20 at the user's direction once it
+became clear no real, shippable session driver or clinician-facing screen flow existed yet
+(docs/step_reports/step_13b.md). Steps 10, 12, 13, 15, 14 and 13b are done; partial Step 20
+(release-critical polish) is next, then the Windows build/E2E/DEMO_GUIDE item that closes
+out Milestone A. **Updated estimate (2026-12-10): still on pace for the evening 2026-12-11
+Milestone A target** — Step 13b was the largest remaining unknown and is now done.
 
 ---
 
@@ -364,6 +369,24 @@ directly — the encrypted database is the single shared source of truth between
   report with no screening block, and detecting every trial levels up at least one repeated
   region. **Same clinician-desktop-shell gap:** this proves the logic works end to end, not
   that training is reachable from a running app.
+- **Step 13b — Clinician shell + production session controller.** User-directed insertion
+  that closes the gap every one of the three prior reports flagged. Built the full
+  clinician screen flow (First-run setup, Login, Home — pseudonymous patient codes only,
+  Patient detail, Start session, System Check as a real pre-session gate, Results/reports,
+  Settings, About, Logout, idle-timeout auto-lock) and a new `ProductionSessionController`
+  — the first real, shippable (not test-gated) session driver — sharing its trial-engine
+  core with the test-only `LiveSessionController` through a new `SessionEngine` class so the
+  logic is never duplicated. Also fixed, as required before this step could be committed:
+  exception messages that embedded patient codes (now fixed, non-identifying text
+  everywhere in `Scripts/`); `CvLog`, redesigned so SPEC §17.6's message-catalog and
+  parameter-allowlist rule is enforced by the compiler, not caller discipline, with
+  `tools/check_hardcoding.py` now failing on any stray `Debug.Log*` call; and a
+  `ReleaseBuildCleanlinessTests.cs` proving a release build contains no test DB key, no
+  test-gated code, and no fast-timing test config — which caught a real problem along the
+  way: those test configs had been shipping inside `StreamingAssets` (packaged into every
+  build regardless of `#if` guards) and were relocated to a genuinely build-excluded
+  test-data folder. 336/336 EditMode, 45/45 PlayMode, 128/128 pytest, all 0 failed/0
+  skipped.
 
 ---
 
