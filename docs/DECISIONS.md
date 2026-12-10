@@ -2,6 +2,79 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-10 — Step 14 finished: rehabilitation training wired into a real live session
+
+Line 2's merged checkpoint (same one Step 15 was built on) already built and unit-tested
+every standalone SPEC §19.2/19.3 piece (region weighting, per-region levels, the trial
+generator, the training report builder, `analyze.py`'s training-mode guard) but, by its own
+`docs/step_reports/step_14.md` draft, explicitly left three things undone: the "most recent
+eligible assessment session" DB query, a real `training` key in `assessment_laptop.json`,
+and any live wiring at all. Finished all three.
+
+**Added the real `training` config key** to all four `assessment_laptop*.json` files and
+their JSON Schema, with exactly `TrainingConfig.Default()`'s own already-documented
+PROVISIONAL values (`confirmed_region_multiplier` 1.5, `min_region_weight_fraction` 0.05,
+three `levels[]` entries) — no new numbers invented, just making the existing provisional
+choice real instead of a C#-side fallback. `TrainingConfig.FromRootOrDefault` needed no
+code change at all; it was already forward-compatible with this key the moment it existed.
+
+**Built `TrainingWeightingSource.FindRegionInputs`** (`CogniVision.Data.Repositories`): the
+query `TrainingWeighting.ComputeWeights` was always designed to need (per its own doc
+comment, "the caller is responsible for finding... and reading that session's stored
+report_json") — most recent `Session` with the same patient/eye/platform, `mode =
+'assessment'`, `quality_flag != 'invalid'`, reads its `report_json`'s `regions[]`/
+`confirmation_results` into the exact `RegionInput` shape `ComputeWeights` expects. 5 new
+EditMode tests (no eligible session, invalid quality excluded, most-recent-not-oldest,
+different eye/platform excluded, rates/confirmation status read correctly).
+
+**Wired `mode = "training"` into `LiveSessionController`** — the only "live" session driver
+that exists at all (test-gated, `#if UNITY_INCLUDE_TESTS`; there is still no production
+session controller, same gap flagged in Step 12/13/15's entries). A new
+`DebugModeOverride` field (same null-safety pattern as `DebugConfigFileNameOverride`)
+switches the controller into a training-mode branch:
+- Region + trial parameters are drawn **one trial at a time, right before it starts**
+  (`TrainingTrialGenerator.Generate(1, ...)`), never pre-generated for the whole session —
+  each draw must see the region's CURRENT level, which only that region's own prior-trial
+  outcomes in this same session can have changed (SPEC 19.2: levels change "per region, per
+  eye", trial by trial). This is a real architectural difference from the assessment path,
+  which pre-builds its whole stimulus list upfront from a pre-shuffled region order.
+- Every trial's outcome is fed to `TrainingLevelSessionBuffer.RecordTrial` immediately after
+  it is written (both the exposure-window close path and the focus-lost invalid-trial path
+  funnel through the same `WriteTrial`, so both get this for free).
+- The confirmation phase is never even checked for training (SPEC 19.3) — a separate
+  training-only "is the session over" check against the fixed planned trial count, not
+  `_stimuli.Count` (which would be wrong for training: it grows lazily to match
+  `_trialIndex` exactly, unlike assessment's pre-sized-then-possibly-extended list).
+- At session end, training never calls `SessionAnalysisService.RunAndStore` (never shells
+  out to `analyze.py`, per the already-documented architecture decision) — a new
+  `TrainingSessionReportService.BuildAndStore` (`CogniVision.Analysis`) reads this session's
+  own `Trial` rows, calls `TrainingReportBuilder.ComputeTrainingReportCore`, serializes it
+  (a new `TrainingReportBuilder.BuildReportJson` — deliberately a different JSON shape than
+  an assessment report's, no `screening` block at all, field names chosen to match what
+  `TrainingReportViewModel.Build` (Step 13) will read once a caller wires a stored training
+  report to that view-model), stores it via the same `SessionReportRepository.Insert` +
+  `SessionRepository.SetReportStatus("ok")` pattern `SessionAnalysisService` uses, and
+  commits the level buffer (`CommitIfNotInvalid`) — same "only if quality is not invalid"
+  rule as everywhere else this buffer is touched.
+
+2 new PlayMode tests prove this live, with real simulated Input System key events and real
+frame-by-frame elapsed time (not just the already-existing unit tests of the pieces in
+isolation): a training session completes, is `Session.mode = "training"`, never schedules a
+confirmation/control trial, every trial is phase `"main"`, the stored report has no
+`screening` block, and — the real end-to-end proof that detections actually flow into the
+level buffer, not just that persisted levels stay in range — detecting every trial levels up
+at least one region that the fixed test seed draws more than once.
+
+**`training_report.disclaimer`** (added in Step 13) is now the real string-table key for
+SPEC 19.1's fixed disclaimer sentence; `TrainingDisclaimerText.cs`'s constant is kept only as
+a byte-for-byte regression guard and for training-mode code with no UI/string-table access
+of its own (same gap as always: no clinician shell exists to show this sentence through yet).
+
+**Still not done, same gap as Steps 12/13/15:** no production (non-test-gated) session
+controller and no clinician UI to choose `mode = training` before System Check (SPEC 19.1).
+This live wiring proves the Step 19 logic actually works end to end; it does not make
+training reachable from a running app.
+
 ## 2026-12-10 — Step 15 finished: Line 2's data-management checkpoint merged and completed
 
 Merged `line2-step15-14`'s WIP checkpoint into master (one trivial `CogniVision.slnx`

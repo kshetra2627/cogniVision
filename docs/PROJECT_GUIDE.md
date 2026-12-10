@@ -75,8 +75,8 @@ written until the team knows which headset model will be used.
 | 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/5) | — |
 | 13 | Full analysis + Results Dashboard | ✅ Done (Milestone A, 3/5) | — |
 | 15 | Data management: export, backup, restore, deletion | ✅ Done (Milestone A, 4/5) | — |
-| 14 | Rehabilitation training sessions | ⏭️ Next (Milestone A, 5/5) | — |
-| 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⬜ Not started (Milestone A) | — |
+| 14 | Rehabilitation training sessions | ✅ Done (Milestone A, 5/5) | — |
+| 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⏭️ Next (Milestone A) | — |
 | — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⬜ Not started (Milestone A, final) | — |
 | 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 1/6) | — |
 | 11 | Scenery Director (background asteroids between trials) | ⬜ Not started (Milestone B, 2/6) | — |
@@ -94,8 +94,9 @@ Windows build/E2E/DEMO_GUIDE) targets evening 2026-12-11, then a STOP for the us
 through `docs/HUMAN_CHECKS.md` before Milestone B starts; Milestone B targets evening
 2026-12-14; 2026-12-15 is the full §22.1 checklist day; 2026-12-16 is spare. The build order
 was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete,
-demo-ready product exists as early as possible. Steps 10, 12, 13 and 15 are done; Step 14
-(rehabilitation training) is next.
+demo-ready product exists as early as possible. Steps 10, 12, 13, 15 and 14 are done; partial
+Step 20 (release-critical polish) is next, then the Windows build/E2E/DEMO_GUIDE item that
+closes out Milestone A.
 
 ---
 
@@ -347,6 +348,22 @@ directly — the encrypted database is the single shared source of truth between
   title-only stubs) filled in for real. 37+4 real file-I/O tests (genuine temp files/DB
   throughout). **Same clinician-desktop-shell gap as Step 13:** none of this is reachable
   from a running UI yet.
+- **Step 14 — Rehabilitation training.** Merged from the same background sub-session as
+  Step 15: every standalone SPEC §19 piece (region weighting, per-region levels, trial
+  generator, training report builder) already built and unit-tested, but not wired into a
+  live session. Finished it: the real "most recent eligible assessment session" DB query
+  (`TrainingWeightingSource`), a real `training` config key (exactly the already-documented
+  PROVISIONAL defaults), and live wiring into `LiveSessionController` (the only "live"
+  session driver that exists — still test-gated, no production controller exists yet).
+  Training trials are drawn one at a time, right before each starts, since each draw must
+  see the region's current level after this session's own prior outcomes — a real
+  architectural difference from the assessment path's pre-built stimulus list. At session
+  end, a new `TrainingSessionReportService` builds and stores the training report directly,
+  never shelling out to `analyze.py`. Proven live (not just unit-tested) with real simulated
+  key presses: a training session completes, schedules no confirmation phase, stores a
+  report with no screening block, and detecting every trial levels up at least one repeated
+  region. **Same clinician-desktop-shell gap:** this proves the logic works end to end, not
+  that training is reachable from a running app.
 
 ---
 
@@ -355,9 +372,6 @@ directly — the encrypted database is the single shared source of truth between
 - **Step 11 — Scenery Director.** Background "scenery" asteroids drifting past between
   trials (decoration only — pressing Space during one is never counted as a response).
   Checked with: tests proving scenery never appears during an active trial window.
-- **Step 14 — Rehabilitation training.** The training-session mode: weighting practice
-  toward weaker directions, without ever affecting assessment statistics.
-  Checked with: tests proving training sessions never appear in any assessment comparison.
 - **Step 16 — Mission progression.** Unlocking new galaxies and rocket skins by finishing a
   mission (never by test performance).
   Checked with: tests proving unlocks never depend on detection rate.

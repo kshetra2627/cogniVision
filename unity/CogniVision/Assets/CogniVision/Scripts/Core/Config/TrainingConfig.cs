@@ -3,15 +3,12 @@ using CogniVision.Core.Json;
 
 namespace CogniVision.Core.Config
 {
-    /// <summary>SPEC.md section 19.2 rehabilitation-training config. There is no "training"
-    /// key in config/assessment_laptop.json (or its JSON Schema) yet -- that file and its
-    /// schema are claimed by the orchestrator coordinating three parallel work lines, so this
-    /// class only reads the key if present (forward-compatible once it is added) and falls
-    /// back to Default() otherwise.
-    ///
-    /// TODO(orchestrator): assessment_laptop.json needs a top-level "training" key shaped
-    /// like Default()'s TrainingConfigJsonShape doc comment below, with its own JSON Schema
-    /// entry, so Default() can eventually be deleted.</summary>
+    /// <summary>SPEC.md section 19.2 rehabilitation-training config. `config/
+    /// assessment_laptop.json` (and its quicktest variants) now has a real top-level
+    /// "training" key, added in Step 14 (2026-12-10) with exactly `Default()`'s own
+    /// PROVISIONAL values (see `docs/DECISIONS.md`) -- `FromRootOrDefault` still falls back
+    /// to `Default()` when the key is absent, so any config file that predates this key
+    /// (none currently do) keeps working unchanged.</summary>
     public sealed class TrainingLevelRange
     {
         public readonly double[] SizeRangeDeg;

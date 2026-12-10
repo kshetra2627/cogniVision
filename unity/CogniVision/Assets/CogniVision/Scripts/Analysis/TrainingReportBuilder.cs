@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CogniVision.Core.Json;
 using CogniVision.Core.Scheduling;
 
 namespace CogniVision.Analysis
@@ -85,6 +86,60 @@ namespace CogniVision.Analysis
                 Regions = regions,
                 LevelChanges = levelChangesOut,
             };
+        }
+
+        /// <summary>Serializes a TrainingReportCore into the JSON stored in
+        /// SessionReport.report_json for a training session -- deliberately NOT the same
+        /// shape as an assessment report's (no "screening" block at all, SPEC 19.3; field
+        /// names match what TrainingReportViewModel.Build (section 13.4) will read once a
+        /// caller wires a stored training report to that view-model). Mirrors
+        /// ReportStatistics's "pure, stateless, this layer only" style -- no DB access here,
+        /// the caller already has every input.</summary>
+        public static string BuildReportJson(
+            TrainingReportCore core, string sessionId, string patientId, string eye, string platform,
+            string analysisVersion, long generatedAtUtcMs)
+        {
+            var regionsOut = new List<JsonValue>();
+            foreach (var r in core.Regions)
+            {
+                regionsOut.Add(JsonValue.OfObject(new Dictionary<string, JsonValue>
+                {
+                    ["region"] = JsonValue.Of(r.Region),
+                    ["trials"] = JsonValue.Of(r.Trials),
+                    ["detected"] = JsonValue.Of(r.Detected),
+                    ["missed"] = JsonValue.Of(r.Missed),
+                    ["late"] = JsonValue.Of(r.Late),
+                }));
+            }
+
+            var levelChangesOut = new List<JsonValue>();
+            foreach (var c in core.LevelChanges)
+            {
+                levelChangesOut.Add(JsonValue.OfObject(new Dictionary<string, JsonValue>
+                {
+                    ["region"] = JsonValue.Of(c.Region),
+                    ["old_level"] = JsonValue.Of(c.OldLevel),
+                    ["new_level"] = JsonValue.Of(c.NewLevel),
+                    ["reason"] = JsonValue.Of(c.Reason),
+                }));
+            }
+
+            var root = new Dictionary<string, JsonValue>
+            {
+                ["mode"] = JsonValue.Of("training"), // allow-literal: fixed Session.mode enum value for this report shape, not a tunable value
+                ["analysis_version"] = JsonValue.Of(analysisVersion),
+                ["generated_at"] = JsonValue.Of(generatedAtUtcMs),
+                ["session_id"] = JsonValue.Of(sessionId),
+                ["patient_id"] = JsonValue.Of(patientId),
+                ["eye"] = JsonValue.Of(eye),
+                ["platform"] = JsonValue.Of(platform),
+                ["total_trials"] = JsonValue.Of(core.TotalTrials),
+                ["valid_trials"] = JsonValue.Of(core.ValidTrials),
+                ["invalid_trials"] = JsonValue.Of(core.InvalidTrials),
+                ["regions"] = JsonValue.OfArray(regionsOut),
+                ["level_changes"] = JsonValue.OfArray(levelChangesOut),
+            };
+            return JsonValue.OfObject(root).Serialize();
         }
     }
 }

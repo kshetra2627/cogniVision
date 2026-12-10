@@ -107,14 +107,36 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10, Step 12, Step 13 and Step 15 complete (see below). **Step 14 next** (rehabilitation
-training — Line 2's same checkpoint already built and unit-tested every standalone piece;
-`docs/step_reports/step_14.md` exists as a draft and explicitly lists what is NOT yet wired
-into a live session), then partial Step 20, Windows build + demo guide (Milestone A).
-Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this file). No stop
-between steps; status posted every 2 steps and immediately if Milestone A is at risk.
+Step 10, Step 12, Step 13, Step 15 and Step 14 all complete (see below). **Partial Step 20
+next** (release-critical polish items), then Windows build + demo guide (Milestone A, final
+item). Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this file). No
+stop between steps; status posted every 2 steps and immediately if Milestone A is at risk.
 
-**Step 15: DONE (2026-12-10).** Line 2's merged checkpoint (`line2-step15-14`) already
+**Step 14: DONE (2026-12-10).** Line 2's merged checkpoint already built and unit-tested
+every standalone SPEC §19 piece (region weighting, per-region levels, trial generator,
+training report builder, the `analyze.py` training-mode guard) but left three things
+explicitly undone. Finished all three: the real `training` config key (all four
+`assessment_laptop*.json` files + schema, exactly the already-documented PROVISIONAL
+defaults); `TrainingWeightingSource.FindRegionInputs`, the real "most recent eligible
+assessment session" DB query `TrainingWeighting.ComputeWeights` was always designed to need;
+and live wiring into `LiveSessionController` (the only "live" session driver that exists —
+still test-gated, no production controller exists yet) via a new `DebugModeOverride` field.
+Training trials are drawn one at a time, right before each starts (never pre-generated),
+since each draw must see the region's current level after this session's own prior
+outcomes — a real architectural difference from the assessment path's pre-built stimulus
+list. At session end, a new `TrainingSessionReportService` builds and stores the training
+report directly, never shelling out to `analyze.py`. 2 new PlayMode tests prove this live,
+with real simulated key presses: a training session completes, schedules no confirmation
+phase, stores a report with no `screening` block, and — real end-to-end proof, not just unit
+coverage — detecting every trial levels up at least one repeated region. 308/308 EditMode,
+44/44 PlayMode (run without `-nographics`), 128/128 pytest, all 0 failed/0 skipped. Full step
+report: `docs/step_reports/step_14.md`.
+
+**Known gap, same as Steps 12/13/15:** still no production session controller and no
+clinician UI to choose `mode = training` before System Check — this wiring proves the logic
+works end to end, not that training is reachable from a running app.
+
+**Step 15: DONE (2026-12-10).** Line 2's merged checkpoint already
 provided a complete, real, heavily-tested (37 tests, genuine temp files/DB) data-management
 backend: `ExportService`, `BackupService`, `RestoreService` (+ the full crash-safe
 marker-based restore protocol, SPEC §17.7), `DeletionService`, `RetentionService`,
@@ -325,16 +347,12 @@ Check) — all parts now complete, full suites green together:
   0 failed/0 skipped. Full step report: `docs/step_reports/step_12.md`.
 
 ## Next
-**Building now, CONTINUOUS MODE, no stop.** Step 14 (rehabilitation training) — the merged
-checkpoint already built and unit-tested every standalone piece (region weighting, per-region
-levels, trial generator, training report builder, the `analyze.py` training-mode guard); what
-remains is splicing it into the live session start/end flow
-(`LiveSessionController.cs`/`SessionRunner.cs`), the DB query for "the most recent eligible
-assessment session" that `TrainingWeighting.ComputeWeights` needs as input, and a real
-`training` key in `assessment_laptop.json` + its JSON Schema (see
-`docs/step_reports/step_14.md`'s own "Needs from the orchestrator"/"Open questions"). After
-that: partial Step 20, Windows build + demo guide (Milestone A) — see "Build order (reordered
-2026-12-08)" above.
+**Building now, CONTINUOUS MODE, no stop.** Partial Step 20 (release-critical polish:
+privacy/terms screens, app icon, splash off, tutorial, language test, licences), then Windows
+standalone build + one full end-to-end test + `docs/DEMO_GUIDE.md` — the final Milestone A
+item. See "Build order (reordered 2026-12-08)" above. At the end of Milestone A: STOP and
+give the user the `docs/HUMAN_CHECKS.md` list, per the user's own instruction, before
+Milestone B starts.
 
 ## Queued fixes (done 2026-11-27, after v2.12 was approved, before Step 9)
 

@@ -10,7 +10,7 @@
     "response_grace_ms", "debounce_ms", "timeout_ms", "inter_trial_interval_ms",
     "region_geometry", "max_consecutive_same_region", "input", "calibration",
     "countdown_seconds", "feedback", "target_appearance", "scene_limits", "quality",
-    "display_limits", "bands", "confirmation", "screening", "comparison_epsilon",
+    "display_limits", "bands", "confirmation", "screening", "training", "comparison_epsilon",
     "failure_handling", "analysis", "clinician_ui", "retention", "display_profile_id"
   ],
   "properties": {
@@ -223,6 +223,30 @@
             "overall_rate_min": { "type": "number", "minimum": 0, "maximum": 1 },
             "between_eye_diff_min": { "type": "number", "minimum": 0, "maximum": 1 },
             "visit_window_hours": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confirmed_region_multiplier", "min_region_weight_fraction", "levels"],
+      "properties": {
+        "confirmed_region_multiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "min_region_weight_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "levels": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["size_range_deg", "brightness_range", "exposure_ms_range"],
+            "properties": {
+              "size_range_deg": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+              "brightness_range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+              "exposure_ms_range": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }
+            }
           }
         }
       }

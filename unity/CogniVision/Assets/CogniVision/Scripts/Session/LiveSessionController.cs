@@ -67,6 +67,14 @@ namespace CogniVision.Session
         /// check would miss and silently resolve to an empty config file name.</summary>
         [System.NonSerialized] public string DebugConfigFileNameOverride;
 
+        /// <summary>Test setup only, same null-safety pattern as DebugConfigFileNameOverride
+        /// above: null/empty means the real default ("assessment"). Set by a test to "training"
+        /// to exercise SPEC.md section 19's rehabilitation-training mode through this same
+        /// live controller -- there is no production UI yet to choose Session.mode (see
+        /// DECISIONS.md "production session hand-off still open"), so this is the only way
+        /// to run a real, live training session end to end today.</summary>
+        [System.NonSerialized] public string DebugModeOverride;
+
         /// <summary>Preview-scene hook (Step 9 visual-quality pass, 2026-12-08): when set
         /// before Start() runs, the trial engine renders into this already-built environment
         /// (cockpit, starfield, Moon, real target asteroids) instead of building its own
@@ -136,6 +144,17 @@ namespace CogniVision.Session
         /// <summary>Test/diagnostic observability only (Step 10): true once at least one
         /// confirmation/control trial has been added to this session.</summary>
         public bool DebugConfirmationPhaseAdded { get; private set; }
+
+        // SPEC 19: rehabilitation training mode. _isTraining is resolved once in Start() from
+        // DebugModeOverride; every other training field is only ever populated/used when it
+        // is true. Training never runs the confirmation phase (SPEC 19.3) and never shells
+        // out to analyze.py (DECISIONS.md "training reports bypass analyze.py entirely").
+        private bool _isTraining;
+        private string _patientId;
+        private TrainingConfig _trainingConfig;
+        private Dictionary<string, double> _trainingWeights;
+        private TrainingLevelSessionBuffer _trainingBuffer;
+        private IRandom _trainingStream;
 
         private Phase _phase;
         private int _trialIndex;
@@ -214,12 +233,7 @@ namespace CogniVision.Session
             _eccentricityRangeMaxDeg = eccentricityRange[1];
             _renderDistanceM = profile.RenderDistanceM;
 
-            var orderStream = new Pcg32(seed, 1);
-            var counts = RegionAllocator.AllocateCounts(trialCount, regions, orderStream);
-            var ordered = RegionAllocator.BuildOrderedList(counts, regions, orderStream, maxConsecutive, maxReshuffleAttempts: 100); // allow-literal: retry-attempt cap, an engineering limit, not a SPEC-tunable value
-            _stream1 = new Pcg32(seed, 1);
-            _stimuli = StimulusSequenceGenerator.Generate(ordered, _stream1, eccentricityRange, sizeRange, brightnessRange, exposureRange, itiRange, angularJitter);
-            _mainPhaseTrialCount = _stimuli.Count;
+            _isTraining = DebugModeOverride == "training";
 
             string dataDir = Path.Combine(Application.persistentDataPath, "data");
             Directory.CreateDirectory(dataDir);
@@ -227,8 +241,35 @@ namespace CogniVision.Session
             _conn = EncryptedConnection.Open(_dbPath, _testKeyHex, isWriter: true);
             MigrationRunner.RunAll(_conn, AllMigrations.List);
 
-            string patientId = PatientRepository.Create(_conn, "live_test_clinician", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-            PatientRepository.RecordConsent(_conn, patientId, "consent-2026-10", "live_test_clinician", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            _patientId = PatientRepository.Create(_conn, "live_test_clinician", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            PatientRepository.RecordConsent(_conn, _patientId, "consent-2026-10", "live_test_clinician", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+            if (_isTraining)
+            {
+                // SPEC 19.2: weighting source is the most recent eligible assessment session
+                // for the same patient/eye/platform -- none can exist yet for a brand-new
+                // patient (created just above), so this always falls back to EqualWeights()
+                // in this dev/test scene; the query itself is real and already proven against
+                // a populated DB by ExportVisitScreeningAugmenterTests-style persistence tests.
+                var regionInputs = TrainingWeightingSource.FindRegionInputs(_conn, _patientId, "left", "laptop_display");
+                _trainingConfig = TrainingConfig.FromRootOrDefault(config);
+                _trainingWeights = regionInputs.Count > 0
+                    ? TrainingWeighting.ComputeWeights(regionInputs, _trainingConfig.ConfirmedRegionMultiplier, _trainingConfig.MinRegionWeightFraction)
+                    : TrainingWeighting.EqualWeights();
+                _trainingBuffer = new TrainingLevelSessionBuffer(_conn, _patientId, "left", "laptop_display");
+                _trainingStream = new Pcg32(seed, 5); // allow-literal: SPEC 19.2 training PRNG stream id (DECISIONS.md "training PRNG stream id"), never stream 1
+                _stimuli = new List<TrialStimulus>(trialCount);
+                _mainPhaseTrialCount = trialCount;
+            }
+            else
+            {
+                var orderStream = new Pcg32(seed, 1);
+                var counts = RegionAllocator.AllocateCounts(trialCount, regions, orderStream);
+                var ordered = RegionAllocator.BuildOrderedList(counts, regions, orderStream, maxConsecutive, maxReshuffleAttempts: 100); // allow-literal: retry-attempt cap, an engineering limit, not a SPEC-tunable value
+                _stream1 = new Pcg32(seed, 1);
+                _stimuli = StimulusSequenceGenerator.Generate(ordered, _stream1, eccentricityRange, sizeRange, brightnessRange, exposureRange, itiRange, angularJitter);
+                _mainPhaseTrialCount = _stimuli.Count;
+            }
 
             string configSnapshot = SessionConfigSnapshotBuilder.Build(
                 configText, profileJson, "laptop_display_default", seed, eye: "left",
@@ -237,9 +278,9 @@ namespace CogniVision.Session
 
             _sessionId = Guid.NewGuid().ToString();
             SessionRepository.Create(
-                _conn, _sessionId, patientId, "assessment", "left", "laptop_display", true,
+                _conn, _sessionId, _patientId, _isTraining ? "training" : "assessment", "left", "laptop_display", true,
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), configSnapshot, "laptop_display_default",
-                "live_test_clinician", _stimuli.Count);
+                "live_test_clinician", _mainPhaseTrialCount);
 
             _clock = new RealtimeClock();
             _timeline = new SessionTimeline(_clock.MonotonicSeconds, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -328,6 +369,19 @@ namespace CogniVision.Session
 
         private void StartTrial()
         {
+            if (_isTraining && _trialIndex >= _stimuli.Count)
+            {
+                // Drawn lazily, one trial at a time, right before it starts -- never
+                // pre-generated for the whole session -- because each draw must see the
+                // CURRENT per-region level, which only this trial's own prior outcomes can
+                // have changed (SPEC 19.2: level changes apply "per region, per eye", trial
+                // by trial, not frozen at session start).
+                var drawn = TrainingTrialGenerator.Generate(
+                    1, _trainingBuffer.CurrentLevel, _trainingWeights, _trainingConfig, _trainingStream,
+                    _eccentricityRangeDeg, _angularJitterDeg, _interTrialIntervalMsRange, DrawTrainingAsteroidId)[0];
+                _stimuli.Add(drawn.Stimulus);
+            }
+
             var stim = _stimuli[_trialIndex];
             _onsetMs = NowMs();
             _firstEligiblePressMsThisTrial = null;
@@ -513,6 +567,15 @@ namespace CogniVision.Session
             };
             TrialRepository.InsertIdempotent(_conn, record);
             if (trialValidity == "invalid") _invalidTrialCount++;
+
+            if (_isTraining)
+            {
+                var outcome = trialValidity == "invalid" ? TrainingTrialOutcome.Invalid
+                    : detected ? TrainingTrialOutcome.ValidDetected
+                    : responseValidity == ResponseValidity.Late ? TrainingTrialOutcome.ValidLate
+                    : TrainingTrialOutcome.ValidMissed;
+                _trainingBuffer.RecordTrial(stim.Region, outcome);
+            }
         }
 
         private static string ResponseValidityToString(ResponseValidity v)
@@ -525,8 +588,28 @@ namespace CogniVision.Session
             }
         }
 
+        /// <summary>Mirrors StimulusSequenceGenerator.Generate's own asteroid-id draw exactly
+        /// (SPEC 19.1: "the same gameplay... the difference is entirely in which trial
+        /// parameters are drawn and from which region" -- not in how the asteroid variant
+        /// itself is chosen).</summary>
+        private static string DrawTrainingAsteroidId(IRandom stream)
+        {
+            int asteroidIndex = stream.UniformInt(1, UnitConstants.TargetAsteroidVariantCount);
+            return $"asteroid_{asteroidIndex:D2}"; // allow-literal: matches StimulusSequenceGenerator's own asteroid-id format exactly, not a tunable value
+        }
+
         private void AdvanceToNextTrialOrComplete()
         {
+            if (_isTraining)
+            {
+                // SPEC 19.3: training is excluded from confirmation calculation entirely --
+                // never even checked, let alone scheduled. _mainPhaseTrialCount is this
+                // session's fixed planned trial count (never extended, unlike assessment).
+                if (_trialIndex >= _mainPhaseTrialCount) CompleteSession();
+                else StartTrial();
+                return;
+            }
+
             if (_trialIndex >= _stimuli.Count && !_confirmationPhaseChecked)
             {
                 _confirmationPhaseChecked = true;
@@ -627,6 +710,17 @@ namespace CogniVision.Session
 
             SessionRepository.Complete(_conn, _sessionId, NowMs(), qualityFlag, earlyExit: false);
 
+            if (_isTraining)
+            {
+                // SPEC 19.3 / DECISIONS.md "training reports bypass analyze.py entirely":
+                // Unity builds and stores this report itself, never shells out to Python.
+                TrainingSessionReportService.BuildAndStore(
+                    _conn, _sessionId, _patientId, "left", "laptop_display",
+                    _trainingBuffer, qualityFlag, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                ShowTrainingResults();
+                return;
+            }
+
             // Deliberately NOT using the loaded config's analysis.python_path/script_path
             // here (Step 8 independent review, finding #2): those values ("python" on PATH,
             // a path relative to the shipped app) are meant for a deployed install and are
@@ -696,6 +790,45 @@ namespace CogniVision.Session
             _resultsText.text = text.ToString(); // allow-literal: Step 8 diagnostic text only, built above from report fields, not a literal itself
         }
 
+        /// <summary>SPEC 19.3: the training report's own shape -- no bands, no detection
+        /// map, no screening card, never the assessment-shaped text ShowResults builds.
+        /// Step 8/14 diagnostic text only, same as ShowResults -- the real Training Report
+        /// screen (Step 13's TrainingReportController) is not wired to a live session yet
+        /// (DECISIONS.md "production session hand-off still open").</summary>
+        private void ShowTrainingResults()
+        {
+            _targetPlaceholder.gameObject.SetActive(false);
+            _resultsCanvasObject.SetActive(true);
+
+            string reportJson = SessionReportRepository.GetReportJson(_conn, _sessionId);
+            var report = JsonValue.Parse(reportJson);
+            var obj = report.AsObject();
+
+            var text = new System.Text.StringBuilder();
+            text.Append("Training session complete\n\n");
+            text.Append($"Total trials: {(int)obj["total_trials"].AsNumber()}\n");
+            text.Append($"Valid: {(int)obj["valid_trials"].AsNumber()}\n");
+            text.Append($"Invalid: {(int)obj["invalid_trials"].AsNumber()}\n");
+            text.Append("Report: ok\n");
+
+            text.Append("\nPer direction (trials / detected / missed / late):\n");
+            foreach (var regionEntry in obj["regions"].AsArray())
+            {
+                var r = regionEntry.AsObject();
+                text.Append($"{r["region"].AsString()}: {(int)r["trials"].AsNumber()} / {(int)r["detected"].AsNumber()} / {(int)r["missed"].AsNumber()} / {(int)r["late"].AsNumber()}\n");
+            }
+
+            var levelChanges = obj["level_changes"].AsArray();
+            text.Append(levelChanges.Count == 0 ? "\nNo region difficulty level changed in this session.\n" : "\nLevel changes:\n");
+            foreach (var changeEntry in levelChanges)
+            {
+                var c = changeEntry.AsObject();
+                text.Append($"{c["region"].AsString()}: level {(int)c["old_level"].AsNumber()} to {(int)c["new_level"].AsNumber()} ({c["reason"].AsString()})\n");
+            }
+
+            _resultsText.text = text.ToString(); // allow-literal: Step 8/14 diagnostic text only, built above from report fields, not a literal itself
+        }
+
         private void OnDestroy()
         {
             _input?.Dispose();
@@ -762,6 +895,22 @@ namespace CogniVision.Session
             cmd.Parameters.AddWithValue("$phase", phase);
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
+
+        /// <summary>SPEC 19 PlayMode exit criterion: proves a real live training session's
+        /// per-region level is actually persisted (read back from TrainingRegionLevelRepository,
+        /// not the in-memory buffer), not just computed.</summary>
+        public int DebugTrainingRegionLevel(string region) =>
+            TrainingRegionLevelRepository.GetLevel(_conn, _patientId, "left", "laptop_display", region).Level;
+
+        public string DebugSessionMode()
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT mode FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", _sessionId);
+            return (string)cmd.ExecuteScalar();
+        }
+
+        public string DebugReportJson() => SessionReportRepository.GetReportJson(_conn, _sessionId);
     }
 #endif
 }
