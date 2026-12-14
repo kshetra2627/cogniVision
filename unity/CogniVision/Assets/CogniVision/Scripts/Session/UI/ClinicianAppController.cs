@@ -8,6 +8,7 @@ using CogniVision.Analysis;
 using CogniVision.Analysis.Dashboard;
 using CogniVision.Core.Constants;
 using CogniVision.Core.Json;
+using CogniVision.Core.Legal;
 using CogniVision.Core.Logging;
 using CogniVision.Core.Scheduling;
 using CogniVision.Core.Strings;
@@ -47,6 +48,15 @@ namespace CogniVision.Session.UI
         private GameObject _currentScreenObject;
         private ProductionSessionController _activeSession;
         private string _activeSessionPatientId;
+        private ClinicianContact _clinicianContact;
+
+        // SPEC 14.6: "the app states the version and date of each [privacy/terms draft]."
+        // PROVISIONAL: SPEC names no version/date source for the legal text itself (distinct
+        // from Application.version, the app build's own version) -- there is no draft history
+        // yet, so this is the first draft, dated when Step 20 wrote the text. Revisit if a
+        // real legal-review process pins its own version numbering later.
+        private const string LegalNoticeVersion = "1"; // allow-literal: PROVISIONAL first-draft version, see DECISIONS.md
+        private const string LegalNoticeDate = "2026-12-09"; // allow-literal: PROVISIONAL date the privacy/terms text was written (Step 13 merge), see DECISIONS.md
 
         private void Start()
         {
@@ -60,6 +70,7 @@ namespace CogniVision.Session.UI
             _strings = StringTable.Parse(stringsText);
             string tokensText = File.ReadAllText(Path.Combine(_streamingAssetsDir, "config", "design_tokens.json"));
             _designTokens = JsonValue.Parse(tokensText);
+            _clinicianContact = ClinicianContact.FromJson(_appSettings.AsObject()["clinician_contact"]);
 
             CvLog.Configure(Path.Combine(_appRootDir, "logs"), _appSettings.AsObject()["log_level"].AsString(), isReleaseBuild: !Debug.isDebugBuild);
             _idleLock = new IdleLockTracker((int)_appSettings.AsObject()["idle_lock_minutes"].AsNumber());
@@ -142,6 +153,15 @@ namespace CogniVision.Session.UI
                 CvLog.Info(LogMessageId.LoginSucceeded, (LogParamKey.Role, result.Role));
                 OpenSessionAndGoHome(result.Username, result.Role, result.Mk);
             };
+            controller.PrivacyRequested += () => ShowLegalNotice(LegalNoticeContent.BuildPrivacyNotice(_strings, _clinicianContact, LegalNoticeVersion, LegalNoticeDate), ShowLogin);
+            controller.TermsRequested += () => ShowLegalNotice(LegalNoticeContent.BuildTermsOfUse(_strings, _clinicianContact, LegalNoticeVersion, LegalNoticeDate), ShowLogin);
+        }
+
+        private void ShowLegalNotice(LegalNoticeContent.Notice notice, Action backAction)
+        {
+            var controller = NewScreenObject("LegalNotice").AddComponent<LegalNoticeController>();
+            controller.Build(_strings, _designTokens, notice, _strings.GetRaw("patient_detail.back_button"));
+            controller.BackRequested += backAction;
         }
 
         private void OpenSessionAndGoHome(string username, Role role, byte[] mk)
@@ -352,6 +372,8 @@ namespace CogniVision.Session.UI
             var controller = NewScreenObject("About").AddComponent<AboutController>();
             controller.Build(_strings, _designTokens, Application.version, Application.version); // allow-literal: PROVISIONAL build-date source (Application.version doubles for both until a real build pipeline stamps a date), see DECISIONS.md
             controller.BackRequested += ShowSettings;
+            controller.PrivacyRequested += () => ShowLegalNotice(LegalNoticeContent.BuildPrivacyNotice(_strings, _clinicianContact, LegalNoticeVersion, LegalNoticeDate), ShowAbout);
+            controller.TermsRequested += () => ShowLegalNotice(LegalNoticeContent.BuildTermsOfUse(_strings, _clinicianContact, LegalNoticeVersion, LegalNoticeDate), ShowAbout);
         }
 
         private void OnDestroy()

@@ -109,11 +109,35 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10, Step 12, Step 13, Step 15, Step 14 and Step 13b all complete (see below). **Partial
-Step 20 next** (release-critical polish items), then Windows build + demo guide (Milestone
-A, final item). Single-line execution (see DEADLINE/EXECUTION MODE note at the top of this
-file). No stop between steps; status posted every 2 steps and immediately if Milestone A is
-at risk.
+Step 10, Step 12, Step 13, Step 15, Step 14, Step 13b and partial Step 20 all complete (see
+below). **Windows standalone build + full end-to-end session test + DEMO_GUIDE next**
+(Milestone A, final item). Single-line execution (see DEADLINE/EXECUTION MODE note at the
+top of this file). No stop between steps; status posted every 2 steps and immediately if
+Milestone A is at risk.
+
+**Partial Step 20: DONE (2026-12-14).** Privacy notice / terms of use screens (reusing
+Line 3's already-merged legal text and `LegalNoticeContent`, reachable from Login and
+Settings → About), a procedurally generated app icon (reusing the fixation-target motif and
+exact `design_tokens.json` colors, applied via a one-off Editor tool), splash screen off,
+the tutorial Instructions screen now actually reachable in a real session (see the Step 13b
+follow-up entry below — it previously could never run at all), the §20 language test
+re-confirmed clean, and `asset_licenses.md` updated. 336/336 EditMode, 45/45 PlayMode,
+128/128 pytest, all 0 failed/0 skipped. Full step report:
+`docs/step_reports/step_20_partial.md`.
+
+**SCHEDULE RISK (2026-12-14, flagged immediately per the rule above):** today is
+2026-12-14. Milestone A's own target was evening 2026-12-11 (3 days ago) and Milestone A is
+still not closed out (partial Step 20 + Windows build/E2E/DEMO_GUIDE remain). The original
+Milestone B target (evening 2026-12-14) is today, with none of Milestone B started. Two days
+remain before the final 2026-12-16 deadline. The session gap (paused 2026-12-10, resumed
+2026-12-14) also surfaced a real bug while finishing Step 13b's own verification: the
+production session controller was skipping the entire patient-facing flow and the Esc pause
+overlay (see `DECISIONS.md` 2026-12-14) -- now fixed, but it shows Step 13b was not as fully
+closed-out as its own report claimed. Proceeding with partial Step 20 now per the user's
+explicit "continue to build" instruction; Milestone B's full scope (Steps 16/11/18x3/17/19 +
+rest of 20 + the full §22.1 checklist) cannot realistically fit in the 2 days remaining after
+Milestone A closes, and will need either a deadline extension or an explicit scope cut once
+Milestone A is done -- flagging now rather than waiting until Milestone A finishes.
 
 **Updated Milestone A estimate (2026-12-10, after Step 13b):** on pace for the evening
 2026-12-11 target. Step 13b was the largest remaining unknown (full clinician shell plus a

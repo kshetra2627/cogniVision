@@ -71,14 +71,14 @@ written until the team knows which headset model will be used.
 | 7 | First real 3D rendering proof | ✅ Done | `9cf8274` |
 | 8 | First full working session, end to end | ✅ Done | `4f3a190` (+`c8633c7`) |
 | 9 | Lunar Frontier environment (cockpit, starfield, Moon, targets) + visual-quality pass | ✅ Done | `948b106` (+`cd94179`) |
-| 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/6) | — |
-| 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/6) | — |
-| 13 | Full analysis + Results Dashboard | ✅ Done (Milestone A, 3/6) | — |
-| 15 | Data management: export, backup, restore, deletion | ✅ Done (Milestone A, 4/6) | — |
-| 14 | Rehabilitation training sessions | ✅ Done (Milestone A, 5/6) | — |
-| 13b | Clinician shell + production session controller (user-directed insertion) | ✅ Done (Milestone A, 6/6) | — |
-| 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ⏭️ Next (Milestone A) | — |
-| — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⬜ Not started (Milestone A, final) | — |
+| 10 | Per-eye sessions, adult wording/consent, confirmation retest, screening rule | ✅ Done (Milestone A, 1/7) | — |
+| 12 | Patient-facing screens for one galaxy | ✅ Done (Milestone A, 2/7) | — |
+| 13 | Full analysis + Results Dashboard | ✅ Done (Milestone A, 3/7) | — |
+| 15 | Data management: export, backup, restore, deletion | ✅ Done (Milestone A, 4/7) | — |
+| 14 | Rehabilitation training sessions | ✅ Done (Milestone A, 5/7) | — |
+| 13b | Clinician shell + production session controller (user-directed insertion) | ✅ Done (Milestone A, 6/7) | — |
+| 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ✅ Done (Milestone A, 7/7) | — |
+| — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⏭️ Next (Milestone A, final) | — |
 | 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 1/6) | — |
 | 11 | Scenery Director (background asteroids between trials) | ⬜ Not started (Milestone B, 2/6) | — |
 | 18 | Additional galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) | ⬜ Not started (Milestone B, 3/6) | — |
@@ -98,10 +98,14 @@ was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a comple
 demo-ready product exists as early as possible. Step 13b (clinician shell + production
 session controller) was inserted ahead of partial Step 20 at the user's direction once it
 became clear no real, shippable session driver or clinician-facing screen flow existed yet
-(docs/step_reports/step_13b.md). Steps 10, 12, 13, 15, 14 and 13b are done; partial Step 20
-(release-critical polish) is next, then the Windows build/E2E/DEMO_GUIDE item that closes
-out Milestone A. **Updated estimate (2026-12-10): still on pace for the evening 2026-12-11
-Milestone A target** — Step 13b was the largest remaining unknown and is now done.
+(docs/step_reports/step_13b.md). Steps 10, 12, 13, 15, 14, 13b and partial Step 20 are all
+done; the Windows build/E2E/DEMO_GUIDE item is next and closes out Milestone A. **Schedule
+reality check (2026-12-14):** Milestone A's own target was evening 2026-12-11; today is
+2026-12-14, so it is running 3 days late, and Milestone B's original target (also
+2026-12-14) has already passed with none of it started. Two days remain before the final
+2026-12-16 deadline. See `docs/PROGRESS.md`'s 2026-12-14 schedule-risk note for the full
+picture — Milestone B's full scope will need either a deadline extension or an explicit cut
+once Milestone A closes.
 
 ---
 
@@ -387,6 +391,26 @@ directly — the encrypted database is the single shared source of truth between
   build regardless of `#if` guards) and were relocated to a genuinely build-excluded
   test-data folder. 336/336 EditMode, 45/45 PlayMode, 128/128 pytest, all 0 failed/0
   skipped.
+- **Step 13b follow-up (same session, 2026-12-14) — the production path was actually
+  skipping the entire patient-facing flow.** Found while re-verifying Step 13b's own status:
+  `ProductionSessionController` jumped straight into trials the instant the clinician
+  clicked through System Check, with no Welcome/Galaxy Selection/Mission Briefing/
+  Instructions/Calibration/Countdown at all, and the Esc clinician-pause overlay (SPEC §7.5)
+  was never wired into the real shell either, even though `SessionEngine` already exposed
+  everything needed. Fixed: `ProductionSessionController` now builds a real
+  `PatientFlowController` and only constructs `SessionEngine` once Countdown's
+  `GameplayShouldStart` fires; a new `ClinicianPauseOverlayController` handles the
+  password-gated Resume/Abort overlay via a new `ClinicianScrollScreen.BuildAsScreenSpaceOverlay`
+  entry point (additive, existing screens unaffected).
+- **Step 20 (partial) — Privacy/terms screens, app icon, splash off, tutorial, language
+  test, licences.** Privacy notice / terms of use screens reusing Line 3's already-merged
+  legal text and `LegalNoticeContent` (built, never reachable from any screen before this
+  step), wired from Login and Settings → About. A procedurally generated app icon (reusing
+  the fixation-target motif and `design_tokens.json`'s own colors, applied via a one-off
+  Editor tool rather than hand-edited `ProjectSettings.asset` YAML). Splash screen off. The
+  tutorial Instructions screen — already built in Step 12 but, per the follow-up fix above,
+  never actually reachable in a real session — now genuinely runs. §20 language test
+  re-confirmed clean; `asset_licenses.md` updated.
 
 ---
 

@@ -2,6 +2,26 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-14 — Step 20 (partial): privacy/terms screens, app icon, splash off, tutorial,
+language test, asset licences
+
+Full detail in `docs/step_reports/step_20_partial.md`; only the PROVISIONAL points here.
+
+**PROVISIONAL — `LegalNoticeVersion`/`LegalNoticeDate` ("1" / "2026-12-09").** SPEC §14.6
+requires the privacy/terms screens to state a version and date, but names no source for
+either. Chose "1" as the first draft's version (no prior draft history exists) and
+2026-12-09 as the date (when the legal text itself was written, the Step 13 merge), kept as
+constants in `ClinicianAppController` rather than invented per-screen or left blank. Revisit
+if a real legal-review process establishes its own versioning.
+
+**Decision — app icon is procedurally generated, not sourced externally.** Same reasoning
+as every other visual asset so far (Step 9's `asset_licenses.md` entry): a procedurally
+generated PNG, built from `design_tokens.json`'s own exact colors and the app's own
+fixation-target motif, needs no license research and cannot carry an unclear-license risk.
+Applied via a one-off Editor tool (`AppIconSetup.cs`) run through Unity's own
+`PlayerSettings` API rather than hand-editing `ProjectSettings.asset`'s YAML directly, to
+avoid the risk of a malformed `m_BuildTargetIcons` block.
+
 ## 2026-12-14 — Step 13b follow-up: production path was skipping the entire patient-facing
 flow and the Esc clinician-pause overlay
 

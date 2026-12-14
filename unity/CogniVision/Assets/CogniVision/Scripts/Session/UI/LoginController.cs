@@ -22,6 +22,8 @@ namespace CogniVision.Session.UI
         }
 
         public event Action<Result> Completed;
+        public event Action PrivacyRequested;
+        public event Action TermsRequested;
 
         private StringTable _strings;
         private KeystoreData _keystore;
@@ -64,6 +66,8 @@ namespace CogniVision.Session.UI
             _errorText = _screen.AddRow(string.Empty, _bandLower);
             _screen.AddButton(_strings.GetRaw("login.sign_in_button"), OnSignInClicked);
             _screen.AddButton(_strings.GetRaw("login.use_recovery_key_link"), BuildRecoveryKeyStage);
+            _screen.AddButton(_strings.GetRaw("about.privacy_link"), () => PrivacyRequested?.Invoke());
+            _screen.AddButton(_strings.GetRaw("about.terms_link"), () => TermsRequested?.Invoke());
         }
 
         private void BuildRecoveryKeyStage()

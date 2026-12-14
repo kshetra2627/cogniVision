@@ -1,11 +1,12 @@
 """SPEC.md section 23.3 user-facing language test (Step 20-partial, SPEC section 22's build
 order: "language test" is one of this step's named deliverables). Scans only what a user can
-see: strings/en.json's values, the Step 20 staging legal-text file (pending merge into
-strings/en.json by the orchestrating session -- see docs/step_reports/step_20_partial.md),
-and a real generated assessment report's text fields (built from report_fixture_01.json-style
-trial data through the same cv_analysis.report.build_report every session actually uses).
-Never scans SPEC.md, DECISIONS.md, code comments or this test file itself (SPEC 20's
-developer-doc exemption).
+see: strings/en.json's values (the privacy/terms legal text merged into it on 2026-12-09,
+DECISIONS.md "Step 13 merge", is covered by the same scan -- STAGING_LEGAL_PATH below is kept
+as a second, now-identical path rather than removed, so a future staging file for a second
+language lands in an already-wired fixture), and a real generated assessment report's text
+fields (built from report_fixture_01.json-style trial data through the same
+cv_analysis.report.build_report every session actually uses). Never scans SPEC.md,
+DECISIONS.md, code comments or this test file itself (SPEC 20's developer-doc exemption).
 """
 import json
 from decimal import Decimal

@@ -12,6 +12,8 @@ namespace CogniVision.Session.UI
     public sealed class AboutController : MonoBehaviour
     {
         public event Action BackRequested;
+        public event Action PrivacyRequested;
+        public event Action TermsRequested;
 
         public void Build(StringTable strings, JsonValue designTokens, string appVersion, string buildDate)
         {
@@ -27,6 +29,8 @@ namespace CogniVision.Session.UI
             screen.AddRow($"{strings.GetRaw("about.version_label")}: {appVersion}", textPrimary); // allow-literal: "label: value" composition of an already-looked-up label and the app's own version string, not a literal itself
             screen.AddRow($"{strings.GetRaw("about.build_date_label")}: {buildDate}", textPrimary); // allow-literal: "label: value" composition, see above
             screen.AddRow(strings.GetRaw("about.non_diagnostic_disclaimer"), textSecondary);
+            screen.AddButton(strings.GetRaw("about.privacy_link"), () => PrivacyRequested?.Invoke());
+            screen.AddButton(strings.GetRaw("about.terms_link"), () => TermsRequested?.Invoke());
             screen.AddButton(strings.GetRaw("patient_detail.back_button"), () => BackRequested?.Invoke());
         }
     }

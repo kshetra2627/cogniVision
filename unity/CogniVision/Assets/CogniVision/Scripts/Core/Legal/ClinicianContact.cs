@@ -1,3 +1,5 @@
+using CogniVision.Core.Json;
+
 namespace CogniVision.Core.Legal
 {
     /// <summary>SPEC.md section 14.6: "the contact for the responsible clinician or
@@ -18,5 +20,18 @@ namespace CogniVision.Core.Legal
         public bool IsConfigured =>
             !string.IsNullOrWhiteSpace(OrganisationName) || !string.IsNullOrWhiteSpace(ContactName) ||
             !string.IsNullOrWhiteSpace(Email) || !string.IsNullOrWhiteSpace(Phone);
+
+        /// <summary>Mirrors app_settings.json's clinician_contact object exactly.</summary>
+        public static ClinicianContact FromJson(JsonValue clinicianContactJson)
+        {
+            var obj = clinicianContactJson.AsObject();
+            return new ClinicianContact
+            {
+                OrganisationName = obj["organisation_name"].AsString(),
+                ContactName = obj["contact_name"].AsString(),
+                Email = obj["email"].AsString(),
+                Phone = obj["phone"].AsString(),
+            };
+        }
     }
 }
