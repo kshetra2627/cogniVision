@@ -109,11 +109,34 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-Step 10, Step 12, Step 13, Step 15, Step 14, Step 13b and partial Step 20 all complete (see
-below). **Windows standalone build + full end-to-end session test + DEMO_GUIDE next**
-(Milestone A, final item). Single-line execution (see DEADLINE/EXECUTION MODE note at the
-top of this file). No stop between steps; status posted every 2 steps and immediately if
-Milestone A is at risk.
+**MILESTONE A COMPLETE (2026-12-14).** Step 10, Step 12, Step 13, Step 15, Step 14, Step 13b,
+partial Step 20, and the Windows build/E2E/DEMO_GUIDE item are all done. **Stopping here per
+plan** — the user is asking the project mentor today whether the 2026-12-16 deadline can be
+extended; this file will be updated with whichever Milestone B order actually proceeds once
+that's answered. See the Windows-build entry and the STOP note below for everything the user
+needs right now: the full `docs/HUMAN_CHECKS.md` list, and Milestone B hour estimates plus the
+§22.1 second-account/second-laptop checks.
+
+**Windows standalone build + E2E: DONE (2026-12-14).** The project's first actual Player
+build found two real bugs nothing in the test suites could catch: no scene anywhere
+referenced `ClinicianAppController` (fixed: new `Main.unity` scene + `MainSceneSetup.cs`), and
+three dev-preview scripts' `#if UNITY_INCLUDE_TESTS` guard closed the enclosing namespace's
+brace before `#endif` instead of after, so a real release build stripped it away and failed
+to compile (fixed; `ReleaseBuildCleanlinessTests.cs` gained a project-wide check for this
+exact pattern). A new `WindowsBuildScript.cs` builds Release config to
+`Builds\Windows\CogniVision.exe` (`result=Succeeded totalSize=107519286 totalErrors=0
+totalWarnings=0`). Company Name changed to "CogniVision Team" (PROVISIONAL, from Unity's
+default "DefaultCompany") and every telemetry/analytics/crash-reporting channel turned off
+(`TelemetryDisabledTests.cs` enforces this every run) so the app is fully offline — full list
+in `DECISIONS.md` 2026-12-14. **A permanent rule (CLAUDE.md, 2026-12-14) now forbids Claude
+Code from launching the app's GUI or controlling the screen at all** — a brief smoke-launch
+during this testing visibly took over the user's real, in-use screen (surfacing their own
+lock/power screen), which the user caught and flagged immediately. Verification from here on
+is log/file evidence and the automated suites only; the full interactive click-through moved
+entirely into `docs/HUMAN_CHECKS.md` Part A, plus a new Part C for the §22.1 second-account/
+second-laptop checks (clean install, backup, restore across accounts/machines, force-quit-
+during-restore crash recovery). 338/338 EditMode, 45/45 PlayMode, 128/128 pytest, all 0
+failed/0 skipped. Full step report: `docs/step_reports/windows_build_e2e.md`.
 
 **Partial Step 20: DONE (2026-12-14).** Privacy notice / terms of use screens (reusing
 Line 3's already-merged legal text and `LegalNoticeContent`, reachable from Login and
@@ -138,6 +161,30 @@ explicit "continue to build" instruction; Milestone B's full scope (Steps 16/11/
 rest of 20 + the full §22.1 checklist) cannot realistically fit in the 2 days remaining after
 Milestone A closes, and will need either a deadline extension or an explicit scope cut once
 Milestone A is done -- flagging now rather than waiting until Milestone A finishes.
+
+**MILESTONE B HOUR ESTIMATES (2026-12-14, for the mentor conversation about an extension).**
+Rough continuous-build-session hours (this agent working steadily, including its own full
+test suites and step reports each time) — not wall-clock calendar time, and not a promise;
+based on how long comparable steps actually took earlier in this project (e.g. Step 9's one
+galaxy, Step 13b's full clinician shell):
+
+| Item | Estimate | Notes |
+|---|---|---|
+| Step 11 — Scenery Director | 3-5 hours | Small/medium: background asteroids + a timing-window-exclusion test. |
+| Step 19 — Session Comparison *(optional)* | 4-6 hours | Moderate: a new side-by-side screen reusing existing report view-models. |
+| Step 16 — Mission progression (unlocks, galaxy selection) | 6-9 hours | Moderate-large: a new `PlayerProgress` system, unlock rules, a real galaxy-selection screen. |
+| Step 18 — one additional galaxy (pick one of Crystal Expanse/Ember Nebula/Horizon Reach) | 8-12 hours | Large: a full new visual environment to the same bar as Lunar Frontier (cockpit, background, targets, brightness-consistency check, screenshots). Step 9 (the first galaxy) took a comparable multi-session effort. |
+| Step 17 — Rocket skins | 3-5 hours | Small: a cosmetic skin-swap system on top of groundwork the above steps complete. |
+| **No-extension plan total (above 5 items)** | **~24-37 hours** | The order the user set if no extension: 11 → 19 → 16 → one galaxy (18) → 17, each fully finished before the next starts. |
+| *If extension granted:* remaining 2 galaxies (Step 18) | ~8-12 hours each | Same bar as the first galaxy above. |
+| *If extension granted:* rest of Step 20 + full §22.1 checklist | 6-10 hours | Manual pass over every screen/resolution/scaling factor is real human time, not just agent time — see `docs/HUMAN_CHECKS.md`. |
+
+**§22.1 checks needing a second Windows account or a second laptop** — exact, step-by-step
+instructions for the user are in `docs/HUMAN_CHECKS.md` Part C: C1 (clean install on a second
+Windows account on this same machine — the cheaper option, no second physical laptop needed),
+C2 (the same, on an actual second laptop, if one is available), and C3 (force-quitting the
+app mid-restore to prove the crash-recovery protocol lands in exactly one of two clean
+states, never a mixture).
 
 **Updated Milestone A estimate (2026-12-10, after Step 13b):** on pace for the evening
 2026-12-11 target. Step 13b was the largest remaining unknown (full clinician shell plus a

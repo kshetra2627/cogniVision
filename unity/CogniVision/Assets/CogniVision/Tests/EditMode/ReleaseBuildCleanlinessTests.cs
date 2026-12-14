@@ -23,27 +23,49 @@ namespace CogniVision.Tests.EditMode
 
         private const string TestDbKeyHex = "2d8f4a6c1e3b5907af2c4e6b8d0f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f"; // allow-literal: LiveSessionController's own disposable throwaway DB key, copied here only to assert it never appears in production code
 
-        private string LiveSessionControllerSource =>
-            File.ReadAllText(Path.Combine(ScriptsRoot, "Session", "LiveSessionController.cs"));
-
+        /// <summary>Every production script with a real (non-comment) '#if UNITY_INCLUDE_TESTS'
+        /// directive, project-wide -- not just LiveSessionController.cs. Added after a real
+        /// bug (DECISIONS.md 2026-12-14, found by the project's first actual Windows Player
+        /// build): three files (GameViewResolutionNotice.cs,
+        /// PreviewLunarFrontierLiveSessionBootstrap.cs, PreviewPatientFlowBootstrap.cs) closed
+        /// their enclosing namespace's brace BEFORE '#endif' instead of after, so stripping
+        /// the guarded region for a real release build (which never defines
+        /// UNITY_INCLUDE_TESTS) left that namespace permanently unclosed -- "} expected",
+        /// only catchable by an actual Player build, which nothing in this suite had ever
+        /// attempted before that day. This test is the static-scan equivalent of that build
+        /// failure, run every EditMode suite instead of only when someone remembers to build
+        /// a real Player.</summary>
         [Test]
-        public void LiveSessionController_IsEntirelyGatedBehindUnityIncludeTests()
+        public void EveryUnityIncludeTestsGate_ClosesTheEnclosingNamespaceOutsideTheGuard()
         {
-            string[] lines = LiveSessionControllerSource.Replace("\r\n", "\n").Split('\n');
-            int ifIndex = System.Array.FindIndex(lines, l => l.TrimStart().StartsWith("#if UNITY_INCLUDE_TESTS"));
-            int endifIndex = System.Array.FindLastIndex(lines, l => l.TrimStart().StartsWith("#endif"));
-
-            Assert.That(ifIndex, Is.GreaterThan(-1), "LiveSessionController.cs must open an '#if UNITY_INCLUDE_TESTS' guard.");
-            Assert.That(endifIndex, Is.GreaterThan(ifIndex), "The '#if UNITY_INCLUDE_TESTS' guard must close with a later '#endif'.");
-
-            // Everything after the matching #endif must be nothing but trailing closing
-            // braces/whitespace for the enclosing namespace -- no executable code can sit
-            // outside the guard, or it would compile into a release build regardless.
-            for (int i = endifIndex + 1; i < lines.Length; i++)
+            foreach (string path in Directory.EnumerateFiles(ScriptsRoot, "*.cs", SearchOption.AllDirectories))
             {
-                string trimmed = lines[i].Trim();
-                Assert.That(trimmed == string.Empty || trimmed == "}", Is.True,
-                    $"Line {i + 1} of LiveSessionController.cs (\"{trimmed}\") sits outside the UNITY_INCLUDE_TESTS guard.");
+                string[] lines = File.ReadAllText(path).Replace("\r\n", "\n").Split('\n');
+                bool hasRealDirective = lines.Any(l => l.TrimStart().StartsWith("#if UNITY_INCLUDE_TESTS"));
+                if (!hasRealDirective) continue;
+
+                int ifIndex = System.Array.FindIndex(lines, l => l.TrimStart().StartsWith("#if UNITY_INCLUDE_TESTS"));
+                int endifIndex = System.Array.FindLastIndex(lines, l => l.TrimStart().StartsWith("#endif"));
+                string fileName = Path.GetFileName(path);
+
+                Assert.That(endifIndex, Is.GreaterThan(ifIndex), $"{fileName}: '#if UNITY_INCLUDE_TESTS' must close with a later '#endif'.");
+
+                // Everything after the matching #endif must be nothing but trailing closing
+                // braces/whitespace for the enclosing namespace -- no executable code can sit
+                // outside the guard, or it would compile into a release build regardless. And
+                // there must be at least one such trailing '}' -- the exact bug this test
+                // guards against is the namespace's closing brace sitting INSIDE the guard
+                // instead (stripped away in any build that doesn't define UNITY_INCLUDE_TESTS).
+                bool sawTrailingBrace = false;
+                for (int i = endifIndex + 1; i < lines.Length; i++)
+                {
+                    string trimmed = lines[i].Trim();
+                    if (trimmed == "}") sawTrailingBrace = true;
+                    Assert.That(trimmed == string.Empty || trimmed == "}", Is.True,
+                        $"{fileName}:{i + 1} (\"{trimmed}\") sits outside the UNITY_INCLUDE_TESTS guard.");
+                }
+                Assert.That(sawTrailingBrace, Is.True,
+                    $"{fileName}: the enclosing namespace's closing brace must come AFTER '#endif', not before -- otherwise a real release build (which never defines UNITY_INCLUDE_TESTS) strips it away and leaves the namespace unclosed.");
             }
         }
 

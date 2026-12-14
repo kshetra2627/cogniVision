@@ -40,5 +40,5 @@ namespace CogniVision.Session
             gameObject.AddComponent<GameViewResolutionNotice>().TargetCamera = environment.MainCamera;
         }
     }
-}
 #endif
+}

@@ -2,6 +2,74 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-14 — Windows build: first real Player build, two real bugs found, telemetry disabled
+
+The project's first actual Windows Standalone Player build (Milestone A's final item) surfaced
+problems nothing in the EditMode/PlayMode/pytest suites could have caught, because nothing had
+ever actually built or run the real app before this day.
+
+**Real bug 1 — no scene anywhere ever referenced `ClinicianAppController`.** Every existing
+`.unity` scene was a Step 7/8/9/12 dev/preview scene; the production shell built across Step
+13b/13b-follow-up/Step 20-partial had never been instantiated, in a scene or a test, so nothing
+had proven `ClinicianAppController.Start()` even runs without throwing. Fixed by a new
+one-off Editor tool, `MainSceneSetup.cs` (`CogniVision/Create Main Scene` menu item), which
+creates `Assets/CogniVision/Scenes/Main.unity` (a single `ClinicianApp` GameObject carrying
+only `ClinicianAppController` -- it builds its whole screen flow from StreamingAssets at
+runtime and needs nothing else) and sets it as the sole `EditorBuildSettings` scene, replacing
+the unused default `SampleScene.unity`.
+
+**Real bug 2 — three `#if UNITY_INCLUDE_TESTS` guards were malformed**, closing the enclosing
+namespace's brace *before* `#endif` instead of after (`GameViewResolutionNotice.cs`,
+`PreviewLunarFrontierLiveSessionBootstrap.cs`, `PreviewPatientFlowBootstrap.cs`). A release
+build never defines `UNITY_INCLUDE_TESTS`, so the preprocessor stripped the guarded region --
+namespace-closing brace included -- leaving the namespace permanently open: "} expected",
+only catchable by an actual Player build. `LiveSessionController.cs` already had the correct
+ordering (class closes, then `#endif`, then the namespace closes) and was unaffected; the other
+three were fixed to match. `ReleaseBuildCleanlinessTests.cs` gained a new project-wide test,
+`EveryUnityIncludeTestsGate_ClosesTheEnclosingNamespaceOutsideTheGuard`, replacing the old
+single-file `LiveSessionController`-only check, so this exact bug class cannot recur silently.
+
+**Decision -- Company Name changed from Unity's default "DefaultCompany" to "CogniVision
+Team" (PROVISIONAL -- SPEC.md names no company/organization anywhere).** Found because the
+per-user data folder (`%AppData%\LocalLow\<company>\<product>\`) was still using Unity's
+template default, which would have shipped a real clinic install's database, keystore and
+logs under a folder literally named "DefaultCompany" -- confusing and unprofessional, though
+not itself a privacy issue. Changed before any real data existed under the old path (the user
+asked to keep the old `DefaultCompany` folder in place for them to remove manually, not
+deleted by this session). New path:
+`%AppData%\LocalLow\CogniVision Team\CogniVision\`. Revisit if SPEC or the project supervisor
+ever names an actual organization.
+
+**Decision -- every telemetry/analytics/crash-reporting channel in the build turned off,
+user-directed: "The app must work fully offline."** Project Settings fields are not code --
+Unity itself can silently re-enable some of these (re-linking a cloud project in the Editor,
+a package update re-enabling Insights), so a new EditMode test,
+`TelemetryDisabledTests.cs`, scans the actual committed Project Settings files every suite run
+and fails if any of them flips back on. Turned off / unlinked:
+- `UnityConnectSettings.asset`: `m_Enabled` (the whole Unity Connect/cloud-services layer,
+  was `1`), `InsightsSettings.m_EngineDiagnosticsEnabled` (Unity Insights/Engine Diagnostics,
+  was `1` -- this was the one actually writing data: the `Unity/<project-id>/Insights/` and
+  `Unity/<project-id>/Editor/Analytics/` folders found under the app's data folder during the
+  earlier build smoke test came from this flag), `CrashReportingSettings.
+  m_EnableCloudDiagnosticsReporting` (already `0`), `CrashReportingSettings.
+  m_CaptureEditorExceptions` (was `1`, Editor-only but turned off for consistency),
+  `UnityPurchasingSettings.m_Enabled`/`UnityAnalyticsSettings.m_Enabled`/
+  `UnityAdsSettings.m_Enabled`/`PerformanceReportingSettings.m_Enabled` (all already `0`,
+  confirmed and now covered by the test so they stay `0`).
+- `ProjectSettings.asset`: `submitAnalytics` (Unity Editor's own "send usage statistics" flag,
+  was `1`), `enableCrashReportAPI` (already `0`), `cloudProjectId`/`organizationId` (were
+  linked to a real Unity Cloud project/org from whenever this Unity install was first set up
+  on this machine -- cleared to unlink this project from any cloud account entirely;
+  `cloudEnabled` was already `0`).
+- Not touched: `AndroidReportGooglePlayAppDependencies`/`webGLShowDiagnostics` -- Android/WebGL-
+  only fields, dead configuration for platforms this project never builds (Windows Standalone
+  only), not a real data path.
+- `com.unity.modules.unityanalytics` stays in `Packages/manifest.json` -- it is a built-in
+  engine module providing the `UnityEngine.Analytics` API surface, not itself a data-sending
+  mechanism, and nothing in this codebase calls it (confirmed by grep); removing it risked an
+  unpredictable change to Unity's default module dependency web for no safety benefit once
+  `UnityAnalyticsSettings.m_Enabled` is `0`.
+
 ## 2026-12-14 — Step 20 (partial): privacy/terms screens, app icon, splash off, tutorial,
 language test, asset licences
 

@@ -44,5 +44,5 @@ namespace CogniVision.Session
             GUI.color = Color.white;
         }
     }
-}
 #endif
+}

@@ -77,14 +77,14 @@ written until the team knows which headset model will be used.
 | 15 | Data management: export, backup, restore, deletion | ✅ Done (Milestone A, 4/7) | — |
 | 14 | Rehabilitation training sessions | ✅ Done (Milestone A, 5/7) | — |
 | 13b | Clinician shell + production session controller (user-directed insertion) | ✅ Done (Milestone A, 6/7) | — |
-| 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ✅ Done (Milestone A, 7/7) | — |
-| — | Windows standalone build, full end-to-end test, `docs/DEMO_GUIDE.md` | ⏭️ Next (Milestone A, final) | — |
-| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 1/6) | — |
-| 11 | Scenery Director (background asteroids between trials) | ⬜ Not started (Milestone B, 2/6) | — |
-| 18 | Additional galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) | ⬜ Not started (Milestone B, 3/6) | — |
-| 17 | Rocket skins | ⬜ Not started (Milestone B, 4/6) | — |
-| 19 | *(optional)* Session Comparison | ⬜ Not started (Milestone B, 5/6) | — |
-| 20 (rest) | Remaining polish + full §22.1 release checklist | ⬜ Not started (Milestone B, 6/6) | — |
+| 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ✅ Done (Milestone A, 7/8) | — |
+| — | Windows standalone build, log/file-evidence verification, `docs/DEMO_GUIDE.md` | ✅ Done (Milestone A, 8/8) — full interactive click-through is now a human check, `docs/HUMAN_CHECKS.md` | — |
+| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, full plan: 1/6) | — |
+| 11 | Scenery Director (background asteroids between trials) | ⬜ Not started (Milestone B, full plan: 2/6) | — |
+| 18 | Additional galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) | ⬜ Not started (Milestone B, full plan: 3/6) | — |
+| 17 | Rocket skins | ⬜ Not started (Milestone B, full plan: 4/6) | — |
+| 19 | *(optional)* Session Comparison | ⬜ Not started (Milestone B, full plan: 5/6) | — |
+| 20 (rest) | Remaining polish + full §22.1 release checklist | ⬜ Not started (Milestone B, full plan: 6/6) | — |
 | VR | VR headset version (the final intended product) | ⬜ Not started — planned, unscheduled; waiting to be told which headset has arrived | — |
 
 **Current status:** the project is in **CONTINUOUS MODE** (since 2026-12-08), building every
@@ -98,14 +98,16 @@ was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a comple
 demo-ready product exists as early as possible. Step 13b (clinician shell + production
 session controller) was inserted ahead of partial Step 20 at the user's direction once it
 became clear no real, shippable session driver or clinician-facing screen flow existed yet
-(docs/step_reports/step_13b.md). Steps 10, 12, 13, 15, 14, 13b and partial Step 20 are all
-done; the Windows build/E2E/DEMO_GUIDE item is next and closes out Milestone A. **Schedule
-reality check (2026-12-14):** Milestone A's own target was evening 2026-12-11; today is
-2026-12-14, so it is running 3 days late, and Milestone B's original target (also
-2026-12-14) has already passed with none of it started. Two days remain before the final
-2026-12-16 deadline. See `docs/PROGRESS.md`'s 2026-12-14 schedule-risk note for the full
-picture — Milestone B's full scope will need either a deadline extension or an explicit cut
-once Milestone A closes.
+(docs/step_reports/step_13b.md). **Milestone A is now fully done (2026-12-14, 3 days past its
+own evening-2026-12-11 target) — Steps 10, 12, 13, 15, 14, 13b, partial Step 20, and the
+Windows build/E2E/DEMO_GUIDE item are all complete.** Stopped here per plan: the user is
+asking the project mentor today whether an extension to the 2026-12-16 deadline is possible.
+If no extension is granted, Milestone B's order becomes Step 11 → Step 19 → Step 16 → one
+galaxy from Step 18 → Step 17, each fully finished (same exit criteria as every other step)
+before the next starts — nothing half-built; whatever isn't reached stays "Not started" here,
+with no stubs in the code. See `docs/PROGRESS.md`'s 2026-12-14 status note for the full
+per-item hour estimates and the §22.1 checks that need a second Windows account/laptop
+(`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
 ---
 
@@ -255,7 +257,18 @@ directly — the encrypted database is the single shared source of truth between
 /tools/
   generate.py                     keeps generated files in sync with their data sources
   check_hardcoding.py             fails the build if a number/color/text is hard-coded
+
+/Builds/Windows/                  the built CogniVision.exe (gitignored, build it yourself --
+                                   see docs/DEMO_GUIDE.md)
 ```
+
+**Where the running app's own data lives (not in this repo):**
+`%AppData%\LocalLow\CogniVision Team\CogniVision\` — `logs\app.log` (the audit log, SPEC
+§17.6), and, once first-run setup completes, `data\` (the encrypted database) and
+`keystore.dat` (DPAPI-protected to the Windows account that created it). Company Name is
+"CogniVision Team" (PROVISIONAL, changed 2026-12-14 from Unity's default "DefaultCompany" —
+see `docs/DECISIONS.md`); an older `DefaultCompany\CogniVision\` folder from earlier manual
+testing may still exist on this machine and is left for the user to remove themselves.
 
 ---
 
@@ -411,6 +424,21 @@ directly — the encrypted database is the single shared source of truth between
   tutorial Instructions screen — already built in Step 12 but, per the follow-up fix above,
   never actually reachable in a real session — now genuinely runs. §20 language test
   re-confirmed clean; `asset_licenses.md` updated.
+- **Windows standalone build + E2E (Milestone A, final item).** The project's first actual
+  Player build, which found two real bugs nothing in the test suites could have caught: no
+  scene anywhere referenced `ClinicianAppController` (fixed with a new `Main.unity` scene and
+  Editor tool, `MainSceneSetup.cs`), and three dev-preview scripts had a malformed
+  `#if UNITY_INCLUDE_TESTS` guard that only broke in an actual release build (fixed; a new
+  project-wide `ReleaseBuildCleanlinessTests.cs` check guards against the same mistake
+  recurring). A new `WindowsBuildScript.cs` builds Release-configuration
+  `Builds\Windows\CogniVision.exe`. Company Name changed to "CogniVision Team"
+  (PROVISIONAL) and every telemetry/analytics/crash-reporting channel turned off so the app
+  is fully offline (`TelemetryDisabledTests.cs` enforces this every run) — full detail in
+  `docs/DECISIONS.md` 2026-12-14. **A permanent rule now forbids driving the app's GUI or
+  controlling the screen at all** (launching and testing the real build visibly took over
+  the user's own in-use screen) — verification from here on is log/file evidence and
+  automated suites only; the full interactive click-through moved entirely into
+  `docs/HUMAN_CHECKS.md`.
 
 ---
 

@@ -3,6 +3,23 @@
   working directory to an unrelated OneDrive folder between calls — always `cd /c/Dev/CogniVision`
   (or the PowerShell equivalent) at the start of every command; never assume the previous
   command's directory carried over.
+- **Never launch the app's GUI or control the user's screen.** No mouse, keyboard, window or
+  screenshot automation of any kind — no `SendKeys`, `SetForegroundWindow`, `ShowWindow`,
+  `MoveWindow`, `CopyFromScreen`/desktop screenshots, simulated clicks, or simulated typing
+  against a running build. (2026-12-14: launching `CogniVision.exe` and driving its window to
+  verify the Windows build visibly took over the user's real, in-use screen while they were
+  present, including surfacing their own lock/shutdown screen — this is their real machine, not
+  an isolated sandbox.) Verify a built Player only through logs, files, and automated test
+  suites (Player.log, the app's own audit log, EditMode/PlayMode/pytest, release-cleanliness
+  checks). A full interactive click-through of the real app is always a human check — write it
+  into `docs/HUMAN_CHECKS.md` as exact steps, never perform it.
+- **Work only inside `C:\Dev\CogniVision`.** Never read, list, search, copy, or open anything
+  outside the project folder — not the Desktop, Documents, Downloads, Pictures, OneDrive,
+  browser data, saved passwords, email, or other installed apps. The only exceptions: the Unity
+  Editor and Python installs needed to build/test, and the app's own per-user data folder
+  (`%AppData%\LocalLow\DefaultCompany\CogniVision\`, Unity's standard location for this
+  product) — and even that only ever to read logs or verify a build artifact, never to browse
+  further afield, and always named to the user first before touching it.
 - The spec is /docs/SPEC.md (v2.13, software-only). Read the relevant section before each change.
 - CogniVision is a glaucoma **screening** test, like the visual field screening done at eye-testing centres, made more engaging as a space game. It gives a screening result (further tests recommended / no further tests indicated / repeat the test, SPEC §18.5) — never a diagnosis, never a probability or percentage chance of glaucoma. Only an eye doctor diagnoses glaucoma, after any further tests this screening recommends.
 - Users are adults screened or monitored for glaucoma at eye-care centres or clinics, not children, always with a clinician or trained operator. All patient-facing text is calm, respectful and adult (SPEC §13.2) — no childish address, no "Space Explorer"-style exclamations.
