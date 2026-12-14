@@ -72,6 +72,24 @@ WHERE patient_id = $patient_id;";
             return result != null && Convert.ToInt64(result) == 1;
         }
 
+        /// <summary>SPEC §13.2 "Instructions" screen: "Shown when has_seen_tutorial = 0."</summary>
+        public static bool HasSeenTutorial(SqliteConnection connection, string patientId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT has_seen_tutorial FROM Patient WHERE patient_id = $patient_id;";
+            cmd.Parameters.AddWithValue("$patient_id", patientId);
+            var result = cmd.ExecuteScalar();
+            return result != null && Convert.ToInt64(result) == 1;
+        }
+
+        public static void MarkTutorialSeen(SqliteConnection connection, string patientId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE Patient SET has_seen_tutorial = 1 WHERE patient_id = $patient_id;";
+            cmd.Parameters.AddWithValue("$patient_id", patientId);
+            cmd.ExecuteNonQuery();
+        }
+
         /// <summary>SPEC 17.1 item 9: a separate, optional checkbox, never required to run a
         /// session. Caller is responsible for the audit_event_action "research_consent_record"
         /// row (this data-layer method has no audit side effects, same pattern as

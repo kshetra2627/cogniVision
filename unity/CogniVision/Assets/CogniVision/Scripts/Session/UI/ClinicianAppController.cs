@@ -236,15 +236,45 @@ namespace CogniVision.Session.UI
         private void BeginProductionSession(string patientId, StartSessionController.Selection selection)
         {
             string dbPath = Path.Combine(_dataDir, "cognivision.db"); // allow-literal: SPEC 4.1 fixed database file name, not a tunable value
+            bool hasSeenTutorial = PatientRepository.HasSeenTutorial(_conn, patientId);
             var controller = NewScreenObject("ProductionSession").AddComponent<ProductionSessionController>();
             _activeSession = controller;
             CvLog.Info(LogMessageId.SessionStarted, (LogParamKey.Mode, selection.Mode), (LogParamKey.Eye, selection.Eye));
-            controller.Build(_conn, _dataDir, _streamingAssetsDir, patientId, selection.Eye, selection.Mode, _actorUsername, _mk, dbPath);
+            controller.Build(_conn, _dataDir, _streamingAssetsDir, patientId, selection.Eye, selection.Mode, _actorUsername, _mk, dbPath, _strings, hasSeenTutorial);
+            if (!hasSeenTutorial) PatientRepository.MarkTutorialSeen(_conn, patientId);
+
             controller.Completed += outcome =>
             {
                 _activeSession = null;
                 CvLog.Info(outcome.IsTraining || outcome.AssessmentOutcome == AnalysisOutcome.Success ? LogMessageId.SessionCompleted : LogMessageId.SessionAnalysisFailed);
                 ShowPatientDetail(patientId);
+            };
+            controller.Aborted += () =>
+            {
+                _activeSession = null;
+                CvLog.Info(LogMessageId.SessionAborted);
+                ShowPatientDetail(patientId);
+            };
+            controller.ClinicianPauseRequested += ShowClinicianPauseOverlay;
+        }
+
+        private void ShowClinicianPauseOverlay()
+        {
+            CvLog.Info(LogMessageId.ClinicianPauseRequested);
+            var overlayObject = new GameObject("ClinicianPauseOverlay");
+            overlayObject.transform.SetParent(transform, false);
+            var overlay = overlayObject.AddComponent<ClinicianPauseOverlayController>();
+            overlay.Build(_strings, _designTokens, _keystore, _actorUsername, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            overlay.ResumeRequested += () =>
+            {
+                Destroy(overlayObject);
+                CvLog.Info(LogMessageId.ClinicianPauseResumed);
+                _activeSession?.ResumeAfterClinicianAuthenticated();
+            };
+            overlay.AbortRequested += () =>
+            {
+                Destroy(overlayObject);
+                _activeSession?.Abort();
             };
         }
 

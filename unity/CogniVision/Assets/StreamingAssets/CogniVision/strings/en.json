@@ -151,6 +151,11 @@
     "login.recovery_key_placeholder": "Recovery key",
     "login.recovery_key_submit_button": "Continue",
 
+    "clinician_pause.title": "Session paused",
+    "clinician_pause.password_placeholder": "Password",
+    "clinician_pause.resume_button": "Resume session",
+    "clinician_pause.abort_button": "End session early",
+
     "home.title": "Patients",
     "home.new_patient_button": "New patient",
     "home.search_placeholder": "Search by code",

@@ -125,6 +125,69 @@ namespace CogniVision.Session.UI
             scrollRect.content = Content;
         }
 
+        /// <summary>An alternate entry point for a small modal overlay (the Esc clinician-pause
+        /// password prompt, SPEC §7.5) that must render on top of a live 3D camera (the
+        /// running session's own environment camera) rather than owning a dedicated camera
+        /// the way every other clinician screen does. A ScreenSpaceOverlay canvas composites
+        /// after every camera's render regardless of render-pipeline camera-stacking
+        /// configuration, so this needs no camera of its own -- unlike Build() above, which
+        /// specifically needs WorldSpace for the manual-RenderTexture screenshot-capture
+        /// technique (see RenderCamera's doc comment); this overlay is never captured that
+        /// way. Everything else (AddRow/AddHeading/AddTextField/AddButton/ClearContent) is
+        /// unchanged and works identically against the Content this sets up.</summary>
+        public void BuildAsScreenSpaceOverlay(Color panelLightFill, Color textPrimary, Color textSecondary, Color accentSolid, float cardWidthPx, float cardHeightPx)
+        {
+            _panelLightFill = panelLightFill;
+            _textPrimary = textPrimary;
+            _textSecondary = textSecondary;
+            _accentSolid = accentSolid;
+
+            var canvasObject = new GameObject("OverlayCanvas", typeof(RectTransform));
+            canvasObject.transform.SetParent(transform, false);
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 1000; // allow-literal: must render above every other canvas in the scene, an engineering ordering choice, not a SPEC value
+            var scaler = canvasObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f); // allow-literal: matches every other screen's 1080p reference, a layout choice, not a SPEC value
+            canvasObject.AddComponent<GraphicRaycaster>();
+
+            var dimObject = new GameObject("Dim", typeof(RectTransform));
+            dimObject.transform.SetParent(canvasObject.transform, false);
+            var dimRt = (RectTransform)dimObject.transform;
+            dimRt.anchorMin = Vector2.zero;
+            dimRt.anchorMax = Vector2.one;
+            dimRt.offsetMin = Vector2.zero;
+            dimRt.offsetMax = Vector2.zero;
+            dimObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f); // allow-literal: modal dimming opacity, a visual-design choice, not a SPEC value
+
+            var cardObject = new GameObject("Card", typeof(RectTransform));
+            cardObject.transform.SetParent(canvasObject.transform, false);
+            var cardRt = (RectTransform)cardObject.transform;
+            cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.sizeDelta = new Vector2(cardWidthPx, cardHeightPx);
+            var cardBackground = cardObject.AddComponent<Image>();
+            cardBackground.color = panelLightFill;
+            cardBackground.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.08f), 0.08f); // allow-literal: corner-radius fraction, matches other panel conventions, not a SPEC value
+            cardBackground.type = Image.Type.Sliced;
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(cardObject.transform, false);
+            Content = (RectTransform)contentObject.transform;
+            Content.anchorMin = Vector2.zero;
+            Content.anchorMax = Vector2.one;
+            Content.offsetMin = new Vector2(ContentPaddingPx, ContentPaddingPx);
+            Content.offsetMax = new Vector2(-ContentPaddingPx, -ContentPaddingPx);
+            var layoutGroup = contentObject.AddComponent<VerticalLayoutGroup>();
+            layoutGroup.childAlignment = TextAnchor.UpperCenter;
+            layoutGroup.spacing = RowSpacing * 2f; // allow-literal: a looser modal layout than the dense scroll screens, a visual-design choice, not a SPEC value
+            layoutGroup.childControlHeight = true;
+            layoutGroup.childControlWidth = true;
+            layoutGroup.childForceExpandWidth = true;
+            layoutGroup.childForceExpandHeight = false;
+        }
+
         public TextMeshProUGUI AddRow(string text, Color color, float fontSize = 16f, bool bold = false, TextAlignmentOptions align = TextAlignmentOptions.Left)
         {
             var rowObject = new GameObject("Row", typeof(RectTransform));

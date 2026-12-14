@@ -10,10 +10,12 @@ using CogniVision.Core.Constants;
 using CogniVision.Core.Json;
 using CogniVision.Core.Random;
 using CogniVision.Core.Scheduling;
+using CogniVision.Core.Strings;
 using CogniVision.Data.ConfigIntegrity;
 using CogniVision.Data.Repositories;
 using CogniVision.Scene;
 using CogniVision.Scene.Galaxy;
+using CogniVision.Session.UI;
 
 namespace CogniVision.Session
 {
@@ -25,18 +27,38 @@ namespace CogniVision.Session
     /// for a real session: the already-logged-in clinician's real unwrapped master key, the
     /// real `&lt;data_dir&gt;` database and writer queue, the approved config with its
     /// integrity check (`ProtectedConfigLoader`), an already-selected real patient/eye/mode,
-    /// and the real Lunar Frontier environment instead of a plain camera.</summary>
+    /// and the real Lunar Frontier environment instead of a plain camera.
+    ///
+    /// Owns the full SPEC §13.1 patient-facing flow (`PatientFlowController`: Welcome ->
+    /// Galaxy Selection -> Mission Briefing -> [Instructions] -> Calibration -> Countdown),
+    /// not just the trial engine -- `Build()` constructs the environment and the patient
+    /// flow immediately but defers constructing `SessionEngine` (whose constructor starts
+    /// trial 1 right away) until the flow's own `GameplayShouldStart` fires at the end of
+    /// Countdown. Found missing entirely during Step 13b's own review: the first version of
+    /// this class skipped straight to trials the instant the clinician clicked through
+    /// System Check, with no patient-facing screen at all (DECISIONS.md, same date).</summary>
     public sealed class ProductionSessionController : MonoBehaviour
     {
+        private const long PostSessionPatientScreenDwellMs = 4000; // allow-literal: PROVISIONAL dwell so the patient actually sees Mission Complete/Ended Early before the clinician view takes over; SPEC does not specify this transition's timing, see DECISIONS.md
+
         private SessionEngine _engine;
         private LunarFrontierEnvironmentBuilder _environment;
+        private PatientFlowController _patientFlow;
+        private SessionEngine.Config _pendingEngineConfig;
+        private long _pendingReturnAtMs = -1;
+        private SessionEngine.Outcome _pendingOutcome;
+        private bool _pendingIsAbort;
 
         public event Action<SessionEngine.Outcome> Completed;
+        public event Action Aborted;
+        public event Action ClinicianPauseRequested;
+
+        private static long NowUtcMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         public void Build(
             SqliteConnection connection, string dataDir, string streamingAssetsDir,
             string patientId, string eye, string mode, string actorUsername,
-            byte[] mk, string dbPath)
+            byte[] mk, string dbPath, StringTable strings, bool hasSeenTutorial)
         {
             long nowUtcMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
@@ -188,17 +210,77 @@ namespace CogniVision.Session
                 ClinicianPauseKeyBindingPath = clinicianPauseKeyBindingPath,
                 IsApplicationFocusedOverride = null, // production: always the real Application.isFocused
             };
+            _pendingEngineConfig = engineConfig;
 
-            _engine = new SessionEngine(engineConfig);
-            _engine.Completed += outcome => Completed?.Invoke(outcome);
+            var flowObject = new GameObject("PatientFlow");
+            flowObject.transform.SetParent(transform, false);
+            _patientFlow = flowObject.AddComponent<PatientFlowController>();
+            _patientFlow.Build(_environment.MainCamera, config, strings, tokensJson, catalog, hasSeenTutorial);
+            _patientFlow.GameplayShouldStart += OnFirstGameplayShouldStart;
         }
 
-        private void Update() => _engine?.Tick();
+        private void OnFirstGameplayShouldStart()
+        {
+            // PatientFlowController's own Countdown screen raises GameplayShouldStart every
+            // time it finishes, including the post-clinician-pause resume countdown
+            // (ResumeFromPaused() re-shows the same Countdown state) -- unsubscribe after
+            // the first real start so a resume never reconstructs a second SessionEngine and
+            // silently discards the session already in progress.
+            _patientFlow.GameplayShouldStart -= OnFirstGameplayShouldStart;
+            StartGameplay();
+        }
+
+        private void StartGameplay()
+        {
+            _engine = new SessionEngine(_pendingEngineConfig);
+            _engine.Completed += OnEngineCompleted;
+            _engine.ClinicianPauseRequested += () =>
+            {
+                _patientFlow.ShowPaused();
+                ClinicianPauseRequested?.Invoke();
+            };
+        }
+
+        private void OnEngineCompleted(SessionEngine.Outcome outcome)
+        {
+            _pendingOutcome = outcome;
+            _patientFlow.ShowMissionComplete(asteroidsFlownPast: 0, newGalaxyUnlockedName: null, newShipUnlockedName: null); // allow-literal: Scenery Director (Step 11) and mission progression (Step 16) are not built yet, so these are honestly zero/none rather than invented numbers, see DECISIONS.md
+            _pendingReturnAtMs = NowUtcMs() + PostSessionPatientScreenDwellMs;
+        }
+
+        private void Update()
+        {
+            _engine?.Tick();
+            if (_pendingReturnAtMs >= 0 && NowUtcMs() >= _pendingReturnAtMs)
+            {
+                _pendingReturnAtMs = -1;
+                if (_pendingIsAbort)
+                {
+                    _pendingIsAbort = false;
+                    Aborted?.Invoke();
+                }
+                else
+                {
+                    Completed?.Invoke(_pendingOutcome);
+                }
+            }
+        }
 
         private void OnApplicationFocus(bool hasFocus) => _engine?.HandleApplicationFocus(hasFocus);
 
-        public void ResumeAfterClinicianAuthenticated() => _engine?.ResumeAfterClinicianAuthenticated();
-        public void Abort() => _engine?.Abort();
+        public void ResumeAfterClinicianAuthenticated()
+        {
+            _engine?.ResumeAfterClinicianAuthenticated();
+            _patientFlow?.ResumeFromPaused();
+        }
+
+        public void Abort()
+        {
+            _engine?.Abort();
+            _patientFlow?.ShowMissionEndedEarly();
+            _pendingIsAbort = true;
+            _pendingReturnAtMs = NowUtcMs() + PostSessionPatientScreenDwellMs;
+        }
 
         private void OnDestroy()
         {

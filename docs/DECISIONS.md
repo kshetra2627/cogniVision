@@ -2,6 +2,59 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-14 — Step 13b follow-up: production path was skipping the entire patient-facing
+flow and the Esc clinician-pause overlay
+
+Found while confirming the Debug.Log*/CvLog audit for Step 13b's own status report (not a
+new feature, a real bug in what Step 13b already claimed to be done): `ProductionSessionController`
+built its own `LunarFrontierEnvironmentBuilder` and immediately constructed `SessionEngine`
+(whose constructor starts trial 1 synchronously), so the instant a clinician clicked
+"Start session" through System Check, the patient was dropped straight into trials with no
+Welcome, Galaxy Selection, Mission Briefing, Instructions, Calibration, or Countdown screen
+at all -- a direct violation of SPEC §13.1/§13.2's required flow, and something no amount of
+PlayMode testing caught because every PlayMode test for the production path exercised
+`SessionEngine`/`LiveSessionController` directly, never `ProductionSessionController`'s own
+screen hand-off (it had none). Separately, SPEC §7.5's Esc clinician-pause ("opens the
+password overlay... requires the clinician password before Abort/Resume") was never wired
+into the real shell either -- `SessionEngine` already raised `ClinicianPauseRequested` and
+exposed `ResumeAfterClinicianAuthenticated()`/`Abort()`, proven by PlayMode tests against
+`LiveSessionController`, but `ClinicianAppController` subscribed to neither.
+
+**Fixed both, same session.** `ProductionSessionController.Build()` now builds the
+environment and a real `PatientFlowController` (Welcome → Galaxy Selection → Mission
+Briefing → [Instructions, gated on the real `Patient.has_seen_tutorial` column, which had no
+repository getter/setter before this fix -- added `PatientRepository.HasSeenTutorial`/
+`MarkTutorialSeen`] → Calibration → Countdown) and only constructs `SessionEngine` once
+Countdown's `GameplayShouldStart` fires -- unsubscribing immediately after the first fire,
+since `PatientFlowController.ResumeFromPaused()` re-shows the same Countdown state and would
+otherwise raise `GameplayShouldStart` again on every pause/resume and silently reconstruct
+(losing) the in-progress session. A new `ClinicianPauseOverlayController` (re-verifies the
+password via the same `KeystoreService.TryLogin` the real Login screen uses, same
+generic-error/lockout behavior) handles Resume/Abort; `ClinicianScrollScreen` gained a second
+entry point, `BuildAsScreenSpaceOverlay`, additive only (existing `Build()` untouched) since
+the pause overlay must render on top of the running session's own live camera rather than
+owning a dedicated camera the way every other clinician screen does.
+
+**PROVISIONAL — 4-second dwell on the patient-facing Mission Complete/Ended Early screen
+before the clinician view takes back control.** SPEC does not specify this transition's
+timing; chosen so the patient actually sees the end-of-session screen rather than it flashing
+and being destroyed the instant `Completed`/`Aborted` fires. Revisit if SPEC is ever updated
+to pin an exact value.
+
+**Deliberately not built (tracked, not silent):** Esc itself only becomes live once
+`SessionEngine` exists (trial 1 has started) -- during the pre-game Welcome/Galaxy
+Selection/Mission Briefing/Instructions/Calibration/Countdown screens, Esc does nothing yet,
+a smaller gap than the one fixed above (nothing time-sensitive or data-collecting happens in
+those screens) but still short of SPEC §7.5's literal "at any time during the patient flow."
+Also not built: the patient-facing Confirmation-phase-start transition message
+(`PatientFlowController.ShowConfirmationPhaseStart()` exists and is tested in isolation, but
+`SessionEngine.ConfirmationPhaseAdded` is a property set once with no event, so there is no
+host-side hook to call it from yet) -- confirmation trials still run and are logged and
+scored correctly; only the patient-facing "a few more targets" heads-up is missing. Mission
+Complete's unlock fields (`newGalaxyUnlockedName`/`newShipUnlockedName`) and
+`asteroidsFlownPast` are passed as null/zero rather than invented, since mission progression
+(Step 16) and Scenery Director (Step 11) are not built yet.
+
 ## 2026-12-10 — Step 13b: clinician shell, production session controller, security fixes
 
 User-directed insertion before the remaining Step 20 items: "the clinician shell and a

@@ -138,6 +138,10 @@ namespace CogniVision.Generated
         public const string LOGIN_USE_RECOVERY_KEY_LINK = "login.use_recovery_key_link";
         public const string LOGIN_RECOVERY_KEY_PLACEHOLDER = "login.recovery_key_placeholder";
         public const string LOGIN_RECOVERY_KEY_SUBMIT_BUTTON = "login.recovery_key_submit_button";
+        public const string CLINICIAN_PAUSE_TITLE = "clinician_pause.title";
+        public const string CLINICIAN_PAUSE_PASSWORD_PLACEHOLDER = "clinician_pause.password_placeholder";
+        public const string CLINICIAN_PAUSE_RESUME_BUTTON = "clinician_pause.resume_button";
+        public const string CLINICIAN_PAUSE_ABORT_BUTTON = "clinician_pause.abort_button";
         public const string HOME_TITLE = "home.title";
         public const string HOME_NEW_PATIENT_BUTTON = "home.new_patient_button";
         public const string HOME_SEARCH_PLACEHOLDER = "home.search_placeholder";
