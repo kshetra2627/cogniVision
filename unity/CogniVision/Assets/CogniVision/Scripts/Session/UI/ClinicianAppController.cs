@@ -80,7 +80,7 @@ namespace CogniVision.Session.UI
             {
                 // SPEC 17.4: "If a DB exists without a keystore (or vice versa), stop with an
                 // error; never create a new key over existing data."
-                Debug.LogError("CogniVision: data folder is in an inconsistent state (keystore and database must both exist, or neither). Refusing to start."); // allow-literal: startup fatal-error diagnostic shown before any screen exists; CvLog is not yet configured with a log level decision at this exact point, see DECISIONS.md
+                CvLog.Error(LogMessageId.DataFolderInconsistent);
             }
         }
 

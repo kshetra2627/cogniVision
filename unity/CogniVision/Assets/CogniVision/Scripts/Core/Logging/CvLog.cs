@@ -43,6 +43,7 @@ namespace CogniVision.Core.Logging
         ApprovedConfigUpdated,
         AuthorizationDenied,
         UnhandledError,
+        DataFolderInconsistent,
     }
 
     /// <summary>SPEC.md section 17.6 "non-identifying parameters (session GUIDs allowed;
