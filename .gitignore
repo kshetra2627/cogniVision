@@ -61,7 +61,8 @@ build/
 # Editors
 .vscode/
 .idea/
-.claude/
+.claude/*
+!.claude/settings.json
 *.swp
 
 # Logs

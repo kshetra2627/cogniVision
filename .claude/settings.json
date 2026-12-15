@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
+    "disableBypassPermissionsMode": "disable",
+    "ask": [
+      "Bash",
+      "PowerShell"
+    ]
+  }
+}
