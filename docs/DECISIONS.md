@@ -2,6 +2,31 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-15 — Step 11 (Milestone B, 1/5): Scenery Director, and the GameplaySession gap it found
+
+Full detail in `docs/step_reports/step_11.md`; only the real design choice here.
+
+**Decision — a minimal `GameplaySession` row is created per assessment session, scoped
+narrowly to what `GameplayEvent`'s foreign key needs, not Step 16's mission/unlock logic.**
+`GameplayEvent.gameplay_session_id` is a mandatory, non-null foreign key to `GameplaySession`
+(SPEC §4), but nothing had ever created a `GameplaySession` row — that table's real meaning
+(mission choice, rocket skin choice, unlocks) is Step 16 scope, built later in this same
+Milestone B. Rather than leave Scenery Director's own "GameplayEvent logging" exit criterion
+broken, or reach ahead into Step 16's actual logic, `GameplaySessionRepository.Create` writes
+exactly the one row needed, with the only real values that exist today: the single galaxy
+("lunar_frontier"), the single rocket skin ("scout", SPEC §5.4's named default), `chosen_by =
+"clinician"` (no patient-facing galaxy/skin picker exists yet — the clinician starts every
+session). `unlocked_content` is stored as `"[]"` — an honest empty list, not a placeholder
+implying unlocks happened. When Step 16 builds real mission/unlock logic, it extends this
+same row (real mission choice, real skin, real `chosen_by`, real unlocked_content) rather than
+replacing a parallel mechanism — there is only ever one `GameplaySessionRepository.Create`
+call site.
+
+**Not a design choice, a dormant-code fix:** `SceneSeed.Derive` (SPEC §3.4's scene_seed
+formula) was written in early build-order groundwork and mirrored in
+`analysis/cv_analysis/scene_seed.py`, but no runtime code had ever actually called it — Step
+11 is its first real caller, now wired into `SessionEngine`'s constructor.
+
 ## 2026-12-14 — Windows build: first real Player build, two real bugs found, telemetry disabled
 
 The project's first actual Windows Standalone Player build (Milestone A's final item) surfaced

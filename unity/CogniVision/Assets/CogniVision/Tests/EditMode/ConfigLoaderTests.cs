@@ -103,5 +103,36 @@ namespace CogniVision.Tests.EditMode
             bool valid = AssessmentConfigRules.IsTimeoutValid(timeoutMs, exposureMsRangeMax: 1500, responseGraceMs: 200);
             Assert.That(valid, Is.EqualTo(expectedValid));
         }
+
+        // SPEC 3.3 [v2.3]: "scenery_asteroids.pass_duration_ms + clear_before_onset_ms >
+        // inter_trial_interval_ms[1]" is the reject condition -- using the shipped defaults
+        // (500 + 400 = 900) against the shipped ITI max (900): exactly-equal must be accepted
+        // ("could just barely fit" is not "could never fit"); one more than the max is rejected.
+        [TestCase(900, true)]
+        [TestCase(899, false)]
+        public void SceneryPassDurationRule_RejectsOnlyWhenItCouldNeverFit(int interTrialIntervalMsMax, bool expectedValid)
+        {
+            bool valid = AssessmentConfigRules.IsSceneryPassDurationValid(passDurationMs: 500, clearBeforeOnsetMs: 400, interTrialIntervalMsMax: interTrialIntervalMsMax);
+            Assert.That(valid, Is.EqualTo(expectedValid));
+        }
+
+        // SPEC 3.3 [v2.4]: decorative brightness must stay strictly dimmer than the dimmest
+        // target (brightness_range[0]). Using the shipped defaults (0.20/0.25/0.25 vs 0.3).
+        [Test]
+        public void DecorativeBrightnessRule_AcceptsTheShippedDefaults()
+        {
+            bool valid = AssessmentConfigRules.IsDecorativeBrightnessValid(
+                starStreakMaxBrightness: 0.20, destinationBodyMaxBrightness: 0.25, sceneryMaxBrightness: 0.25, brightnessRangeMin: 0.3);
+            Assert.That(valid, Is.True);
+        }
+
+        [TestCase(0.30, 0.25, 0.25)] // star streak too bright
+        [TestCase(0.20, 0.30, 0.25)] // destination body too bright
+        [TestCase(0.20, 0.25, 0.30)] // scenery too bright
+        public void DecorativeBrightnessRule_RejectsWhenAnyOneReachesTheDimmestTarget(double starStreak, double destinationBody, double scenery)
+        {
+            bool valid = AssessmentConfigRules.IsDecorativeBrightnessValid(starStreak, destinationBody, scenery, brightnessRangeMin: 0.3);
+            Assert.That(valid, Is.False);
+        }
     }
 }

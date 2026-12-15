@@ -193,7 +193,11 @@ namespace CogniVision.Scene.Galaxy
         }
 
         /// <summary>Every galaxy's mission_id and unlocks_rocket_skin_id must reference a
-        /// mission/rocket skin that actually exists in the same catalog.</summary>
+        /// mission/rocket skin that actually exists in the same catalog. [Step 11] Every
+        /// galaxy's scenery_asteroid_categories must reference a category the real scenery
+        /// asset library actually has models for -- deliberately deferred until Step 11 built
+        /// that library (see this file's class doc comment and docs/step_reports/step_09.md
+        /// "What I did not test"; now closed).</summary>
         public static IReadOnlyList<string> FindDanglingReferences(GalaxyCatalog catalog)
         {
             var missionIds = new HashSet<string>(catalog.Missions.Select(m => m.Id));
@@ -209,6 +213,13 @@ namespace CogniVision.Scene.Galaxy
                 if (!rocketSkinIds.Contains(galaxy.UnlocksRocketSkinId))
                 {
                     errors.Add($"galaxy '{galaxy.Id}' references missing rocket skin '{galaxy.UnlocksRocketSkinId}'");
+                }
+                foreach (string category in galaxy.SceneryAsteroidCategories)
+                {
+                    if (!CogniVision.Scene.SceneryAsteroidMeshLibrary.IsKnownCategory(category))
+                    {
+                        errors.Add($"galaxy '{galaxy.Id}' references unknown scenery asteroid category '{category}'");
+                    }
                 }
             }
             return errors;

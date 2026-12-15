@@ -79,34 +79,32 @@ written until the team knows which headset model will be used.
 | 13b | Clinician shell + production session controller (user-directed insertion) | ✅ Done (Milestone A, 6/7) | — |
 | 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ✅ Done (Milestone A, 7/8) | — |
 | — | Windows standalone build, log/file-evidence verification, `docs/DEMO_GUIDE.md` | ✅ Done (Milestone A, 8/8) — full interactive click-through is now a human check, `docs/HUMAN_CHECKS.md` | — |
-| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, full plan: 1/6) | — |
-| 11 | Scenery Director (background asteroids between trials) | ⬜ Not started (Milestone B, full plan: 2/6) | — |
-| 18 | Additional galaxies (Crystal Expanse, Ember Nebula, Horizon Reach) | ⬜ Not started (Milestone B, full plan: 3/6) | — |
-| 17 | Rocket skins | ⬜ Not started (Milestone B, full plan: 4/6) | — |
-| 19 | *(optional)* Session Comparison | ⬜ Not started (Milestone B, full plan: 5/6) | — |
-| 20 (rest) | Remaining polish + full §22.1 release checklist | ⬜ Not started (Milestone B, full plan: 6/6) | — |
+| 11 | Scenery Director (background asteroids between trials) | ✅ Done (Milestone B, 1/5) | — |
+| 19 | *(optional)* Session Comparison | ⬜ Next (Milestone B, 2/5) | — |
+| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 3/5) | — |
+| 18 | One galaxy (Crystal Expanse, Ember Nebula or Horizon Reach — pick one) | ⬜ Not started (Milestone B, 4/5) | — |
+| 17 | Rocket skins | ⬜ Not started (Milestone B, 5/5) | — |
+| 18 (rest), 20 (rest) | Remaining 2 galaxies, remaining polish + full §22.1 release checklist | ⬜ Only if an extension is granted | — |
 | VR | VR headset version (the final intended product) | ⬜ Not started — planned, unscheduled; waiting to be told which headset has arrived | — |
 
 **Current status:** the project is in **CONTINUOUS MODE** (since 2026-12-08), building every
 remaining step in order, without stopping for approval between steps, on a **single line**
 (a brief 3-git-worktree parallel experiment on 2026-12-08/09 was dropped once the deadline
-moved out). **Final deadline: 2026-12-16.** Milestone A (Steps 12/13/15/14/13b/20-partial +
-Windows build/E2E/DEMO_GUIDE) targets evening 2026-12-11, then a STOP for the user to work
-through `docs/HUMAN_CHECKS.md` before Milestone B starts; Milestone B targets evening
-2026-12-14; 2026-12-15 is the full §22.1 checklist day; 2026-12-16 is spare. The build order
-was also reordered (table above; see `docs/DECISIONS.md` 2026-12-08) so a complete,
-demo-ready product exists as early as possible. Step 13b (clinician shell + production
-session controller) was inserted ahead of partial Step 20 at the user's direction once it
-became clear no real, shippable session driver or clinician-facing screen flow existed yet
-(docs/step_reports/step_13b.md). **Milestone A is now fully done (2026-12-14, 3 days past its
-own evening-2026-12-11 target) — Steps 10, 12, 13, 15, 14, 13b, partial Step 20, and the
-Windows build/E2E/DEMO_GUIDE item are all complete.** Stopped here per plan: the user is
-asking the project mentor today whether an extension to the 2026-12-16 deadline is possible.
-If no extension is granted, Milestone B's order becomes Step 11 → Step 19 → Step 16 → one
-galaxy from Step 18 → Step 17, each fully finished (same exit criteria as every other step)
-before the next starts — nothing half-built; whatever isn't reached stays "Not started" here,
-with no stubs in the code. See `docs/PROGRESS.md`'s 2026-12-14 status note for the full
-per-item hour estimates and the §22.1 checks that need a second Windows account/laptop
+moved out). **Final cut-off: 16 December 10 AM (updated 2026-12-15).** Milestone A (Steps
+12/13/15/14/13b/20-partial + Windows build/E2E/DEMO_GUIDE) finished 2026-12-14, 3 days past
+its own evening-2026-12-11 target. The build order was reordered early on (table above; see
+`docs/DECISIONS.md` 2026-12-08) so a complete, demo-ready product exists as early as possible;
+Step 13b was inserted ahead of partial Step 20 once it became clear no real, shippable
+session driver or clinician-facing screen flow existed yet (docs/step_reports/step_13b.md).
+**Milestone B started 2026-12-15 without waiting for the mentor's extension answer**, per
+explicit user instruction: Step 11 → Step 19 → Step 16 → one galaxy from Step 18 → Step 17,
+each fully finished (same exit criteria as every other step) before the next starts —
+nothing half-built; whatever isn't reached by the cut-off stays "Not started" here, with no
+stubs in the code. **Standing priority rule:** a bug the user reports from
+`docs/HUMAN_CHECKS.md` Part A (the real built app) is fixed first, with a reproducing test,
+before any further Milestone B work. Step 11 (Scenery Director) is done
+(docs/step_reports/step_11.md). See `docs/PROGRESS.md`'s 2026-12-14 status note for the
+Milestone B hour estimates and the §22.1 checks that need a second Windows account/laptop
 (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
 ---
@@ -439,6 +437,21 @@ testing may still exist on this machine and is left for the user to remove thems
   the user's own in-use screen) — verification from here on is log/file evidence and
   automated suites only; the full interactive click-through moved entirely into
   `docs/HUMAN_CHECKS.md`.
+- **Step 11 — Scenery Director (Milestone B, 1/5).** The real scenery asteroid library (5
+  categories × 6 deterministic procedural models, generalizing `TargetAsteroidMeshLibrary`'s
+  seeded-displacement pattern) and a real `SceneryDirector`: two independent PCG32 streams
+  seeded from `scene_seed` (never stream 1), object pooling built before the first trial
+  starts, and SPEC §5.3's three scheduling rules (only during inter-trial delay, must clear
+  before the next already-known onset, respects `max_concurrent`/`min_gap_between_ms`), each
+  completed pass logging one `GameplayEvent`. Found that `GameplayEvent`'s
+  `gameplay_session_id` foreign key had nothing to point at — no `GameplaySession` row had
+  ever been created, since that table's real meaning (mission/rocket-skin choice, unlocks) is
+  Step 16 scope. Added a minimal `GameplaySessionRepository` scoped strictly to what this step
+  needs, not Step 16's logic (full reasoning in `docs/DECISIONS.md` 2026-12-15). Also gave
+  `SceneSeed.Derive` — written early, never called by any runtime code — its first real
+  caller. A dedicated PlayMode test proves, through a real live session, both that scenery
+  never renders during an active trial and that a real pass actually completes and logs an
+  event.
 
 ---
 

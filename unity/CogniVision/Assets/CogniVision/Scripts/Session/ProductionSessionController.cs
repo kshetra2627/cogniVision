@@ -147,11 +147,16 @@ namespace CogniVision.Session
                 connection, sessionId, patientId, mode, eye, "laptop_display", true,
                 nowUtcMs, configSnapshot, "laptop_display_default", actorUsername, mainPhaseTrialCount);
 
+            var galaxy = catalog.Galaxies[0]; // allow-literal: only one galaxy exists (lunar_frontier), Step 18 scope to choose among several
+
             var environmentObject = new GameObject("ProductionEnvironment");
             environmentObject.transform.SetParent(transform, false);
             _environment = environmentObject.AddComponent<LunarFrontierEnvironmentBuilder>();
-            _environment.Build(config, profileJson, tokensJson, catalog.Galaxies[0]);
+            _environment.Build(config, profileJson, tokensJson, galaxy);
             _environment.Target.gameObject.SetActive(false);
+
+            var sceneryConfig = config.AsObject()["scene_limits"].AsObject()["scenery_asteroids"].AsObject();
+            double[] sceneryScaleRange = sceneryConfig["size_scale_range"].AsArray().Select(v => v.AsNumber()).ToArray();
 
             string responseKeyBindingPath = "<Keyboard>/" + config.AsObject()["input"].AsObject()["response_key"].AsString().ToLowerInvariant(); // allow-literal: Input System binding path syntax, not a tunable value
             string clinicianPauseKeyBindingPath = "<Keyboard>/" + config.AsObject()["input"].AsObject()["clinician_pause_key"].AsString().ToLowerInvariant(); // allow-literal: Input System binding path syntax, not a tunable value
@@ -209,6 +214,21 @@ namespace CogniVision.Session
                 ResponseKeyBindingPath = responseKeyBindingPath,
                 ClinicianPauseKeyBindingPath = clinicianPauseKeyBindingPath,
                 IsApplicationFocusedOverride = null, // production: always the real Application.isFocused
+                GalaxyId = galaxy.Id,
+                RandomSeed = seed,
+                MissionId = galaxy.MissionId,
+                RocketSkinId = "scout", // allow-literal: SPEC 5.4 exact default skin; no chooser UI exists yet (Step 16/17 scope)
+                CatalogVersion = catalog.CatalogVersion,
+                AssetLibraryVersion = catalog.AssetLibraryVersion,
+                ProcgenAlgorithmVersion = catalog.ProcgenAlgorithmVersion,
+                SceneryEnabled = sceneryConfig["enabled"].AsBool(),
+                SceneryMaxConcurrent = (int)sceneryConfig["max_concurrent"].AsNumber(),
+                SceneryMinGapBetweenMs = (long)sceneryConfig["min_gap_between_ms"].AsNumber(),
+                SceneryPassDurationMs = (long)sceneryConfig["pass_duration_ms"].AsNumber(),
+                SceneryClearBeforeOnsetMs = (long)sceneryConfig["clear_before_onset_ms"].AsNumber(),
+                SceneryMinSizeScale = sceneryScaleRange[0],
+                SceneryMaxSizeScale = sceneryScaleRange[1],
+                SceneryCategories = galaxy.SceneryAsteroidCategories,
             };
             _pendingEngineConfig = engineConfig;
 

@@ -5,17 +5,21 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
-**DEADLINE, latest (2026-12-09, supersedes every earlier deadline note below): final
-deadline 2026-12-16.** Schedule:
-- **Milestone A** (Steps 12→13→15→14→20-partial→Windows build+E2E+DEMO_GUIDE): target
-  evening **2026-12-11**. **STOP at the end of Milestone A and give the user the
-  HUMAN_CHECKS list; wait for them before starting Milestone B.**
-- **Milestone B**, in order: Step 16 → Step 11 → Step 18 (three galaxies, one at a time,
-  each independently validated and committed) → Step 17 → Step 19 → rest of Step 20: target
-  evening **2026-12-14**.
-- **2026-12-15:** full §22.1 release checklist, item by item, with evidence; final
-  end-to-end test.
-- **2026-12-16:** spare.
+**DEADLINE, latest (2026-12-15, supersedes every earlier deadline note below): final
+cut-off 16 December 10 AM.** Schedule:
+- **Milestone A** (Steps 12→13→15→14→13b→20-partial→Windows build+E2E+DEMO_GUIDE):
+  **DONE 2026-12-14** (3 days past its own target). HUMAN_CHECKS list delivered; the user is
+  separately asking the project mentor about an extension but, per explicit instruction
+  (2026-12-15), **Milestone B starts now regardless, not waiting for that answer.**
+- **Milestone B, user-set order (2026-12-15), each step fully finished (same exit criteria)
+  before the next starts, nothing half-built:** Step 11 → Step 19 → Step 16 → one galaxy
+  from Step 18 → Step 17. Whatever is not reached by the cut-off stays "Not started" here,
+  with no stubs in the code.
+- **PRIORITY RULE (2026-12-15):** the user is doing `docs/HUMAN_CHECKS.md` Part A on the
+  real built app in parallel. A bug reported from that supersedes Milestone B work — fixed
+  first, with a test that reproduces it, before resuming Milestone B.
+- **Final cut-off: 16 December 10 AM.** After that: only a final full-suite run, a fresh
+  Windows build, and DEMO_GUIDE.md/PROJECT_GUIDE.md updates — no new feature work.
 
 **EXECUTION MODE: back to ONE line (single checkout), as of 2026-12-09.** The brief
 3-line parallel-worktree experiment (2026-12-08/09) is over — the new deadline removes the
@@ -72,15 +76,15 @@ HUMAN_CHECKS at the end, see DEADLINE note above):**
 8. Windows standalone build (gitignored `Builds/`), full end-to-end session test, and
    `docs/DEMO_GUIDE.md`
 
-**Milestone B — after A (and after the user checks HUMAN_CHECKS.md), same quality bar, in
-this order (target evening 2026-12-14):**
-8. Step 16 — mission progression and unlocks
-9. Step 11 — Scenery Director (background asteroids)
-10. Step 18 — the 3 other galaxies, one at a time, each independently validated against
-    §11.5/§11.6/§11.8 and committed before the next starts
-11. Step 17 — rocket skins
-12. Step 19 — session comparison (optional per SPEC)
-13. Rest of Step 20, and the full §22.1 release checklist item by item
+**Milestone B — user-set order (2026-12-15, started without waiting for a mentor extension
+decision), each step fully finished before the next, final cut-off 16 December 10 AM:**
+8. Step 11 — Scenery Director (background asteroids) — **DONE 2026-12-15**
+9. Step 19 — session comparison (optional per SPEC)
+10. Step 16 — mission progression and unlocks
+11. One galaxy from Step 18 (Crystal Expanse, Ember Nebula or Horizon Reach — pick one)
+12. Step 17 — rocket skins
+13. *Only if an extension is granted:* the remaining 2 galaxies, rest of Step 20, and the
+    full §22.1 release checklist item by item
 
 ## Active quality rules (2026-11-24, additive to CLAUDE.md/SPEC.md — see DECISIONS.md)
 1. No skipped/ignored tests accepted from Step 7 on; every step report shows 0 failed and
@@ -109,13 +113,29 @@ this order (target evening 2026-12-14):**
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-**MILESTONE A COMPLETE (2026-12-14).** Step 10, Step 12, Step 13, Step 15, Step 14, Step 13b,
-partial Step 20, and the Windows build/E2E/DEMO_GUIDE item are all done. **Stopping here per
-plan** — the user is asking the project mentor today whether the 2026-12-16 deadline can be
-extended; this file will be updated with whichever Milestone B order actually proceeds once
-that's answered. See the Windows-build entry and the STOP note below for everything the user
-needs right now: the full `docs/HUMAN_CHECKS.md` list, and Milestone B hour estimates plus the
-§22.1 second-account/second-laptop checks.
+**MILESTONE A COMPLETE (2026-12-14). MILESTONE B STARTED (2026-12-15), without waiting for
+the mentor's extension answer, per explicit user instruction.** Order: Step 11 → Step 19 →
+Step 16 → one galaxy from Step 18 → Step 17, each fully finished before the next starts.
+**Standing priority rule:** a bug the user reports from `docs/HUMAN_CHECKS.md` Part A (the
+real built app) is fixed first, with a reproducing test, before any further Milestone B work.
+Final cut-off 16 December 10 AM; after that, only a final full-suite run, a fresh Windows
+build, and DEMO_GUIDE.md/PROJECT_GUIDE.md updates.
+
+**Step 11 — Scenery Director: DONE (2026-12-15, Milestone B 1/5).** Full detail
+`docs/step_reports/step_11.md`. The real scenery asteroid library (5 categories × 6
+deterministic procedural models), a real `SceneryDirector` (PCG32 streams 2/3 from
+`scene_seed`, object pooling, the three §5.3 scheduling rules, `GameplayEvent` logging),
+and the two SPEC §3.3 scenery config cross-field validation rules. Found a real dependency
+gap while wiring `GameplayEvent` logging: its `gameplay_session_id` foreign key needs a real
+`GameplaySession` row, which nothing had ever created (that table's real meaning is Step
+16 scope) — added a minimal `GameplaySessionRepository`, scoped strictly to what this step
+needs (see DECISIONS.md 2026-12-15 for the full reasoning on not reaching ahead into Step
+16's actual logic). Also gave the long-dormant `SceneSeed.Derive` (written early, never
+called) its first real caller. A dedicated PlayMode test, run through a real live session
+with a scenery-friendly fast-timing config, proves both that scenery never renders during an
+active trial and that a real pass actually completes and logs an event — not a trivially-
+green "never triggers" test. 359/359 EditMode, 46/46 PlayMode, 128/128 pytest, all 0 failed/0
+skipped.
 
 **Windows standalone build + E2E: DONE (2026-12-14).** The project's first actual Player
 build found two real bugs nothing in the test suites could catch: no scene anywhere

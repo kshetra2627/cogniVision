@@ -165,6 +165,9 @@ namespace CogniVision.Session
             double eccentricityRangeMaxDeg = eccentricityRange[1];
             _renderDistanceM = profile.RenderDistanceM;
 
+            var sceneryConfig = config.AsObject()["scene_limits"].AsObject()["scenery_asteroids"].AsObject();
+            double[] sceneryScaleRange = sceneryConfig["size_scale_range"].AsArray().Select(v => v.AsNumber()).ToArray();
+
             bool isTraining = DebugModeOverride == "training";
 
             string dataDir = Path.Combine(Application.persistentDataPath, "data");
@@ -272,6 +275,21 @@ namespace CogniVision.Session
                 ResponseKeyBindingPath = responseKeyBindingPath,
                 ClinicianPauseKeyBindingPath = clinicianPauseKeyBindingPath,
                 IsApplicationFocusedOverride = DebugIsApplicationFocusedOverride,
+                GalaxyId = "lunar_frontier", // allow-literal: test-only dev scene, the only galaxy that exists, matches galaxy_catalog.json
+                RandomSeed = seed,
+                MissionId = "mission_01", // allow-literal: test-only dev scene, matches galaxy_catalog.json's lunar_frontier mission
+                RocketSkinId = "scout", // allow-literal: SPEC 5.4 exact default skin, test-only dev scene
+                CatalogVersion = "1.0", // allow-literal: test-only dev scene, matches galaxy_catalog.json
+                AssetLibraryVersion = "1.0", // allow-literal: test-only dev scene, matches galaxy_catalog.json
+                ProcgenAlgorithmVersion = "1.0", // allow-literal: test-only dev scene, matches galaxy_catalog.json
+                SceneryEnabled = sceneryConfig["enabled"].AsBool(),
+                SceneryMaxConcurrent = (int)sceneryConfig["max_concurrent"].AsNumber(),
+                SceneryMinGapBetweenMs = (long)sceneryConfig["min_gap_between_ms"].AsNumber(),
+                SceneryPassDurationMs = (long)sceneryConfig["pass_duration_ms"].AsNumber(),
+                SceneryClearBeforeOnsetMs = (long)sceneryConfig["clear_before_onset_ms"].AsNumber(),
+                SceneryMinSizeScale = sceneryScaleRange[0],
+                SceneryMaxSizeScale = sceneryScaleRange[1],
+                SceneryCategories = new[] { "rocky", "cratered" }, // allow-literal: test-only dev scene, matches galaxy_catalog.json's lunar_frontier categories
             };
 
             _engine = new SessionEngine(engineConfig);
@@ -474,6 +492,17 @@ namespace CogniVision.Session
         public bool DebugConfirmationPhaseAdded => _engine?.ConfirmationPhaseAdded ?? false;
         public string DebugResultsText => _resultsText != null ? _resultsText.text : null;
         public Camera DebugCamera => _camera;
+
+        public bool DebugIsInActiveTrial => _engine?.IsInTrial ?? false;
+
+        public int DebugCountGameplayEvents(string eventType)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM GameplayEvent WHERE session_id = $session_id AND event_type = $event_type;";
+            cmd.Parameters.AddWithValue("$session_id", _sessionId);
+            cmd.Parameters.AddWithValue("$event_type", eventType);
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
 
         public int DebugCountSessionEvents(string eventType)
         {

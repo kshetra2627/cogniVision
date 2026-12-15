@@ -100,6 +100,26 @@ namespace CogniVision.Session
             public string ResponseKeyBindingPath;
             public string ClinicianPauseKeyBindingPath;
             public Func<bool> IsApplicationFocusedOverride;
+
+            // Scenery Director (SPEC 5.3, Step 11). GalaxyId/RandomSeed derive scene_seed
+            // (SPEC 3.4); the rest come straight from scene_limits.scenery_asteroids and this
+            // galaxy's own catalog entry. SceneryCategories empty (or SceneryEnabled false)
+            // means no scenery runs at all -- never an error, just nothing decorative to show.
+            public string GalaxyId;
+            public uint RandomSeed;
+            public string MissionId;
+            public string RocketSkinId;
+            public string CatalogVersion;
+            public string AssetLibraryVersion;
+            public string ProcgenAlgorithmVersion;
+            public bool SceneryEnabled;
+            public int SceneryMaxConcurrent;
+            public long SceneryMinGapBetweenMs;
+            public long SceneryPassDurationMs;
+            public long SceneryClearBeforeOnsetMs;
+            public double SceneryMinSizeScale;
+            public double SceneryMaxSizeScale;
+            public IReadOnlyList<string> SceneryCategories;
         }
 
         public sealed class Outcome
@@ -116,6 +136,8 @@ namespace CogniVision.Session
         private readonly KeyboardClinicianControls _clinicianControls;
         private readonly KeyEventFilter _keyFilter;
         private readonly HoldTracker _holdTracker;
+        private readonly SceneryDirector _scenery;
+        private readonly string _gameplaySessionId;
 
         private List<TrialStimulus> _stimuli;
         private Phase _phase;
@@ -147,6 +169,7 @@ namespace CogniVision.Session
 
         public bool IsComplete => _phase == Phase.Complete;
         public bool IsPaused => _phase == Phase.Paused;
+        public bool IsInTrial => _phase == Phase.Trial;
         public int FocusLossCount => _focusLossCount;
         public int StrayPressCount => _strayPressCount;
         public int LongHoldCount => _longHoldCount;
@@ -169,6 +192,34 @@ namespace CogniVision.Session
             _keyFilter = new KeyEventFilter(cfg.DebounceMs);
             _holdTracker = new HoldTracker(cfg.LongHoldMs);
 
+            // SPEC 3.4 scene_seed + Step 11 Scenery Director. One real GameplaySession row
+            // per assessment session (see GameplaySessionRepository's own doc comment for why
+            // this is scoped narrowly to what GameplayEvent's foreign key needs, not Step 16's
+            // mission/unlock logic).
+            long sceneSeed = SceneSeed.Derive(cfg.RandomSeed, cfg.GalaxyId);
+            _gameplaySessionId = Guid.NewGuid().ToString();
+            GameplaySessionRepository.Create(
+                cfg.Connection, _gameplaySessionId, cfg.PatientId, cfg.SessionId, cfg.GalaxyId, cfg.MissionId,
+                cfg.RocketSkinId, cfg.CatalogVersion, cfg.AssetLibraryVersion, cfg.ProcgenAlgorithmVersion,
+                sceneSeed, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+            var sceneryTimingStream = new Pcg32((ulong)sceneSeed, 2); // allow-literal: SPEC 6.1 fixed stream id, "Scenery timing & motion"
+            var sceneryAppearanceStream = new Pcg32((ulong)sceneSeed, 3); // allow-literal: SPEC 6.1 fixed stream id, "Scenery appearance"
+            _scenery = new SceneryDirector(new SceneryDirector.Config
+            {
+                Enabled = cfg.SceneryEnabled,
+                MaxConcurrent = cfg.SceneryMaxConcurrent,
+                MinGapBetweenMs = cfg.SceneryMinGapBetweenMs,
+                PassDurationMs = cfg.SceneryPassDurationMs,
+                ClearBeforeOnsetMs = cfg.SceneryClearBeforeOnsetMs,
+                SizeScaleRangeMin = cfg.SceneryMinSizeScale,
+                SizeScaleRangeMax = cfg.SceneryMaxSizeScale,
+                Categories = cfg.SceneryCategories ?? Array.Empty<string>(),
+                EccentricityRangeMaxDeg = cfg.EccentricityRangeMaxDeg,
+                RenderDistanceM = cfg.RenderDistanceM,
+                Parent = cfg.Camera.transform,
+            }, sceneryTimingStream, sceneryAppearanceStream, cfg.Connection, cfg.SessionId, _gameplaySessionId);
+
             _trialIndex = 0;
             StartTrial();
         }
@@ -189,6 +240,8 @@ namespace CogniVision.Session
                     _cfg.EccentricityRangeDeg, _cfg.AngularJitterDeg, _cfg.InterTrialIntervalMsRange, DrawTrainingAsteroidId)[0];
                 _stimuli.Add(drawn.Stimulus);
             }
+
+            _scenery.OnTrialStarted(); // SPEC 5.3 rule 1: scenery must never be visible once a trial starts
 
             var stim = _stimuli[_trialIndex];
             _onsetMs = NowMs();
@@ -221,6 +274,7 @@ namespace CogniVision.Session
                     break;
 
                 case Phase.InterTrial:
+                    _scenery.Tick(now, _interTrialReadyAtMs);
                     if (now >= _interTrialReadyAtMs)
                     {
                         AdvanceToNextTrialOrComplete();
@@ -318,6 +372,7 @@ namespace CogniVision.Session
             _phase = Phase.InterTrial;
             _keyFilter.SetPhase();
             _interTrialReadyAtMs = NowMs() + stim.InterTrialIntervalMs;
+            _scenery.OnInterTrialStarted(NowMs(), _interTrialReadyAtMs); // SPEC 5.3 rule 1: only now may scenery appear
         }
 
         /// <summary>SPEC 18.2: a trial's phase is "main" while _trialIndex is below the
@@ -505,6 +560,7 @@ namespace CogniVision.Session
             _clinicianPauseAwaitingResume = false;
             _phase = Phase.Complete;
             SessionRepository.Complete(_cfg.Connection, _cfg.SessionId, NowMs(), qualityFlag: null, earlyExit: true);
+            GameplaySessionRepository.Complete(_cfg.Connection, _gameplaySessionId, NowMs(), earlyExit: true);
         }
 
         private void PauseTrialInProgress(string invalidReason)
@@ -546,6 +602,7 @@ namespace CogniVision.Session
             string qualityFlag = QualityFlagCalculator.ComputeQualityFlag(qualityInputs, _cfg.MaxInvalidRatio, _cfg.MaxFocusLosses, _cfg.MaxStrayPresses, _cfg.MaxLongHolds);
 
             SessionRepository.Complete(_cfg.Connection, _cfg.SessionId, NowMs(), qualityFlag, earlyExit: false);
+            GameplaySessionRepository.Complete(_cfg.Connection, _gameplaySessionId, NowMs(), earlyExit: false);
 
             if (_cfg.IsTraining)
             {
@@ -569,6 +626,7 @@ namespace CogniVision.Session
         {
             _input?.Dispose();
             _clinicianControls?.Dispose();
+            _scenery?.Dispose();
         }
     }
 }

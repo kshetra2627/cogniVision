@@ -92,5 +92,35 @@ namespace CogniVision.Tests.EditMode
             Assert.That(errors.Count, Is.EqualTo(1));
             Assert.That(errors[0], Does.Contain("does_not_exist"));
         }
+
+        // [Step 11] Deliberately deferred until the Scenery Director's real asset library
+        // existed (see GalaxyCatalog's class doc comment) -- now closed.
+        [Test]
+        public void FindDanglingReferences_UnknownSceneryCategory_IsReported()
+        {
+            var json = JsonValue.Parse(@"{
+                ""catalog_version"": ""1.0"", ""asset_library_version"": ""1.0"", ""procgen_algorithm_version"": ""1.0"",
+                ""default_galaxy_id"": ""a"",
+                ""galaxies"": [
+                    { ""id"": ""a"", ""order"": 1, ""display_name"": ""A"", ""unlock_requirement"": ""default"", ""environment_asset_id"": ""e1"", ""destination_body_id"": ""d1"", ""scenery_asteroid_categories"": [""rocky"", ""not_a_real_category""], ""scene_seed_policy"": ""derived_from_session_seed"", ""scenery_complexity"": ""low"", ""unlocks_rocket_skin_id"": ""scout"", ""mission_id"": ""m1"" }
+                ],
+                ""missions"": [ { ""id"": ""m1"", ""briefing_key"": ""k"", ""intro_sequence_id"": ""i"", ""outro_sequence_id"": ""o"", ""mission_event_ids"": [] } ],
+                ""rocket_skins"": [ { ""id"": ""scout"", ""display_name"": ""Scout"", ""exterior_asset_id"": ""r"", ""engine_glow"": ""#4fb3ff"", ""completion_animation_id"": ""a"" } ]
+            }");
+            var catalog = GalaxyCatalog.FromJson(json);
+            var errors = GalaxyCatalogRules.FindDanglingReferences(catalog);
+            Assert.That(errors.Count, Is.EqualTo(1));
+            Assert.That(errors[0], Does.Contain("not_a_real_category"));
+        }
+
+        [Test]
+        public void GalaxyCatalog_RealFile_SceneryCategoriesAllExistInTheRealAssetLibrary()
+        {
+            var catalog = LoadRealCatalog();
+            foreach (string category in catalog.Galaxies[0].SceneryAsteroidCategories)
+            {
+                Assert.That(CogniVision.Scene.SceneryAsteroidMeshLibrary.IsKnownCategory(category), Is.True, category);
+            }
+        }
     }
 }
