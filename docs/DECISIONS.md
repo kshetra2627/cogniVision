@@ -2,6 +2,41 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-15 — Step 11 fix (user-caught, before Step 19): scenery brightness and placement
+
+User review of Step 11 found two real gaps before Step 19 started, exactly matching SPEC
+requirements the step report's own checklist had not actually proven:
+
+1. **Scenery was never scaled by `scenery_asteroids.max_brightness` at all.**
+   `SceneryDirector.TryStartPass` set each pass's material color to
+   `SceneryAsteroidMeshLibrary.GetCategoryColor(category)` directly, with no brightness
+   multiplier -- so the "brightness after galaxy lighting must stay <= max_brightness" rule
+   (SPEC §5.3/§11.8) was only ever checked at the config-validation level
+   (`AssessmentConfigRules.IsDecorativeBrightnessValid`), never actually applied to what
+   rendered on screen. Fixed: the category color is now multiplied by `_cfg.MaxBrightness`,
+   the same uniform-color-multiplier convention `TargetAsteroidPlaceholder.Place` already
+   uses for its own `brightness` parameter (SPEC §5.2). A new PlayMode test
+   (`SceneryBrightnessTests`) renders a scenery asteroid at its configured max brightness and
+   a target at its dimmest configured brightness through the same camera/shader and asserts
+   the measured luminance is actually lower -- not just that the config numbers imply it.
+
+2. **Scenery was placed inside the assessment field, not outside it.** SPEC §2.3 explicitly
+   lists scenery asteroids among content that is "outside the assessment field," and §11.8
+   defines that field as the annulus from `central_exclusion_deg` to `eccentricity_range_deg
+   [1] + size_range_deg[1]/2` -- exactly the zone targets appear in. The original
+   implementation drew scenery eccentricity from `0.6 x eccentricity_range_deg[1]` to
+   `eccentricity_range_deg[1]`, which sits almost entirely inside that annulus. Fixed:
+   `SceneryDirector.Config` now takes `AssessmentFieldOuterEdgeDeg` (computed by
+   `SessionEngine` as the exact §11.8 formula) and draws eccentricity from that edge outward.
+
+**PROVISIONAL -- the outer bound of scenery's placement band is
+`AssessmentFieldOuterEdgeDeg * 1.15`.** SPEC says scenery must be outside the assessment
+field but names no upper limit; an unbounded outward draw risks scenery drifting past the
+cockpit's visible clear window and never actually being seen. 15% beyond the field's own edge
+is a judgment call, not a derived value -- revisit if SPEC is ever updated to pin an exact
+scenery placement range, or once a real cockpit `cockpit_window` half-angle check is wired in
+(it is not consulted here today).
+
 ## 2026-12-15 — Step 11 (Milestone B, 1/5): Scenery Director, and the GameplaySession gap it found
 
 Full detail in `docs/step_reports/step_11.md`; only the real design choice here.

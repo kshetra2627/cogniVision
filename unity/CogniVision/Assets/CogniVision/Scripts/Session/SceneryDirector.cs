@@ -28,9 +28,16 @@ namespace CogniVision.Session
             public double SizeScaleRangeMin;
             public double SizeScaleRangeMax;
             public IReadOnlyList<string> Categories; // this galaxy's GalaxyEntry.SceneryAsteroidCategories
-            public double EccentricityRangeMaxDeg;
             public double RenderDistanceM;
             public Transform Parent; // SPEC 5.2 convention: same camera-relative parent TargetAsteroidPlaceholder uses
+            public double MaxBrightness; // scene_limits.scenery_asteroids.max_brightness (SPEC 5.3/11.8: "brightness after galaxy lighting must stay <= this")
+
+            /// <summary>SPEC 11.8: "Assessment field = the annulus from central_exclusion_deg
+            /// to eccentricity_range_deg[1] + size_range_deg[1]/2 around fixation." SPEC 2.3
+            /// lists scenery asteroids among the content that is explicitly "outside the
+            /// assessment field" -- so scenery must be placed at or beyond this edge, never
+            /// inside it (never overlapping where a target could appear).</summary>
+            public double AssessmentFieldOuterEdgeDeg;
         }
 
         private sealed class Pooled
@@ -66,6 +73,13 @@ namespace CogniVision.Session
         private readonly Queue<Pooled> _pool = new Queue<Pooled>();
         private readonly List<ActivePass> _active = new List<ActivePass>();
         private long _lastPassStartMs = long.MinValue;
+
+        /// <summary>Test-only observability (SPEC 11.8: scenery must stay outside the
+        /// assessment field) -- the start/end eccentricity of whichever pass most recently
+        /// started, so a test can confirm every draw across many passes stays >=
+        /// AssessmentFieldOuterEdgeDeg.</summary>
+        public double? DebugLastPassStartEccentricityDeg { get; private set; }
+        public double? DebugLastPassEndEccentricityDeg { get; private set; }
 
         public SceneryDirector(Config cfg, IRandom timingStream, IRandom appearanceStream, SqliteConnection conn, string sessionId, string gameplaySessionId)
         {
@@ -164,18 +178,29 @@ namespace CogniVision.Session
             double direction = _timingStream.UniformInt(0, 1) == 0 ? -1.0 : 1.0;
             double angularDistance = _timingStream.UniformFloat(30f, 120f); // allow-literal: decorative lateral-drift extent, not a SPEC value
             double endAngle = startAngle + direction * angularDistance;
-            // Peripheral band: never through the central exclusion zone where targets/
-            // fixation live (SPEC 5.3 rule 4, "visually distinct from targets").
-            double eccentricityMin = _cfg.EccentricityRangeMaxDeg * 0.6; // allow-literal: peripheral-band fraction, decorative placement only, not a SPEC value
-            double startEccentricity = _timingStream.UniformFloat((float)eccentricityMin, (float)_cfg.EccentricityRangeMaxDeg);
-            double endEccentricity = _timingStream.UniformFloat((float)eccentricityMin, (float)_cfg.EccentricityRangeMaxDeg);
+            // SPEC 11.8/2.3: scenery is explicitly "outside the assessment field" content --
+            // placed at or beyond the assessment field's own outer edge, never inside it.
+            // The upper bound (a further 15% PROVISIONAL margin, see DECISIONS.md) keeps
+            // scenery from drifting so far out it leaves the cockpit's visible clear window
+            // entirely and is never actually seen.
+            double eccentricityMax = _cfg.AssessmentFieldOuterEdgeDeg * 1.15; // allow-literal: PROVISIONAL far-periphery margin, see DECISIONS.md -- SPEC names no exact value
+            double startEccentricity = _timingStream.UniformFloat((float)_cfg.AssessmentFieldOuterEdgeDeg, (float)eccentricityMax);
+            double endEccentricity = _timingStream.UniformFloat((float)_cfg.AssessmentFieldOuterEdgeDeg, (float)eccentricityMax);
 
             var startPos = VisualAngle.TargetPosition(startEccentricity, startAngle, _cfg.RenderDistanceM);
             var endPos = VisualAngle.TargetPosition(endEccentricity, endAngle, _cfg.RenderDistanceM);
             double diameterM = VisualAngle.BoundingDiameterM(BaselineSizeDeg, _cfg.RenderDistanceM) * scaleFactor;
 
+            DebugLastPassStartEccentricityDeg = startEccentricity;
+            DebugLastPassEndEccentricityDeg = endEccentricity;
+
             slot.Filter.sharedMesh = SceneryAsteroidMeshLibrary.GetMesh(category, modelIndex);
-            slot.Material.SetColor("_Color", SceneryAsteroidMeshLibrary.GetCategoryColor(category));
+            // SPEC 5.3/11.8: "Brightness after galaxy lighting must stay <= scenery_asteroids.
+            // max_brightness" -- same uniform-color-multiplier convention TargetAsteroidPlaceholder
+            // uses for its own brightness parameter (SPEC 5.2), applied here with the config's
+            // fixed max rather than a per-trial value since scenery brightness is not a measured
+            // stimulus parameter.
+            slot.Material.SetColor("_Color", SceneryAsteroidMeshLibrary.GetCategoryColor(category) * (float)_cfg.MaxBrightness);
             slot.GameObject.transform.localPosition = new Vector3((float)startPos.X, (float)startPos.Y, (float)startPos.Z);
             slot.GameObject.transform.localScale = Vector3.one * (float)diameterM;
             slot.GameObject.SetActive(true);

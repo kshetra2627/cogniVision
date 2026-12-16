@@ -289,6 +289,7 @@ namespace CogniVision.Session
                 SceneryClearBeforeOnsetMs = (long)sceneryConfig["clear_before_onset_ms"].AsNumber(),
                 SceneryMinSizeScale = sceneryScaleRange[0],
                 SceneryMaxSizeScale = sceneryScaleRange[1],
+                SceneryMaxBrightness = sceneryConfig["max_brightness"].AsNumber(),
                 SceneryCategories = new[] { "rocky", "cratered" }, // allow-literal: test-only dev scene, matches galaxy_catalog.json's lunar_frontier categories
             };
 

@@ -119,6 +119,7 @@ namespace CogniVision.Session
             public long SceneryClearBeforeOnsetMs;
             public double SceneryMinSizeScale;
             public double SceneryMaxSizeScale;
+            public double SceneryMaxBrightness;
             public IReadOnlyList<string> SceneryCategories;
         }
 
@@ -215,9 +216,10 @@ namespace CogniVision.Session
                 SizeScaleRangeMin = cfg.SceneryMinSizeScale,
                 SizeScaleRangeMax = cfg.SceneryMaxSizeScale,
                 Categories = cfg.SceneryCategories ?? Array.Empty<string>(),
-                EccentricityRangeMaxDeg = cfg.EccentricityRangeMaxDeg,
                 RenderDistanceM = cfg.RenderDistanceM,
                 Parent = cfg.Camera.transform,
+                MaxBrightness = cfg.SceneryMaxBrightness,
+                AssessmentFieldOuterEdgeDeg = cfg.EccentricityRangeMaxDeg + cfg.SizeRangeDeg[1] / 2.0, // allow-literal: SPEC 11.8 exact formula "eccentricity_range_deg[1] + size_range_deg[1]/2"
             }, sceneryTimingStream, sceneryAppearanceStream, cfg.Connection, cfg.SessionId, _gameplaySessionId);
 
             _trialIndex = 0;

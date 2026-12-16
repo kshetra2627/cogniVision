@@ -4,6 +4,14 @@ SPEC.md §5.3 (procedural scenery, forward motion), §6.1 (PRNG streams 2/3), §
 ("procedural scenery (rocky, cratered), streams 2-4, pooling, preload before Countdown,
 GameplayEvent logging").
 
+**Amended 2026-12-15, before Step 19 started:** user review caught two real gaps the original
+version of this report did not surface — scenery was never actually scaled by
+`scenery_asteroids.max_brightness` (only checked at config-validation level, never applied to
+what rendered), and scenery was placed inside the assessment field annulus instead of outside
+it (SPEC §2.3/§11.8). Both fixed, with new tests (a real-rendering brightness comparison and a
+spatial-placement check); full reasoning in `docs/DECISIONS.md` 2026-12-15 "Step 11 fix".
+360/360 EditMode, 47/47 PlayMode, 128/128 pytest, all 0 failed/0 skipped after the fix.
+
 ## What changed
 
 - **`SceneryAsteroidMeshLibrary`** (`Scripts/Scene/`): the real scenery asteroid library SPEC

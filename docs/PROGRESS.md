@@ -137,6 +137,14 @@ active trial and that a real pass actually completes and logs an event — not a
 green "never triggers" test. 359/359 EditMode, 46/46 PlayMode, 128/128 pytest, all 0 failed/0
 skipped.
 
+**Step 11 fix (2026-12-15, before Step 19 started):** user review caught two real gaps —
+scenery was never actually scaled by `scenery_asteroids.max_brightness` (checked only at
+config-validation level, never applied to the rendered color), and scenery was placed inside
+the assessment field annulus instead of outside it (SPEC §2.3/§11.8). Both fixed; a new
+real-rendering PlayMode brightness-comparison test and an EditMode spatial-placement test now
+cover both rules. Full reasoning: `docs/DECISIONS.md` 2026-12-15 "Step 11 fix". 360/360
+EditMode, 47/47 PlayMode, 128/128 pytest, all 0 failed/0 skipped.
+
 **Windows standalone build + E2E: DONE (2026-12-14).** The project's first actual Player
 build found two real bugs nothing in the test suites could catch: no scene anywhere
 referenced `ClinicianAppController` (fixed: new `Main.unity` scene + `MainSceneSetup.cs`), and

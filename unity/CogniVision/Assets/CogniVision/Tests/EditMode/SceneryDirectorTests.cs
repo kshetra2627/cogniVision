@@ -61,7 +61,8 @@ namespace CogniVision.Tests.EditMode
             SizeScaleRangeMin = 0.4,
             SizeScaleRangeMax = 0.7,
             Categories = new[] { "rocky", "cratered" },
-            EccentricityRangeMaxDeg = 10.0,
+            AssessmentFieldOuterEdgeDeg = 8.0,
+            MaxBrightness = 0.25,
             RenderDistanceM = 5.0,
             Parent = parent,
         };
@@ -167,6 +168,37 @@ namespace CogniVision.Tests.EditMode
             director.OnTrialStarted(); // SPEC 5.3 rule 1 defensive guarantee
 
             Assert.That(CountScenerEvents(), Is.EqualTo(0), "a pass aborted mid-flight is discarded, never logged as a completed 'passed' GameplayEvent");
+
+            director.Dispose();
+            Object.DestroyImmediate(parent.gameObject);
+        }
+
+        // SPEC 11.8/2.3: "Assessment field = the annulus from central_exclusion_deg to
+        // eccentricity_range_deg[1] + size_range_deg[1]/2", and scenery asteroids are
+        // explicitly listed as content outside that field -- never overlapping where a
+        // target could appear.
+        [Test]
+        public void EveryPass_IsPlacedOutsideTheAssessmentField_NeverInsideIt()
+        {
+            var parent = new GameObject("Parent").transform;
+            var cfg = GenerousConfig(parent);
+            cfg.MinGapBetweenMs = 0;
+            var director = new SceneryDirector(cfg, new Pcg32(1, 2), new Pcg32(1, 3), _conn, _sessionId, _gameplaySessionId);
+
+            long now = 0;
+            for (int i = 0; i < 30; i++)
+            {
+                director.OnInterTrialStarted(now, nextOnsetMs: now + 100000);
+                if (director.DebugLastPassStartEccentricityDeg.HasValue)
+                {
+                    Assert.That(director.DebugLastPassStartEccentricityDeg.Value, Is.GreaterThanOrEqualTo(cfg.AssessmentFieldOuterEdgeDeg));
+                    Assert.That(director.DebugLastPassEndEccentricityDeg.Value, Is.GreaterThanOrEqualTo(cfg.AssessmentFieldOuterEdgeDeg));
+                }
+                now += cfg.PassDurationMs + cfg.ClearBeforeOnsetMs + 10; // force each pass to complete before the next OnInterTrialStarted draw
+                director.Tick(now, nextOnsetMs: now + 100000);
+            }
+
+            Assert.That(director.DebugLastPassStartEccentricityDeg.HasValue, Is.True, "no pass ever actually started -- this test proves nothing if that's the case");
 
             director.Dispose();
             Object.DestroyImmediate(parent.gameObject);
