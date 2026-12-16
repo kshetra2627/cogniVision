@@ -151,7 +151,7 @@ namespace CogniVision.Tests.PlayMode
 
             var qualityObject = new GameObject("SessionQuality");
             var controller = qualityObject.AddComponent<SessionQualityController>();
-            controller.Build(strings, designTokens, model);
+            controller.Build(strings, designTokens, model, showCompareButton: false);
             var screen = qualityObject.GetComponent<ClinicianScrollScreen>();
 
             string outDir = Path.Combine(RepoRoot, "docs", "screenshots", "step_13");

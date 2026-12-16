@@ -316,12 +316,57 @@ namespace CogniVision.Session.UI
 
         private void ShowResultsDashboard(JsonValue report)
         {
+            string sessionId = report.AsObject()["session_id"].AsString();
             decimal betweenEyeDiffMin = 0.20m; // allow-literal: PROVISIONAL default until this reads the session's own config_snapshot, see DECISIONS.md
             var model = ResultsDashboardViewModel.Build(report, null, withinVisitWindow: false, betweenEyeDiffMin,
                 missionCompleted: true, missionStatusKnown: true, reportFailed: false);
 
             var controller = NewScreenObject("ResultsDashboard").AddComponent<ResultsDashboardController>();
             controller.Build(_strings, _designTokens, model, missionSummary: null, provenance: null);
+            controller.ViewQualityRequested += () => ShowSessionQuality(sessionId);
+        }
+
+        private void ShowSessionQuality(string sessionId)
+        {
+            var context = SessionRepository.GetContextForQuality(_conn, sessionId);
+            var config = JsonValue.Parse(context.ConfigSnapshot).AsObject()["config"];
+            long sceneryPassDurationMs = (long)config.AsObject()["scene_limits"].AsObject()["scenery_asteroids"].AsObject()["pass_duration_ms"].AsNumber();
+
+            var trials = SessionQualityDataRepository.ListTrialsForQuality(_conn, sessionId);
+            var events = SessionQualityDataRepository.ListEventsForQuality(_conn, sessionId, sceneryPassDurationMs);
+            // SPEC 13.4 "Scenery asteroids shown" is the count of completed passes, never
+            // inferred from stray presses during them.
+            int sceneryShown = CountGameplayEvents(sessionId, "scenery_asteroid");
+            string galaxy = GameplaySessionRepository.GetGalaxyId(_conn, sessionId) ?? "-"; // allow-literal: no-data marker, not clinical/diagnostic language
+
+            var qualityConfig = config.AsObject()["quality"].AsObject();
+            var model = SessionQualityViewModel.Build(trials, events, context.EarlyExit, sceneryShown, galaxy,
+                (decimal)qualityConfig["max_invalid_ratio"].AsNumber(), (int)qualityConfig["max_focus_losses"].AsNumber(),
+                (int)qualityConfig["max_stray_presses"].AsNumber(), (int)qualityConfig["max_long_holds"].AsNumber());
+
+            bool isAssessment = context.Mode == "assessment"; // SPEC 13.4: "Never offered for a training session"
+            var comparableSessions = isAssessment ? SessionComparisonRepository.FindComparableSessions(_conn, sessionId) : new List<SessionComparisonRepository.ComparableSessionRow>();
+
+            var controller = NewScreenObject("SessionQuality").AddComponent<SessionQualityController>();
+            controller.Build(_strings, _designTokens, model, showCompareButton: isAssessment && comparableSessions.Count > 0);
+            controller.BackRequested += () => ShowPatientDetail(context.PatientId);
+            controller.CompareRequested += () => ShowSessionComparison(sessionId, comparableSessions);
+        }
+
+        private void ShowSessionComparison(string sessionId, List<SessionComparisonRepository.ComparableSessionRow> candidates)
+        {
+            var controller = NewScreenObject("SessionComparison").AddComponent<SessionComparisonController>();
+            controller.Build(_strings, _designTokens, _conn, sessionId, candidates);
+            controller.BackRequested += () => ShowSessionQuality(sessionId);
+        }
+
+        private int CountGameplayEvents(string sessionId, string eventType)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM GameplayEvent WHERE session_id = $session_id AND event_type = $event_type;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            cmd.Parameters.AddWithValue("$event_type", eventType);
+            return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
         private void ShowTrainingReport(JsonValue report)

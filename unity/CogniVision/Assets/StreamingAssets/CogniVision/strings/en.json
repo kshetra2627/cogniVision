@@ -129,6 +129,19 @@
     "session_quality.low_frame_rate_label": "Low-frame-rate trials",
     "session_quality.scenery_asteroids_label": "Scenery asteroids shown",
     "session_quality.galaxy_label": "Galaxy",
+    "session_quality.compare_button": "Compare with a prior session",
+    "session_quality.back_button": "Back",
+
+    "dashboard.view_quality_button": "View session quality",
+
+    "comparison.title": "Session comparison",
+    "comparison.disclaimer": "Descriptive comparison only. It does not adjust for configuration differences.",
+    "comparison.no_eligible_sessions": "No prior session of the same eye, platform and configuration is available to compare against.",
+    "comparison.pick_a_session": "Choose a prior session to compare against:",
+    "comparison.session_label": "Session",
+    "comparison.this_session_heading": "This session",
+    "comparison.prior_session_heading": "Prior session",
+    "comparison.back_button": "Back",
 
     "export.disclaimer": "For research/screening-support use only; not a substitute for clinical visual-field testing.",
 

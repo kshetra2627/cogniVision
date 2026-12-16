@@ -36,12 +36,9 @@ namespace CogniVision.Session.UI
         public event Action ExportRequested;
         public event Action RetryRequested;
 
-        private static readonly IReadOnlyDictionary<string, float> RegionCenterAngleDeg = new Dictionary<string, float>
-        {
-            ["U"] = 0f, ["UR"] = 45f, ["R"] = 90f, ["BR"] = 135f,
-            ["B"] = 180f, ["BL"] = 225f, ["L"] = 270f, ["UL"] = 315f,
-        };
-        private const float WedgeHalfWidthDeg = 18f; // allow-literal: half of the 45-degree-per-region slice minus a visible gap, a layout choice, not a SPEC value
+        /// <summary>SPEC §13.1 flow: "Results Dashboard -> Session Quality -> (optional)
+        /// Session Comparison."</summary>
+        public event Action ViewQualityRequested;
 
         private ClinicianScrollScreen _screen;
         private StringTable _strings;
@@ -79,6 +76,7 @@ namespace CogniVision.Session.UI
             if (model.MissedPattern != null) AddMissedPattern(model.MissedPattern, model.DirectionBars);
             if (model.ShowConfirmationSection) AddConfirmationTable(model.Confirmation);
 
+            _screen.AddButton(_strings.GetRaw("dashboard.view_quality_button"), () => ViewQualityRequested?.Invoke());
             _screen.AddButton(_strings.GetRaw("dashboard.export_button"), () => ExportRequested?.Invoke());
             if (model.Report == ResultsDashboardViewModel.ReportBadge.Pending || model.Report == ResultsDashboardViewModel.ReportBadge.Failed)
             {
@@ -156,48 +154,7 @@ namespace CogniVision.Session.UI
         private void AddDetectionMap(List<ResultsDashboardViewModel.DetectionMapWedge> wedges)
         {
             if (wedges == null || wedges.Count == 0) return;
-
-            var containerRt = _screen.AddFixedSizeCenteredContainer(340f, 340f); // allow-literal: detection-map container size, a layout choice, not a SPEC value
-            var containerObject = containerRt.gameObject;
-            containerRt.pivot = new Vector2(0.5f, 0.5f);
-
-            foreach (var wedge in wedges)
-            {
-                if (!RegionCenterAngleDeg.TryGetValue(wedge.Region, out var centerAngle)) continue;
-                float startAngle = centerAngle - WedgeHalfWidthDeg;
-                float endAngle = centerAngle + WedgeHalfWidthDeg;
-                if (startAngle < 0f) startAngle += 360f;
-                if (endAngle < 0f) endAngle += 360f;
-
-                var wedgeTex = ProceduralUiTextures.BuildDonutWedgeFill(startAngle, endAngle, 0.15f, 1f); // allow-literal: inner-hole/outer-radius fractions, a layout choice, not a SPEC value
-                var wedgeObject = new GameObject($"Wedge_{wedge.Region}", typeof(RectTransform));
-                wedgeObject.transform.SetParent(containerObject.transform, false);
-                var wedgeRt = (RectTransform)wedgeObject.transform;
-                wedgeRt.anchorMin = Vector2.zero;
-                wedgeRt.anchorMax = Vector2.one;
-                wedgeRt.offsetMin = Vector2.zero;
-                wedgeRt.offsetMax = Vector2.zero;
-                var wedgeImage = wedgeObject.AddComponent<Image>();
-                wedgeImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(wedgeTex, 0f);
-                wedgeImage.color = BandColor(wedge.Band);
-                wedgeImage.type = Image.Type.Simple;
-
-                if (wedge.Confirmed)
-                {
-                    var ringTex = ProceduralUiTextures.BuildDonutWedgeOuterRing(startAngle, endAngle, 1f, 2f); // allow-literal: outline stroke thickness in texels, a layout choice, not a SPEC value
-                    var ringObject = new GameObject($"Confirmed_{wedge.Region}", typeof(RectTransform));
-                    ringObject.transform.SetParent(containerObject.transform, false);
-                    var ringRt = (RectTransform)ringObject.transform;
-                    ringRt.anchorMin = Vector2.zero;
-                    ringRt.anchorMax = Vector2.one;
-                    ringRt.offsetMin = Vector2.zero;
-                    ringRt.offsetMax = Vector2.zero;
-                    var ringImage = ringObject.AddComponent<Image>();
-                    ringImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ringTex, 0f);
-                    ringImage.color = _textPrimary;
-                }
-            }
-
+            DetectionMapRenderer.Draw(_screen, wedges, _bandColors, _textPrimary, 340f); // allow-literal: detection-map container size, a layout choice, not a SPEC value
             AddLegendRow();
         }
 

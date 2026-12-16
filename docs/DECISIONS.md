@@ -2,6 +2,48 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-16 — Step 19: Session Comparison, and the cut-off decision point
+
+**Session Quality (Step 13) was never actually reachable.** Its screen
+(`SessionQualityController`) and its aggregator (`SessionQualityViewModel`) existed, but
+nothing in `ClinicianAppController` ever constructed the screen, and nothing had ever queried
+the database for the `TrialRow`/`EventRow` lists the aggregator needs — found while building
+Session Comparison's own entry point (which hangs off Session Quality per SPEC §13.4's own
+flow). Closed as a required prerequisite, not scope creep: wired `ClinicianAppController.
+ShowSessionQuality` to build the real view-model from real rows via a new
+`SessionQualityDataRepository`.
+
+**`SessionQualityDataRepository` lives in `CogniVision.Session`, not `CogniVision.Data.
+Repositories`.** It needs `CogniVision.Analysis`'s `SessionQualityViewModel` row types, and
+`CogniVision.Data` cannot reference `CogniVision.Analysis` (Analysis already depends on
+Data — that would be circular). `CogniVision.Session` references both, the same pattern
+`ExportVisitScreeningAugmenter` (Step 15) already established for the same constraint.
+
+**Comparison eligibility uses `config_sha256` as a stand-in for SPEC's "same
+scene_limits + target_appearance" requirement (§13.4).** SPEC names the specific config
+sections that must match but never defines a dedicated hash column for just those sections;
+`config_sha256` (already stored on every session from the whole config snapshot) is a
+conservative superset — two sessions matching on it are guaranteed to match on
+scene_limits/target_appearance too, though the converse is not proven. Revisit only if a real
+scenario needs comparison across sessions that differ in some other config section but share
+scene_limits/target_appearance exactly.
+
+**The report-envelope `comparison` field (SPEC §16.1 step 8) stays `comparison: null`
+always.** SPEC marks that sub-item optional on its own, and the clinician-facing panel built
+this step needs no pre-computed field — it queries eligibility live and reads each session's
+own already-stored report directly.
+
+**Cut-off decision (2026-12-16, ~15:05 IST): Step 16 is not started.** The final cut-off
+(16 December 10 AM) was reached before Step 16 could begin. Per the user's own explicit,
+ahead-of-time instruction ("estimate honestly whether Step 16 can be FULLY finished, with
+full suites green, before 16 December 10 AM. If it cannot, do not start it.") and the
+2026-12-14 hour estimate (~6-9 hours for Step 16 alone, before Step 18/17 after it), starting
+it now would guarantee an unfinished, half-built step — explicitly forbidden ("Nothing gets
+half-built"). Step 16, Step 18 and Step 17 remain "Not started" in `PROGRESS.md`, with no
+stub code anywhere. Per the same instruction, remaining work shifts to: fix any
+`docs/HUMAN_CHECKS.md` bug reports, a fresh Windows build, a final full-suite run, and final
+`DEMO_GUIDE.md`/`PROJECT_GUIDE.md` updates.
+
 ## 2026-12-15 — Step 11 fix (user-caught, before Step 19): scenery brightness and placement
 
 User review of Step 11 found two real gaps before Step 19 started, exactly matching SPEC

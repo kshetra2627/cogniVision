@@ -120,6 +120,17 @@ namespace CogniVision.Generated
         public const string SESSION_QUALITY_LOW_FRAME_RATE_LABEL = "session_quality.low_frame_rate_label";
         public const string SESSION_QUALITY_SCENERY_ASTEROIDS_LABEL = "session_quality.scenery_asteroids_label";
         public const string SESSION_QUALITY_GALAXY_LABEL = "session_quality.galaxy_label";
+        public const string SESSION_QUALITY_COMPARE_BUTTON = "session_quality.compare_button";
+        public const string SESSION_QUALITY_BACK_BUTTON = "session_quality.back_button";
+        public const string DASHBOARD_VIEW_QUALITY_BUTTON = "dashboard.view_quality_button";
+        public const string COMPARISON_TITLE = "comparison.title";
+        public const string COMPARISON_DISCLAIMER = "comparison.disclaimer";
+        public const string COMPARISON_NO_ELIGIBLE_SESSIONS = "comparison.no_eligible_sessions";
+        public const string COMPARISON_PICK_A_SESSION = "comparison.pick_a_session";
+        public const string COMPARISON_SESSION_LABEL = "comparison.session_label";
+        public const string COMPARISON_THIS_SESSION_HEADING = "comparison.this_session_heading";
+        public const string COMPARISON_PRIOR_SESSION_HEADING = "comparison.prior_session_heading";
+        public const string COMPARISON_BACK_BUTTON = "comparison.back_button";
         public const string EXPORT_DISCLAIMER = "export.disclaimer";
         public const string FIRSTRUN_TITLE = "firstrun.title";
         public const string FIRSTRUN_USERNAME_PLACEHOLDER = "firstrun.username_placeholder";

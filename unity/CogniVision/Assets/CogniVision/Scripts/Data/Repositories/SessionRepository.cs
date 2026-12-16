@@ -26,6 +26,20 @@ namespace CogniVision.Data.Repositories
         public string ReportStatus;
     }
 
+    /// <summary>SPEC 13.4 Session Quality / Session Comparison screens: the session-level
+    /// fields both need (quality's `earlyExit`, comparison's eligibility check), fetched
+    /// together to avoid four separate round trips.</summary>
+    public sealed class SessionQualityContextRow
+    {
+        public string PatientId;
+        public string Mode;
+        public string Eye;
+        public string Platform;
+        public string QualityFlag;
+        public bool EarlyExit;
+        public string ConfigSnapshot;
+    }
+
     /// <summary>Thrown by SessionRepository.Create when SPEC.md section 4's Patient note
     /// ("sessions cannot start when [patient_consent_recorded is] 0") is violated. The
     /// clinician UI (a later step) must also gate the Start button on this so the patient
@@ -120,6 +134,25 @@ VALUES ($session_id, $patient_id, $mode, $eye, $platform, $started_at, $config_s
             cmd.CommandText = "SELECT eye FROM Session WHERE session_id = $session_id;";
             cmd.Parameters.AddWithValue("$session_id", sessionId);
             return (string)cmd.ExecuteScalar();
+        }
+
+        public static SessionQualityContextRow GetContextForQuality(SqliteConnection connection, string sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT patient_id, mode, eye, platform, quality_flag, early_exit, config_snapshot FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read()) return null;
+            return new SessionQualityContextRow
+            {
+                PatientId = reader.GetString(0),
+                Mode = reader.GetString(1),
+                Eye = reader.IsDBNull(2) ? null : reader.GetString(2), // allow-literal: SELECT column ordinal, not a tunable value
+                Platform = reader.GetString(3), // allow-literal: SELECT column ordinal, not a tunable value
+                QualityFlag = reader.IsDBNull(4) ? null : reader.GetString(4), // allow-literal: SELECT column ordinal, not a tunable value
+                EarlyExit = reader.GetInt64(5) == 1, // allow-literal: SELECT column ordinal, not a tunable value
+                ConfigSnapshot = reader.GetString(6), // allow-literal: SELECT column ordinal, not a tunable value
+            };
         }
 
         /// <summary>SPEC 18.2 step 6: finalizes planned_trial_count after the confirmation

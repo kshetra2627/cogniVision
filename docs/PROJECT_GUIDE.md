@@ -80,10 +80,10 @@ written until the team knows which headset model will be used.
 | 20 (partial) | Privacy/terms screens, app icon, splash off, tutorial, language test, licences | ✅ Done (Milestone A, 7/8) | — |
 | — | Windows standalone build, log/file-evidence verification, `docs/DEMO_GUIDE.md` | ✅ Done (Milestone A, 8/8) — full interactive click-through is now a human check, `docs/HUMAN_CHECKS.md` | — |
 | 11 | Scenery Director (background asteroids between trials) | ✅ Done (Milestone B, 1/5) | — |
-| 19 | *(optional)* Session Comparison | ⬜ Next (Milestone B, 2/5) | — |
-| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, 3/5) | — |
-| 18 | One galaxy (Crystal Expanse, Ember Nebula or Horizon Reach — pick one) | ⬜ Not started (Milestone B, 4/5) | — |
-| 17 | Rocket skins | ⬜ Not started (Milestone B, 5/5) | — |
+| 19 | *(optional)* Session Comparison | ✅ Done (Milestone B, 2/5) | — |
+| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started — cut-off reached (Milestone B, 3/5) | — |
+| 18 | One galaxy (Crystal Expanse, Ember Nebula or Horizon Reach — pick one) | ⬜ Not started — cut-off reached (Milestone B, 4/5) | — |
+| 17 | Rocket skins | ⬜ Not started — cut-off reached (Milestone B, 5/5) | — |
 | 18 (rest), 20 (rest) | Remaining 2 galaxies, remaining polish + full §22.1 release checklist | ⬜ Only if an extension is granted | — |
 | VR | VR headset version (the final intended product) | ⬜ Not started — planned, unscheduled; waiting to be told which headset has arrived | — |
 
@@ -102,10 +102,19 @@ each fully finished (same exit criteria as every other step) before the next sta
 nothing half-built; whatever isn't reached by the cut-off stays "Not started" here, with no
 stubs in the code. **Standing priority rule:** a bug the user reports from
 `docs/HUMAN_CHECKS.md` Part A (the real built app) is fixed first, with a reproducing test,
-before any further Milestone B work. Step 11 (Scenery Director) is done
-(docs/step_reports/step_11.md). See `docs/PROGRESS.md`'s 2026-12-14 status note for the
-Milestone B hour estimates and the §22.1 checks that need a second Windows account/laptop
-(`docs/HUMAN_CHECKS.md` Part C has the exact steps).
+before any further Milestone B work. Step 11 (Scenery Director) and Step 19 (Session
+Comparison) are done (docs/step_reports/step_11.md, docs/step_reports/step_19.md). See
+`docs/PROGRESS.md`'s 2026-12-14 status note for the Milestone B hour estimates and the §22.1
+checks that need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact
+steps).
+
+**CUT-OFF REACHED (2026-12-16, ~15:05 IST), Milestone B stopped after Step 19.** The final
+cut-off (16 December 10 AM) passed before Step 16 could start. Per the user's own ahead-of-
+time instruction, Step 16 was not started since it could not be FULLY finished in time (see
+`docs/DECISIONS.md` 2026-12-16 "Cut-off decision"); Step 16, Step 18 and Step 17 remain "Not
+started" in `docs/PROGRESS.md`, with no stub code. Remaining work: fix any
+`docs/HUMAN_CHECKS.md` bugs the user reports, a fresh Windows build, a final full-suite run,
+and final `docs/DEMO_GUIDE.md`/this guide's updates.
 
 ---
 
@@ -452,21 +461,25 @@ testing may still exist on this machine and is left for the user to remove thems
   caller. A dedicated PlayMode test proves, through a real live session, both that scenery
   never renders during an active trial and that a real pass actually completes and logs an
   event.
+- **Step 19 — *(optional)* Session Comparison (Milestone B, 2/5, last item before the
+  cut-off).** A side-by-side view of two past sessions' detection rate, mean reaction time
+  and detection maps, reached from the Session Quality screen. Found that Session Quality
+  itself (built Step 13) had never been wired into the real app at all — closed as a
+  required prerequisite, not scope creep (full reasoning `docs/DECISIONS.md` 2026-12-16).
+  Only offered for assessment sessions (never training), and only when a prior session
+  exists for the same patient/eye/platform/config with a valid (non-invalid) quality flag.
 
 ---
 
 ## 8. Remaining steps, and how each will be checked
 
-- **Step 11 — Scenery Director.** Background "scenery" asteroids drifting past between
-  trials (decoration only — pressing Space during one is never counted as a response).
-  Checked with: tests proving scenery never appears during an active trial window.
 - **Step 16 — Mission progression.** Unlocking new galaxies and rocket skins by finishing a
-  mission (never by test performance).
+  mission (never by test performance). Not started: the 16 December 10 AM cut-off was
+  reached first (`docs/DECISIONS.md` 2026-12-16).
   Checked with: tests proving unlocks never depend on detection rate.
-- **Step 17 — Rocket skins.** The four cosmetic ship-skin options.
+- **Step 17 — Rocket skins.** The four cosmetic ship-skin options. Not started (cut-off).
 - **Step 18 — Additional galaxies.** Three more visual environments, each re-checked against
-  the same brightness-consistency rule as Lunar Frontier.
-- **Step 19 — *(optional)* Session Comparison.** A side-by-side view of two past sessions.
+  the same brightness-consistency rule as Lunar Frontier. Not started (cut-off).
 - **Step 20 — Polish and final verification.** Every remaining polish item (app icon, no
   placeholder text, language checks, etc.) and the full release checklist.
 - **VR headset version.** The real final product — planned in detail (`SPEC.md` Appendix

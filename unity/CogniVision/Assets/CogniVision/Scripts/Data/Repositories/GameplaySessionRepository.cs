@@ -47,6 +47,18 @@ VALUES ($gameplay_session_id, $patient_id, $assessment_session_id, $galaxy_id,
             return gameplaySessionId;
         }
 
+        /// <summary>SPEC 13.4 Session Quality screen's "Galaxy" row. Null if (unexpectedly)
+        /// no GameplaySession row exists for this assessment session yet -- callers show the
+        /// id as-is in that case rather than failing the whole screen.</summary>
+        public static string GetGalaxyId(SqliteConnection connection, string assessmentSessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT galaxy_id FROM GameplaySession WHERE assessment_session_id = $assessment_session_id;";
+            cmd.Parameters.AddWithValue("$assessment_session_id", assessmentSessionId);
+            var result = cmd.ExecuteScalar();
+            return result as string;
+        }
+
         public static void Complete(SqliteConnection connection, string gameplaySessionId, long completedAtUtcMs, bool earlyExit)
         {
             using var cmd = connection.CreateCommand();

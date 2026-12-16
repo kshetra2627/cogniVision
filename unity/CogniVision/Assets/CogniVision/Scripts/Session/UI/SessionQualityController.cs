@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using CogniVision.Analysis.Dashboard;
 using CogniVision.Core.Json;
@@ -8,10 +9,17 @@ namespace CogniVision.Session.UI
 {
     /// <summary>SPEC.md section 13.4 Session Quality screen: renders an already-built
     /// <see cref="SessionQualityViewModel.Model"/>. Descriptive only, counted across all
-    /// trial phases (section 10) -- this controller performs no aggregation of its own.</summary>
+    /// trial phases (section 10) -- this controller performs no aggregation of its own.
+    /// SPEC §13.1 flow: "Results Dashboard -> Session Quality -> (optional) Session
+    /// Comparison" -- `showCompareButton` is the caller's own eligibility decision (assessment
+    /// session, at least one comparable prior session exists; SPEC "Never offered for a
+    /// training session").</summary>
     public sealed class SessionQualityController : MonoBehaviour
     {
-        public void Build(StringTable strings, JsonValue designTokens, SessionQualityViewModel.Model model)
+        public event Action BackRequested;
+        public event Action CompareRequested;
+
+        public void Build(StringTable strings, JsonValue designTokens, SessionQualityViewModel.Model model, bool showCompareButton)
         {
             var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
             var textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
@@ -42,6 +50,12 @@ namespace CogniVision.Session.UI
             screen.AddRow(strings.GetRaw(qualityKey), textPrimary, bold: true);
 
             screen.AddRow(strings.GetRaw("dashboard.footer_disclaimer"), textSecondary, fontSize: 12f); // allow-literal: footer disclaimer is deliberately small persistent text (SPEC 13.4), a visual-design choice
+
+            if (showCompareButton)
+            {
+                screen.AddButton(strings.GetRaw("session_quality.compare_button"), () => CompareRequested?.Invoke());
+            }
+            screen.AddButton(strings.GetRaw("session_quality.back_button"), () => BackRequested?.Invoke());
         }
     }
 }

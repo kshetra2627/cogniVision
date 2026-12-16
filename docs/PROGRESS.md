@@ -79,8 +79,8 @@ HUMAN_CHECKS at the end, see DEADLINE note above):**
 **Milestone B — user-set order (2026-12-15, started without waiting for a mentor extension
 decision), each step fully finished before the next, final cut-off 16 December 10 AM:**
 8. Step 11 — Scenery Director (background asteroids) — **DONE 2026-12-15**
-9. Step 19 — session comparison (optional per SPEC)
-10. Step 16 — mission progression and unlocks
+9. Step 19 — session comparison (optional per SPEC) — **DONE 2026-12-16**
+10. Step 16 — mission progression and unlocks — **NOT STARTED: cut-off reached first, see "Current step" below**
 11. One galaxy from Step 18 (Crystal Expanse, Ember Nebula or Horizon Reach — pick one)
 12. Step 17 — rocket skins
 13. *Only if an extension is granted:* the remaining 2 galaxies, rest of Step 20, and the
@@ -113,6 +113,20 @@ decision), each step fully finished before the next, final cut-off 16 December 1
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
+**CUT-OFF REACHED (2026-12-16, 15:05 IST) — MILESTONE B STOPPED AFTER STEP 19, PER THE
+USER'S OWN STANDING INSTRUCTION.** The final cut-off was 16 December 10 AM; it is now past
+that. Step 11 and Step 19 are DONE (both full-suite green, both committed). Step 16, Step 18
+(any galaxy) and Step 17 are correctly **"Not started"** below, with no stubs in the code —
+per the user's own rule ("Nothing gets half-built... whatever is not reached by the 16th
+stays 'Not started' in PROGRESS.md, with no stubs in the code") and the explicit fallback
+instruction given ahead of time: "estimate honestly whether Step 16 can be FULLY finished...
+If it cannot, do not start it." Step 16 cannot be — per the 2026-12-14 hour estimates below
+it alone needs ~6-9 hours and the cut-off has already passed, so it was correctly never
+started. Per that same instruction, remaining work is now: fix any `docs/HUMAN_CHECKS.md`
+bug reports (still the standing priority rule), then a fresh Windows build, a final full
+EditMode/PlayMode/pytest run, and final `docs/DEMO_GUIDE.md`/`docs/PROJECT_GUIDE.md` updates,
+then tell the user the build is ready. No further feature steps start.
+
 **MILESTONE A COMPLETE (2026-12-14). MILESTONE B STARTED (2026-12-15), without waiting for
 the mentor's extension answer, per explicit user instruction.** Order: Step 11 → Step 19 →
 Step 16 → one galaxy from Step 18 → Step 17, each fully finished before the next starts.
@@ -120,6 +134,19 @@ Step 16 → one galaxy from Step 18 → Step 17, each fully finished before the 
 real built app) is fixed first, with a reproducing test, before any further Milestone B work.
 Final cut-off 16 December 10 AM; after that, only a final full-suite run, a fresh Windows
 build, and DEMO_GUIDE.md/PROJECT_GUIDE.md updates.
+
+**Step 19 — Session Comparison: DONE (2026-12-16, Milestone B 2/5, last item before the
+cut-off).** Full detail `docs/step_reports/step_19.md`. Wired Session Quality (Step 13) into
+the real app for the first time — it had a screen and an aggregator but nothing had ever
+constructed it or queried the database for it, found while building this step's own entry
+point. Added the real eligibility query (`SessionComparisonRepository`: same patient/eye/
+platform/config, valid quality, assessment-only, most-recent-first) and a two-stage
+Session Comparison screen reusing the Results Dashboard's own view-model and a newly
+extracted shared `DetectionMapRenderer` — no new statistics computed anywhere in this step.
+Caught and fixed a real `'focus_loss'` vs. schema `'focus_lost'` enum-string bug via its own
+new test (a real SQLite CHECK-constraint failure, not a silent wrong answer). 371/371
+EditMode, 47/47 PlayMode, 128/128 pytest, `check_hardcoding.py` clean, all 0 failed/0
+skipped.
 
 **Step 11 — Scenery Director: DONE (2026-12-15, Milestone B 1/5).** Full detail
 `docs/step_reports/step_11.md`. The real scenery asteroid library (5 categories × 6
