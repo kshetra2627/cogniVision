@@ -5,6 +5,53 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
+## HANDOFF NOTE (2026-12-16, ~15:20 IST) — read this first in a new session
+
+**Where things stand:** the 16 December 10 AM final cut-off has passed. Milestone B stopped
+after Step 19 (per the user's own ahead-of-time instruction — see "Current step" below and
+`docs/DECISIONS.md` 2026-12-16 "Cut-off decision"). Step 11 and Step 19 are DONE and
+committed. Step 16, Step 18 (any galaxy) and Step 17 are correctly **"Not started"**, with
+**no stub code anywhere** — do not start them without the user explicitly re-authorizing
+more build time (e.g. a mentor extension).
+
+**What is left to do, in order, per the user's own fallback plan:**
+1. **Standing priority, still in force:** if the user reports a bug from
+   `docs/HUMAN_CHECKS.md` Part A (the real built app), fix it first, with a test that
+   reproduces it, before anything else below.
+2. A fresh Windows build (`WindowsBuildScript.BuildWindows64`, see `docs/step_reports/
+   windows_build_e2e.md` for the exact batch-mode invocation).
+3. A final full-suite run: EditMode, PlayMode (**without** `-nographics` — see the
+   `-batchmode`/`-testPlatform` commands in `docs/step_reports/step_00.md:122` and this
+   file's own test-running notes), `pytest` (use `analysis/.venv/Scripts/python.exe -m
+   pytest`, **not** a bare `python` — the system Python lacks `sqlcipher3`), `python
+   tools/check_hardcoding.py`, `python tools/generate.py --check`.
+4. Final `docs/DEMO_GUIDE.md` and `docs/PROJECT_GUIDE.md` updates reflecting the actual
+   final state (what's built, what's not, where the cut-off landed).
+5. Tell the user the build is ready. **Do not start any new feature step after this** unless
+   the user explicitly says the deadline moved or asks for more work.
+
+**Standing rules that remain in force for all future work (also in `CLAUDE.md`):**
+- **Never** perform GUI/screen/mouse/keyboard automation on the user's machine (no
+  SendKeys/SetForegroundWindow/ShowWindow/MoveWindow/screenshots, no launching or driving
+  the app's own window). Verify only via log/file evidence and the automated suites; full
+  interactive click-through is always the user's own task (`docs/HUMAN_CHECKS.md`).
+- Work **only** inside `C:\Dev\CogniVision` — never read/list/search/copy/open anything
+  outside it, except the Unity/Python installs and the app's own data folder (named to the
+  user first). Note: the harness's own "Primary working directory" sometimes shows as the
+  old OneDrive path at session start regardless — always use absolute `C:\Dev\CogniVision\...`
+  paths and ignore that field.
+- **Never run `git push`.** Commit locally as usual; the user pushes themselves (already
+  pushed once, 2026-12-16, to `https://github.com/kshetra2627/cogniVision`). Git identity for
+  this repo is `kshetra2627 <kshetragnat@gmail.com>`; commit attribution trailers
+  (`Co-Authored-By`) are disabled in `.claude/settings.json`.
+- Leftover test-run artifacts (e.g. `testdata/protected_config_loader/`, regenerated each
+  PlayMode/EditMode run) are harmless clutter from this agent's own test runs — safe to
+  `rm -rf` before committing; they are not tracked and not meant to be.
+- Every step still needs, in the same commit: a `docs/step_reports/step_NN.md`, a
+  `docs/DECISIONS.md` entry for anything SPEC doesn't settle, `docs/PROGRESS.md` and
+  `docs/PROJECT_GUIDE.md` updates (progress table + "Completed steps" + anything else that
+  changed), full suites green (0 failed, 0 skipped) before committing.
+
 **DEADLINE, latest (2026-12-15, supersedes every earlier deadline note below): final
 cut-off 16 December 10 AM.** Schedule:
 - **Milestone A** (Steps 12→13→15→14→13b→20-partial→Windows build+E2E+DEMO_GUIDE):
