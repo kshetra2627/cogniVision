@@ -11,6 +11,7 @@
         "CogniVision.Scene",
         "CogniVision.Scene.Galaxy",
         "CogniVision.Generated",
+        "CogniVision.UI.Clinician",
         "Unity.InputSystem",
         "Unity.TextMeshPro"
     ],

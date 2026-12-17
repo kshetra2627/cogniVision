@@ -2,6 +2,104 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-17 — HUMAN_CHECKS blocking bug: no EventSystem anywhere, plus window-mode and
+clinician-screen visual fixes
+
+**BLOCKING bug reported from HUMAN_CHECKS Part A step 1 on the real built app:** on
+First-time setup, clicking any text field showed no cursor and typing did nothing at all --
+the app was completely unusable. Standing priority rule: fixed first, before any other work.
+
+**Root cause, confirmed by grepping every `.unity` scene file in the project: no scene ever
+contained an `EventSystem`.** `CogniButton` implements `IPointerClickHandler`/`ISubmitHandler`
+and `TMP_InputField` needs real focus/selection to accept keyboard input -- both depend
+entirely on `EventSystem` + a `BaseInputModule` to route clicks and keystrokes at all. A
+`GraphicRaycaster` (every `Canvas` already has one) only finds *what* a click would hit;
+without an `EventSystem`+module, nothing ever calls `OnPointerClick`/selects anything, so
+every click and keypress was silently swallowed. This had gone uncaught through every prior
+step because every existing PlayMode test exercises controllers by calling C# methods
+directly or firing low-level `InputSystem.onEvent` keyboard events straight at one component
+(`KeyboardResponseInput`, `KeyEventFilter`) -- never through a real `EventSystem`.
+
+**Fix:** a new `EventSystemSetup.EnsureExists()` (`CogniVision.Session.UI`), creating an
+`EventSystem` + `InputSystemUIInputModule` (SPEC 2.2: Input System Package, never the legacy
+`StandaloneInputModule`) the first time one doesn't already exist. Called at the very top of
+`ClinicianAppController.Start()` (the real, shipped entry point -- covers every clinician and
+patient screen for the app's whole lifetime, since nothing in this project ever loads a
+second scene) and at the top of `PreviewPatientFlowBootstrap.Start()` (the Step 12 dev
+preview scene, for the same reason in the Editor). Deliberately NOT `DontDestroyOnLoad`: the
+real app never changes scenes, and a cross-scene-persistent object would leak across PlayMode
+tests the same way unparented screen GameObjects once did (see the Step 12 entry below).
+
+**New regression test: `ClinicianShellRealInteractionTests.cs`**, loading the REAL
+`Main.unity` scene (not a dev/test scene) via `SceneManager.LoadSceneAsync`, confirmed
+failing before the fix and passing after (verified both ways by temporarily commenting out
+the `EnsureExists()` call and re-running: 47/48 then 48/48). Building this test surfaced two
+further real findings, both now documented in the test's own doc comment:
+1. **This batch-mode test player's `Application.isFocused` stays false throughout, yet
+   `EventSystem.isFocused` defaulted `true`** (its own `m_HasFocus` field only flips on a
+   real `OnApplicationFocus(false)` callback, which this environment apparently never sends)
+   -- so focus was never actually the blocker, a theory this session chased and disproved via
+   direct instrumentation before finding the real cause below. A real focused window run by
+   an actual person does not have any of this ambiguity.
+2. **`TMP_InputField`'s real typing path (`OnUpdateSelected` -> `KeyPressed`) reads from
+   Unity's legacy `Event` queue (`Event.PopEvent`), completely independent of the new Input
+   System's `InputSystem.QueueTextEvent` API**, confirmed by reading `TMP_InputField.cs`
+   directly after `QueueTextEvent` + manual `Process()` calls left the field's text
+   untouched. The test instead drives selection through the real `EventSystem.
+   current.SetSelectedGameObject` (a genuine regression check: this is a no-op without a live
+   `EventSystem`, which is exactly what was missing) and feeds characters through
+   `TMP_InputField.ProcessEvent(Event)`, that component's own public hook into the same
+   `KeyPressed()` logic a real keystroke drives -- not a weaker test, just the technically
+   correct injection point for this specific legacy-Event-queue code path.
+
+**Every other screen with input fields or buttons (Login, Home, New patient, Start session,
+Esc password overlay, Settings) is covered by the same structural fix, not by N separate
+tests:** `EventSystemSetup.EnsureExists()` runs once, in `ClinicianAppController.Start()`,
+and nothing in this project ever loads a second scene or destroys that `EventSystem` --
+every screen this session builds afterward (all of them, patient and clinician) shares the
+exact same live `EventSystem` for the rest of the app's run.
+
+**PROVISIONAL -- the app now launches in an ordinary resizable window (not full screen).**
+SPEC never specifies a window mode for any screen. The real built app launching
+borderless-fullscreen with no visible minimize/close chrome is what made "no way to exit"
+part of the same bug report; the safest, simplest fix is a normal window with standard OS
+title-bar controls, the same as any other Windows desktop app a clinician already knows how
+to use (`PlayerSettings.fullScreenMode = Windowed`, `resizableWindow = true`, applied via a
+new `WindowModeSetup.cs` Editor tool, same pattern as `AppIconSetup.cs` -- Unity's own API,
+not hand-edited `ProjectSettings.asset` YAML). The richer behavior the user suggested
+(windowed for clinician screens, full screen only during the actual gameplay session) is a
+real, reasonable idea but a materially bigger feature (dynamic mode switching at session
+start/end) -- deferred, not built now, to land the blocking fix quickly. Revisit if SPEC is
+ever updated to pin an exact window-mode rule, or if the richer dynamic behavior is wanted.
+
+**Clinician-screen visual fixes (also from the same bug report: "looks unfinished... full-
+width white boxes on light blue, and the button has a two-tone stripe"):**
+1. **`CogniButton`'s puffy highlight/shadow overlay (SPEC 14.2's "slightly puffy" patient
+   style) was being applied to clinician-screen buttons too**, a direct violation of
+   CLAUDE.md's "clinician screens = flat minimal bento grid" art-direction split -- it read
+   as an unintended two-tone stripe at clinician-button scale rather than a subtle 3D
+   highlight. Added an optional `flat` parameter (default `false`, patient screens
+   unaffected) that skips both overlays entirely; `ClinicianScrollScreen.AddButton` and
+   `SystemCheckController`'s own button-building code now pass `flat: true`.
+2. **`ClinicianScrollScreen.AddTextField`'s background was a borderless pure-white
+   rectangle** on the panel's own near-white fill (`panel-light.fill` `#f4f7ff`), reading as
+   an undefined, "floating" box with no visible edge. Added a thin border using the existing
+   `text-secondary` token at low alpha (`BuildRoundedRectRingMask`) -- not a new invented
+   color, and not threaded through every `ClinicianScrollScreen.Build()` call site as a new
+   parameter.
+3. **The real underlying issue behind "full-width": `ClinicianScrollScreen`'s Content
+   spanned the full viewport width with no cap**, so on a real 1920px-wide window a short
+   form (First-time setup, Settings) stretched every field and button edge-to-edge -- itself
+   a "flat minimal bento grid" violation (a bento grid is contained cards, not one full-bleed
+   column). Content is now a fixed 1100px, centered, regardless of window size -- re-ran the
+   Step 13 screenshot tests (`docs/screenshots/step_13/`, regenerated, not corrupted) to
+   confirm the Results Dashboard's widest rows (detection map, direction bars) still render
+   correctly inside the narrower container; they do.
+4. **New screenshot test, `ClinicianShellVisualFixScreenshotCapture.cs`**, the first ever
+   taken of `FirstRunSetupController` (`docs/screenshots/clinician_shell_visual_fix/
+   first_run_setup.png`) -- per quality rule 2 (any step that changes something visible
+   captures a real screenshot), confirming the fix visually rather than only by test count.
+
 ## 2026-12-16 (evening) — Extension to 20 December, new build order, autonomous mode
 
 **The 16 December 10 AM cut-off is superseded. New final deadline: 20 December**

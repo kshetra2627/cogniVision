@@ -18,6 +18,7 @@
         "CogniVision.Generated",
         "CogniVision.Session",
         "Unity.InputSystem",
+        "Unity.TextMeshPro",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],

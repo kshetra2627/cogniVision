@@ -24,11 +24,11 @@ namespace CogniVision.UI.Clinician
     /// </summary>
     public static class SettingsScreenStrings
     {
-        // TODO(orchestrator): needs strings/en.json key "settings.plaintext_export.warning_1"
-        public const string PlaintextExportWarning1 = ExportService.PlaintextWarningText; // allow-literal: re-exports the ExportService placeholder, see its own TODO
-
-        // TODO(orchestrator): needs strings/en.json key "settings.plaintext_export.warning_2"
-        public const string PlaintextExportWarning2 = ExportService.PlaintextAlwaysShownWarningText; // allow-literal: re-exports the ExportService placeholder, see its own TODO
+        // Real export.plaintext_warning_1/warning_2 keys now exist in strings/en.json
+        // (wired directly by SettingsController, not through this re-export layer) --
+        // the two placeholder constants that used to stand in for them (and
+        // ExportService.PlaintextWarningText/PlaintextAlwaysShownWarningText, which they
+        // re-exported) are removed as dead code now that nothing reads them.
 
         // TODO(orchestrator): needs strings/en.json key "settings.restore.confirm_prompt"
         public const string RestoreConfirmPrompt =
@@ -210,16 +210,36 @@ namespace CogniVision.UI.Clinician
             _appDataDir = appDataDir;
         }
 
+        // ExportService.CreateEncryptedExport/CreatePlaintextExport throw their password/
+        // confirmation-mismatch exceptions BEFORE their own internal try block starts (so
+        // those specific failures are never wrapped in an ExportOutcome), unlike every other
+        // DataManagement service this view-model layer wraps. Caught here, matching the
+        // try/catch-to-ActionResult.Fail pattern every sibling view-model above already uses,
+        // so a caller never needs its own try/catch to get a success/error message.
         public ActionResult CreateEncryptedExport(IReadOnlyList<string> sessionIds, string password, string passwordConfirm, string destinationFolder, long nowUtcMs)
         {
-            var outcome = ExportService.CreateEncryptedExport(_connection, _role, sessionIds, password, passwordConfirm, destinationFolder, _actor, nowUtcMs);
-            return outcome.Success ? ActionResult.Ok(outcome.FilePath) : ActionResult.Fail(outcome.ErrorMessage);
+            try
+            {
+                var outcome = ExportService.CreateEncryptedExport(_connection, _role, sessionIds, password, passwordConfirm, destinationFolder, _actor, nowUtcMs);
+                return outcome.Success ? ActionResult.Ok(outcome.FilePath) : ActionResult.Fail(outcome.ErrorMessage);
+            }
+            catch (Exception e)
+            {
+                return ActionResult.Fail(e.Message);
+            }
         }
 
         public ActionResult CreatePlaintextExport(IReadOnlyList<string> sessionIds, string destinationFolder, string typedConfirmation, long nowUtcMs)
         {
-            var outcome = ExportService.CreatePlaintextExport(_connection, _role, sessionIds, destinationFolder, _appDataDir, typedConfirmation, _actor, nowUtcMs);
-            return outcome.Success ? ActionResult.Ok(outcome.FilePath) : ActionResult.Fail(outcome.ErrorMessage);
+            try
+            {
+                var outcome = ExportService.CreatePlaintextExport(_connection, _role, sessionIds, destinationFolder, _appDataDir, typedConfirmation, _actor, nowUtcMs);
+                return outcome.Success ? ActionResult.Ok(outcome.FilePath) : ActionResult.Fail(outcome.ErrorMessage);
+            }
+            catch (Exception e)
+            {
+                return ActionResult.Fail(e.Message);
+            }
         }
     }
 

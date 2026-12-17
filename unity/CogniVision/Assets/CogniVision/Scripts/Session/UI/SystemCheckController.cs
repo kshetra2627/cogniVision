@@ -238,7 +238,7 @@ namespace CogniVision.Session.UI
             rt.offsetMax = Vector2.zero;
             buttonObject.AddComponent<CanvasGroup>();
             var button = buttonObject.AddComponent<CogniButton>();
-            button.Build(label, _accentSolid, Color.white, null, 0.28f, 16f); // allow-literal: corner-radius fraction and font size, visual-design choices matching PatientFlowController's own button convention, not SPEC values
+            button.Build(label, _accentSolid, Color.white, null, 0.28f, 16f, flat: true); // allow-literal: corner-radius fraction and font size, visual-design choices matching PatientFlowController's own button convention, not SPEC values; flat per CLAUDE.md "clinician screens = flat minimal bento grid"
             button.Clicked += () => onClick();
             return button;
         }

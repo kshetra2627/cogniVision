@@ -72,8 +72,8 @@ network — SPEC §17.3's "on this laptop only" is architectural, not just polic
 
 ## Known, deliberate gaps (not bugs, tracked in PROGRESS.md/PROJECT_GUIDE.md)
 
-- Export/Restore/Retention-review have no button in Settings yet (backend complete and tested
-  from Step 15; wiring is next in the current build order — see `docs/PROGRESS.md`).
+- Export is now wired in Settings (encrypted, and plaintext for admins). Restore/Retention-
+  review still have no button yet (backend complete and tested from Step 15).
 - Region Demonstration (About screen) — needs an icon pipeline, Step 20.
 - "Reset game progress" (Patient detail) — needs `PlayerProgress`, Step 16 (not started yet).
 - Only one galaxy (Lunar Frontier) exists; the other three are Step 18, not started yet.

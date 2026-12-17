@@ -82,7 +82,8 @@ written until the team knows which headset model will be used.
 | 11 | Scenery Director (background asteroids between trials) | ✅ Done (Milestone B, 1/5) | — |
 | 19 | *(optional)* Session Comparison | ✅ Done (Milestone B, 2/5) | — |
 | — | Fresh Windows build + full-suite run (cut-off's final item) | ✅ Done (Milestone B, part 1, final) | — |
-| — | Wire Export/Backup buttons in Settings | ⬜ Not started — next up (Milestone B, part 2) | — |
+| — | HUMAN_CHECKS fix: EventSystem missing (app unusable), window mode, clinician visuals | ✅ Done (fixed first, standing priority rule) | — |
+| — | Wire Export/Backup buttons in Settings | ✅ Done (Export wired 2026-12-17; Backup was already wired) | — |
 | 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, part 2) | — |
 | 18 | One galaxy (Crystal Expanse, Ember Nebula or Horizon Reach — pick one) | ⬜ Not started (Milestone B, part 2) | — |
 | 20 (rest), §22.1 | Remaining polish + full release checklist | ⬜ Not started (Milestone B, part 2) | — |
@@ -116,6 +117,13 @@ criteria as every other step) before the next starts — nothing half-built; wha
 reached by 20 December stays "Not started" here, with no stubs in the code. **Standing
 priority rule, unchanged:** a bug the user reports from `docs/HUMAN_CHECKS.md` Part A (the
 real built app) is fixed first, with a reproducing test, before any further work below it.
+**One such bug landed 2026-12-17** — the real app was completely unusable (no `EventSystem`
+anywhere, so no click or keystroke was ever routed); fixed, with a new regression test
+proven failing before and passing after, plus a window-mode and clinician-screen visual fix
+from the same report. Full detail: `docs/DECISIONS.md` 2026-12-17, `docs/step_reports/
+human_checks_fix_eventsystem_2026-12-17.md`. **Not yet rebuilt into the shipped `.exe`** —
+the user is testing the previous build and asked that the build script not be touched until
+they say they're done.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

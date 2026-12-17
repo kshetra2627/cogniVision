@@ -26,8 +26,14 @@ namespace CogniVision.Scene.UI
 
         /// <summary>radiusFraction is button_radius_px expressed as a fraction of the
         /// button's own half-height (so the same procedural texture works at any button
-        /// size, same convention as SpatialPanel).</summary>
-        public void Build(string label, Color accentSolid, Color textColor, TMP_FontAsset font, float radiusFraction, float minBodyFontSizePx)
+        /// size, same convention as SpatialPanel). `flat`, added 2026-12-17 (HUMAN_CHECKS
+        /// bug fix): CLAUDE.md's art direction splits patient screens ("slightly puffy",
+        /// SPEC 14.2) from clinician screens ("flat minimal bento grid") -- this component
+        /// was giving every caller the same puffy highlight/shadow overlay regardless, which
+        /// read as an unintended two-tone stripe on a small flat clinician button rather than
+        /// a subtle 3D highlight. `flat: true` (used by every clinician-screen caller) skips
+        /// both overlays entirely; patient-screen callers are unaffected (default false).</summary>
+        public void Build(string label, Color accentSolid, Color textColor, TMP_FontAsset font, float radiusFraction, float minBodyFontSizePx, bool flat = false)
         {
             var rt = (RectTransform)transform;
 
@@ -38,31 +44,34 @@ namespace CogniVision.Scene.UI
             _fillImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(radiusFraction), radiusFraction);
             _fillImage.color = _baseColor;
 
-            var highlightObject = new GameObject("Highlight", typeof(RectTransform));
-            highlightObject.transform.SetParent(transform, false);
-            var highlightRt = (RectTransform)highlightObject.transform;
-            highlightRt.anchorMin = new Vector2(0f, 0.5f);
-            highlightRt.anchorMax = new Vector2(1f, 1f);
-            highlightRt.offsetMin = Vector2.zero;
-            highlightRt.offsetMax = Vector2.zero;
-            var highlightImage = highlightObject.AddComponent<Image>();
-            highlightImage.sprite = _fillImage.sprite;
-            highlightImage.type = Image.Type.Sliced;
-            highlightImage.color = new Color(1f, 1f, 1f, PuffyHighlightAlpha);
-            highlightImage.raycastTarget = false;
+            if (!flat)
+            {
+                var highlightObject = new GameObject("Highlight", typeof(RectTransform));
+                highlightObject.transform.SetParent(transform, false);
+                var highlightRt = (RectTransform)highlightObject.transform;
+                highlightRt.anchorMin = new Vector2(0f, 0.5f);
+                highlightRt.anchorMax = new Vector2(1f, 1f);
+                highlightRt.offsetMin = Vector2.zero;
+                highlightRt.offsetMax = Vector2.zero;
+                var highlightImage = highlightObject.AddComponent<Image>();
+                highlightImage.sprite = _fillImage.sprite;
+                highlightImage.type = Image.Type.Sliced;
+                highlightImage.color = new Color(1f, 1f, 1f, PuffyHighlightAlpha);
+                highlightImage.raycastTarget = false;
 
-            var shadowObject = new GameObject("InnerShadow", typeof(RectTransform));
-            shadowObject.transform.SetParent(transform, false);
-            var shadowRt = (RectTransform)shadowObject.transform;
-            shadowRt.anchorMin = new Vector2(0f, 0f);
-            shadowRt.anchorMax = new Vector2(1f, 0.5f);
-            shadowRt.offsetMin = Vector2.zero;
-            shadowRt.offsetMax = Vector2.zero;
-            var shadowImage = shadowObject.AddComponent<Image>();
-            shadowImage.sprite = _fillImage.sprite;
-            shadowImage.type = Image.Type.Sliced;
-            shadowImage.color = new Color(0f, 0f, 0f, PuffyShadowAlpha);
-            shadowImage.raycastTarget = false;
+                var shadowObject = new GameObject("InnerShadow", typeof(RectTransform));
+                shadowObject.transform.SetParent(transform, false);
+                var shadowRt = (RectTransform)shadowObject.transform;
+                shadowRt.anchorMin = new Vector2(0f, 0f);
+                shadowRt.anchorMax = new Vector2(1f, 0.5f);
+                shadowRt.offsetMin = Vector2.zero;
+                shadowRt.offsetMax = Vector2.zero;
+                var shadowImage = shadowObject.AddComponent<Image>();
+                shadowImage.sprite = _fillImage.sprite;
+                shadowImage.type = Image.Type.Sliced;
+                shadowImage.color = new Color(0f, 0f, 0f, PuffyShadowAlpha);
+                shadowImage.raycastTarget = false;
+            }
 
             var textObject = new GameObject("Label", typeof(RectTransform));
             textObject.transform.SetParent(transform, false);

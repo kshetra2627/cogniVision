@@ -22,6 +22,8 @@ namespace CogniVision.Session
 
         private void Start()
         {
+            EventSystemSetup.EnsureExists();
+
             var assessmentConfig = JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "assessment_laptop.json")));
             var displayProfile = JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "profiles", "laptop_display_default.json")));
             var designTokens = JsonValue.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "design_tokens.json")));

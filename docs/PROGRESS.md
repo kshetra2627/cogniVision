@@ -5,6 +5,21 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
+## HANDOFF NOTE (2026-12-17) — read this first in a new session
+
+**BLOCKING HUMAN_CHECKS bug, fixed (2026-12-17):** real built app's First-time setup screen
+was completely unusable (no cursor, typing did nothing) -- root cause was that no `.unity`
+scene in the whole project ever contained an `EventSystem`, so no click or keystroke was ever
+routed anywhere. Fixed (`EventSystemSetup.EnsureExists()`), plus a window-mode PROVISIONAL
+fix (app now launches windowed, not full screen) and clinician-screen visual fixes (flat
+buttons, bordered fields, contained bento-width content) from the same bug report. Full
+detail: `docs/DECISIONS.md` 2026-12-17, `docs/step_reports/
+human_checks_fix_eventsystem_2026-12-17.md`. **Not yet rebuilt into `Builds/Windows/
+CogniVision.exe`** -- the user is actively testing the previous build and asked that
+`tools/run_build.sh`/`Builds/` not be touched until they say they're done; rebuild and tell
+them to test again once they give the go-ahead. Full suite green: 375/375 EditMode, 49/49
+PlayMode, 128/128 pytest, hardcoding clean, no drift.
+
 ## HANDOFF NOTE (2026-12-16, ~19:55 IST) — read this first in a new session
 
 **EXTENSION GRANTED — the 16 December 10 AM cut-off is superseded. New final deadline:
@@ -42,8 +57,9 @@ windows_build_refresh_2026-12-16.md`.
 **What is left to do, in this new order:**
 1. **Standing priority, still in force:** a bug the user reports from `docs/HUMAN_CHECKS.md`
    Part A (the real built app) is fixed first, with a reproducing test, before anything else.
-2. Wire the Export/Backup buttons in Settings (backend complete since Step 15; see
-   `docs/DEMO_GUIDE.md`'s "known gaps" list).
+   **One such bug landed and was fixed 2026-12-17** — see the handoff note above.
+2. ~~Wire the Export/Backup buttons in Settings~~ **Done 2026-12-17** (Export wired; Backup
+   was already wired).
 3. Step 16 — mission progression (unlocks, galaxy selection).
 4. Step 18, one galaxy (pick one of Crystal Expanse/Ember Nebula/Horizon Reach), building the
    reusable pipeline per rule 2 above.

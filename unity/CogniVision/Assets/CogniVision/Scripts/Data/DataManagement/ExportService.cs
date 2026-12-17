@@ -29,16 +29,6 @@ namespace CogniVision.Data.DataManagement
         public const string ResearchUseDisclaimer =
             "For research/screening-support use only; not a substitute for clinical visual-field testing."; // allow-literal: matches strings/en.json's export.disclaimer exactly (fallback path only, see summary above)
 
-        // TODO(orchestrator): needs strings/en.json key "export.plaintext_warning_1" -- SPEC
-        // 17.7 step 1's exact warning sentence.
-        public const string PlaintextWarningText =
-            "This file will NOT be encrypted. Anyone who gets the file can read these assessment records. You are responsible for storing it safely and deleting it when no longer needed."; // allow-literal: PROVISIONAL placeholder for a missing strings/en.json key, see DECISIONS.md
-
-        // TODO(orchestrator): needs strings/en.json key "export.plaintext_warning_2" -- SPEC
-        // 17.7 [v2.8]'s exact "always shown" sentence.
-        public const string PlaintextAlwaysShownWarningText =
-            "This folder may still be synced or backed up by other software."; // allow-literal: PROVISIONAL placeholder for a missing strings/en.json key, see DECISIONS.md
-
         /// <summary>SPEC 17.5/17.7 exact typed phrase the admin must type for a plaintext
         /// export -- a protocol literal like the recovery-key alphabet or "x'hex'" elsewhere
         /// in this codebase, not ordinary UI copy, so it does not go through the string

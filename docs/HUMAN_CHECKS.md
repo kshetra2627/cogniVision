@@ -64,10 +64,10 @@ end to end through the real app — treat every step as genuinely unverified unt
    test" — **never** a percentage, a probability, or the word "diagnosis". Open Session
    Quality too — **Pass:** focus losses, stray presses, long holds and the overall quality
    flag are shown plainly.
-8. **Export (SPEC §17.7).** From Settings (once the button exists — currently not wired, see
-   `docs/DEMO_GUIDE.md`'s known gaps; if it's still missing when you read this, skip this
-   step and tell Claude Code to wire it) — choose Export, pick encrypted or plaintext (admin
-   only, typed "EXPORT PLAINTEXT" confirmation). **Pass:** a `.cvx` file is produced; running
+8. **Export (SPEC §17.7).** From Settings, type the patient's code into the Export section's
+   patient-code field (exports every session that patient has), a destination folder, and
+   either an export password (twice) for encrypted export, or (admin only) the typed
+   "EXPORT PLAINTEXT" confirmation for plaintext export. **Pass:** a `.cvx` file is produced; running
    `python analysis/tools/decrypt_export.py --export <file> --out <folder>` (from
    `analysis/.venv`) prompts for the password and extracts readable CSVs/reports.
 9. **Training session (SPEC §19).** Start session → mode *training* instead of assessment.

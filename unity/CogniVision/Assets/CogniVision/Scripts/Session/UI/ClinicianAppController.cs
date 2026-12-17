@@ -50,6 +50,17 @@ namespace CogniVision.Session.UI
         private string _activeSessionPatientId;
         private ClinicianContact _clinicianContact;
 
+        /// <summary>Test setup only, same null-safety pattern as LiveSessionController's
+        /// Debug*Override fields -- production code never sets this, so it is always null
+        /// for a real user. Unlike those fields, it must be static: this controller's whole
+        /// startup sequence runs inside Start(), triggered automatically the instant the real
+        /// Main scene loads, so a PlayMode test has no instance to set an override on before
+        /// Start() reads Application.persistentDataPath -- which is the SAME folder a real
+        /// installed build on this machine uses (CLAUDE.md: never touch the app's own data
+        /// folder outside a named, narrow purpose). Set before loading the scene; the test
+        /// that needs it clears it again in TearDown.</summary>
+        [System.NonSerialized] public static string DebugAppRootDirOverride;
+
         // SPEC 14.6: "the app states the version and date of each [privacy/terms draft]."
         // PROVISIONAL: SPEC names no version/date source for the legal text itself (distinct
         // from Application.version, the app build's own version) -- there is no draft history
@@ -60,7 +71,9 @@ namespace CogniVision.Session.UI
 
         private void Start()
         {
-            _appRootDir = Application.persistentDataPath;
+            EventSystemSetup.EnsureExists();
+
+            _appRootDir = string.IsNullOrEmpty(DebugAppRootDirOverride) ? Application.persistentDataPath : DebugAppRootDirOverride;
             _dataDir = Path.Combine(_appRootDir, "data"); // allow-literal: SPEC 4.1 "<data_dir> = <app_root>/data/", not a tunable value
             _streamingAssetsDir = Path.Combine(Application.streamingAssetsPath, "CogniVision");
 

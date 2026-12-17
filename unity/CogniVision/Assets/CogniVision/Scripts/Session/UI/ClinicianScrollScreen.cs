@@ -45,6 +45,7 @@ namespace CogniVision.Session.UI
 
         private const float RowSpacing = 4f; // allow-literal: vertical gap between stacked rows, a layout choice, not a SPEC value
         private const float ContentPaddingPx = 24f; // allow-literal: scroll content side padding, a layout choice, not a SPEC value
+        private const float MaxContentWidthPx = 1100f; // allow-literal: contained "bento card" content width (CLAUDE.md "flat minimal bento grid"), a layout choice, not a SPEC value
 
         public void Build(Color panelLightFill, Color textPrimary, Color textSecondary, Color accentSolid)
         {
@@ -107,11 +108,19 @@ namespace CogniVision.Session.UI
             var contentObject = new GameObject("Content", typeof(RectTransform));
             contentObject.transform.SetParent(viewportObject.transform, false);
             Content = (RectTransform)contentObject.transform;
-            Content.anchorMin = new Vector2(0f, 1f);
-            Content.anchorMax = new Vector2(1f, 1f);
+            // HUMAN_CHECKS bug fix, 2026-12-17: Content used to span the full viewport width,
+            // so on a real 1920px-wide window a simple form (First-time setup, Settings)
+            // stretched text fields and buttons edge-to-edge -- reported as "full-width white
+            // boxes," and a real CLAUDE.md "clinician screens = flat minimal bento grid"
+            // violation (a bento grid is contained cards, not one full-bleed column). A fixed,
+            // centered content width gives every clinician screen the same contained-card look
+            // regardless of window size, while still leaving plenty of room for the Results
+            // Dashboard's widest rows (the detection map's own fixed-size container is far
+            // narrower than this).
+            Content.anchorMin = new Vector2(0.5f, 1f);
+            Content.anchorMax = new Vector2(0.5f, 1f);
             Content.pivot = new Vector2(0.5f, 1f);
-            Content.offsetMin = new Vector2(ContentPaddingPx, Content.offsetMin.y);
-            Content.offsetMax = new Vector2(-ContentPaddingPx, Content.offsetMax.y);
+            Content.sizeDelta = new Vector2(MaxContentWidthPx, 0f); // allow-literal: height is driven by ContentSizeFitter below; the 0 here is only a placeholder before the fitter runs, not a tunable value
             var layoutGroup = contentObject.AddComponent<VerticalLayoutGroup>();
             layoutGroup.childAlignment = TextAnchor.UpperCenter;
             layoutGroup.spacing = RowSpacing;
@@ -358,6 +367,25 @@ namespace CogniVision.Session.UI
             background.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.2f), 0.2f); // allow-literal: corner-radius fraction, matches CogniButton's own rounding convention, not a SPEC value
             background.type = Image.Type.Sliced;
 
+            // HUMAN_CHECKS bug fix, 2026-12-17: a borderless pure-white field on the panel's
+            // own near-white fill read as an unbounded, "unfinished"-looking box with no
+            // visible edge. A thin border (text-secondary at low alpha, not a new invented
+            // color) gives the field a clear boundary, the same purpose panel-light.border
+            // serves for SpatialPanel -- not threaded through here since every
+            // ClinicianScrollScreen caller would need a new Build() parameter for one color.
+            var borderObject = new GameObject("Border", typeof(RectTransform));
+            borderObject.transform.SetParent(fieldObject.transform, false);
+            var borderRt = (RectTransform)borderObject.transform;
+            borderRt.anchorMin = Vector2.zero;
+            borderRt.anchorMax = Vector2.one;
+            borderRt.offsetMin = Vector2.zero;
+            borderRt.offsetMax = Vector2.zero;
+            var borderImage = borderObject.AddComponent<Image>();
+            borderImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectRingMask(0.2f, 2f), 0.2f); // allow-literal: matches the fill's own corner-radius fraction, 2px stroke is a layout choice, not a SPEC value
+            borderImage.type = Image.Type.Sliced;
+            borderImage.color = new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.5f); // allow-literal: soft border tint, a visual-design choice derived from the existing text-secondary token, not a new color
+            borderImage.raycastTarget = false;
+
             var textAreaObject = new GameObject("TextArea", typeof(RectTransform));
             textAreaObject.transform.SetParent(fieldObject.transform, false);
             var textAreaRt = (RectTransform)textAreaObject.transform;
@@ -438,7 +466,7 @@ namespace CogniVision.Session.UI
             buttonObject.AddComponent<LayoutElement>().minHeight = 48f; // allow-literal: button row height, a layout choice, matching PatientFlowController's own button convention, not a SPEC value
             buttonObject.AddComponent<CanvasGroup>();
             var button = buttonObject.AddComponent<CogniButton>();
-            button.Build(label, _accentSolid, Color.white, null, 0.28f, 16f); // allow-literal: corner-radius fraction and font size, matching SystemCheckController's own button convention, not a SPEC value
+            button.Build(label, _accentSolid, Color.white, null, 0.28f, 16f, flat: true); // allow-literal: corner-radius fraction and font size, matching SystemCheckController's own button convention, not a SPEC value; flat per CLAUDE.md "clinician screens = flat minimal bento grid"
             button.Clicked += () => onClick();
             return button;
         }
