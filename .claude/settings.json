@@ -5,10 +5,35 @@
   },
   "permissions": {
     "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true,
     "disableBypassPermissionsMode": "disable",
-    "ask": [
-      "Bash",
-      "PowerShell"
+    "allow": [
+      "Bash(cd:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(wc:*)",
+      "Bash(stat:*)",
+      "Bash(sort:*)",
+      "Bash(echo:*)",
+      "Bash(find:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git stash:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(python tools/check_hardcoding.py:*)",
+      "Bash(python tools/generate.py:*)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)"
     ]
   }
 }

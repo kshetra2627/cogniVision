@@ -386,7 +386,7 @@ namespace CogniVision.Session.UI
             tmp.fontSize = fontSizePx;
             tmp.alignment = alignment;
             tmp.raycastTarget = false;
-            tmp.enableWordWrapping = true;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
             return tmp;
         }
 

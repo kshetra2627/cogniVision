@@ -36,10 +36,11 @@ network — SPEC §17.3's "on this laptop only" is architectural, not just polic
 
 ## What has been confirmed, and how
 
-- **Automated, every run:** 338 EditMode tests, 45 PlayMode tests (real simulated keyboard
+- **Automated, every run:** 371 EditMode tests, 47 PlayMode tests (real simulated keyboard
   input, real rendering), 128 pytest tests, `tools/check_hardcoding.py` — covering every
   screening/training rule, every clinician-shell screen's logic, every security/data-handling
-  rule in SPEC. These do not execute the actual compiled `.exe`.
+  rule in SPEC, plus Step 11 (Scenery Director) and Step 19 (Session Comparison). These do
+  not execute the actual compiled `.exe`.
 - **The real built `.exe`, log/file evidence:** launched once; `Player.log` and the filesystem
   confirm it starts, creates a real graphics device, and reaches the point in
   `ClinicianAppController.Start()` that configures logging — with no `data\`/`keystore.dat`
@@ -72,9 +73,11 @@ network — SPEC §17.3's "on this laptop only" is architectural, not just polic
 ## Known, deliberate gaps (not bugs, tracked in PROGRESS.md/PROJECT_GUIDE.md)
 
 - Export/Restore/Retention-review have no button in Settings yet (backend complete and tested
-  from Step 15; wiring deferred to Step 20 polish).
+  from Step 15; wiring is next in the current build order — see `docs/PROGRESS.md`).
 - Region Demonstration (About screen) — needs an icon pipeline, Step 20.
-- "Reset game progress" (Patient detail) — needs `PlayerProgress`, Step 16.
-- Only one galaxy (Lunar Frontier) exists; the other three are Milestone B (Step 18).
-- Mission progression/unlocks, Scenery Director, rocket skins, Session Comparison — all
-  Milestone B, not built yet.
+- "Reset game progress" (Patient detail) — needs `PlayerProgress`, Step 16 (not started yet).
+- Only one galaxy (Lunar Frontier) exists; the other three are Step 18, not started yet.
+- Mission progression/unlocks (Step 16) and rocket skins (Step 17) are not built yet.
+  Scenery Director (Step 11) and Session Comparison (Step 19) are done — background
+  asteroids appear between trials, and a side-by-side Session Comparison view is reachable
+  from Session Quality.

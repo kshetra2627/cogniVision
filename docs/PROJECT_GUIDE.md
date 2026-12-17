@@ -81,40 +81,43 @@ written until the team knows which headset model will be used.
 | — | Windows standalone build, log/file-evidence verification, `docs/DEMO_GUIDE.md` | ✅ Done (Milestone A, 8/8) — full interactive click-through is now a human check, `docs/HUMAN_CHECKS.md` | — |
 | 11 | Scenery Director (background asteroids between trials) | ✅ Done (Milestone B, 1/5) | — |
 | 19 | *(optional)* Session Comparison | ✅ Done (Milestone B, 2/5) | — |
-| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started — cut-off reached (Milestone B, 3/5) | — |
-| 18 | One galaxy (Crystal Expanse, Ember Nebula or Horizon Reach — pick one) | ⬜ Not started — cut-off reached (Milestone B, 4/5) | — |
-| 17 | Rocket skins | ⬜ Not started — cut-off reached (Milestone B, 5/5) | — |
-| 18 (rest), 20 (rest) | Remaining 2 galaxies, remaining polish + full §22.1 release checklist | ⬜ Only if an extension is granted | — |
+| — | Fresh Windows build + full-suite run (cut-off's final item) | ✅ Done (Milestone B, part 1, final) | — |
+| — | Wire Export/Backup buttons in Settings | ⬜ Not started — next up (Milestone B, part 2) | — |
+| 16 | Mission progression: unlocks, galaxy selection | ⬜ Not started (Milestone B, part 2) | — |
+| 18 | One galaxy (Crystal Expanse, Ember Nebula or Horizon Reach — pick one) | ⬜ Not started (Milestone B, part 2) | — |
+| 20 (rest), §22.1 | Remaining polish + full release checklist | ⬜ Not started (Milestone B, part 2) | — |
+| 18 (galaxy 2) | Second new galaxy | ⬜ Not started (Milestone B, part 2) | — |
+| 18 (galaxy 3) | Third new galaxy | ⬜ Not started (Milestone B, part 2) | — |
+| 17 | Rocket skins | ⬜ Not started (Milestone B, part 2) | — |
 | VR | VR headset version (the final intended product) | ⬜ Not started — planned, unscheduled; waiting to be told which headset has arrived | — |
 
 **Current status:** the project is in **CONTINUOUS MODE** (since 2026-12-08), building every
-remaining step in order, without stopping for approval between steps, on a **single line**
-(a brief 3-git-worktree parallel experiment on 2026-12-08/09 was dropped once the deadline
-moved out). **Final cut-off: 16 December 10 AM (updated 2026-12-15).** Milestone A (Steps
-12/13/15/14/13b/20-partial + Windows build/E2E/DEMO_GUIDE) finished 2026-12-14, 3 days past
-its own evening-2026-12-11 target. The build order was reordered early on (table above; see
-`docs/DECISIONS.md` 2026-12-08) so a complete, demo-ready product exists as early as possible;
-Step 13b was inserted ahead of partial Step 20 once it became clear no real, shippable
-session driver or clinician-facing screen flow existed yet (docs/step_reports/step_13b.md).
-**Milestone B started 2026-12-15 without waiting for the mentor's extension answer**, per
-explicit user instruction: Step 11 → Step 19 → Step 16 → one galaxy from Step 18 → Step 17,
-each fully finished (same exit criteria as every other step) before the next starts —
-nothing half-built; whatever isn't reached by the cut-off stays "Not started" here, with no
-stubs in the code. **Standing priority rule:** a bug the user reports from
-`docs/HUMAN_CHECKS.md` Part A (the real built app) is fixed first, with a reproducing test,
-before any further Milestone B work. Step 11 (Scenery Director) and Step 19 (Session
-Comparison) are done (docs/step_reports/step_11.md, docs/step_reports/step_19.md). See
-`docs/PROGRESS.md`'s 2026-12-14 status note for the Milestone B hour estimates and the §22.1
-checks that need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact
-steps).
+remaining step in order, without stopping for approval between steps, on a **single line**,
+now also running **autonomously** while the user is away (2026-12-16: proceed on the safest
+option for any open question, log it in `docs/DECISIONS.md` as PROVISIONAL, never stop
+unless a choice would weaken security or delete data). **Final deadline: 20 December
+(updated 2026-12-16 evening, superseding the earlier 16 December 10 AM cut-off).** Milestone
+A (Steps 12/13/15/14/13b/20-partial + Windows build/E2E/DEMO_GUIDE) finished 2026-12-14. The
+build order was reordered early on (table above; see `docs/DECISIONS.md` 2026-12-08) so a
+complete, demo-ready product exists as early as possible.
 
-**CUT-OFF REACHED (2026-12-16, ~15:05 IST), Milestone B stopped after Step 19.** The final
-cut-off (16 December 10 AM) passed before Step 16 could start. Per the user's own ahead-of-
-time instruction, Step 16 was not started since it could not be FULLY finished in time (see
-`docs/DECISIONS.md` 2026-12-16 "Cut-off decision"); Step 16, Step 18 and Step 17 remain "Not
-started" in `docs/PROGRESS.md`, with no stub code. Remaining work: fix any
-`docs/HUMAN_CHECKS.md` bugs the user reports, a fresh Windows build, a final full-suite run,
-and final `docs/DEMO_GUIDE.md`/this guide's updates.
+**Milestone B, part 1** (Step 11 → Step 19, user-set order 2026-12-15): both done
+(`docs/step_reports/step_11.md`, `docs/step_reports/step_19.md`). The 16 December 10 AM
+cut-off was then reached before Step 16 could start (`docs/DECISIONS.md` 2026-12-16
+"Cut-off decision") — its own final item (a fresh Windows build and full-suite run) is done
+(`docs/step_reports/windows_build_refresh_2026-12-16.md`).
+
+**Milestone B, part 2** (new order, extension granted 2026-12-16 evening —
+`docs/DECISIONS.md` "Extension to 20 December, new build order, autonomous mode"): wire the
+Export/Backup buttons in Settings → Step 16 → one new galaxy (Step 18, building its
+environment/validation pipeline reusably for galaxies 2 and 3) → rest of Step 20 + the full
+§22.1 release checklist → galaxy 2 → galaxy 3 → Step 17. Each fully finished (same exit
+criteria as every other step) before the next starts — nothing half-built; whatever isn't
+reached by 20 December stays "Not started" here, with no stubs in the code. **Standing
+priority rule, unchanged:** a bug the user reports from `docs/HUMAN_CHECKS.md` Part A (the
+real built app) is fixed first, with a reproducing test, before any further work below it.
+See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
+need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
 ---
 
@@ -474,12 +477,12 @@ testing may still exist on this machine and is left for the user to remove thems
 ## 8. Remaining steps, and how each will be checked
 
 - **Step 16 — Mission progression.** Unlocking new galaxies and rocket skins by finishing a
-  mission (never by test performance). Not started: the 16 December 10 AM cut-off was
-  reached first (`docs/DECISIONS.md` 2026-12-16).
-  Checked with: tests proving unlocks never depend on detection rate.
-- **Step 17 — Rocket skins.** The four cosmetic ship-skin options. Not started (cut-off).
+  mission (never by test performance). Not started yet — next in the current build order
+  (`docs/PROGRESS.md`). Checked with: tests proving unlocks never depend on detection rate.
+- **Step 17 — Rocket skins.** The four cosmetic ship-skin options. Not started yet.
 - **Step 18 — Additional galaxies.** Three more visual environments, each re-checked against
-  the same brightness-consistency rule as Lunar Frontier. Not started (cut-off).
+  the same brightness-consistency rule as Lunar Frontier. Not started yet; the first one
+  will build the environment/validation pipeline reusably for the other two.
 - **Step 20 — Polish and final verification.** Every remaining polish item (app icon, no
   placeholder text, language checks, etc.) and the full release checklist.
 - **VR headset version.** The real final product — planned in detail (`SPEC.md` Appendix

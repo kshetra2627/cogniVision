@@ -2,6 +2,60 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-16 (evening) — Extension to 20 December, new build order, autonomous mode
+
+**The 16 December 10 AM cut-off is superseded. New final deadline: 20 December**
+(user instruction, given the same evening the cut-off's final item — a fresh Windows build
+and full-suite run — was delivered; see "Windows build refresh" entry below). Milestone B
+resumes rather than staying stopped after Step 19.
+
+**New build order (replaces the old Milestone B order, Step 11→19→16→18→17):** HUMAN_CHECKS
+bug fixes (still the standing top priority) + wire the Export/Backup buttons in Settings →
+Step 16 → one new galaxy (Step 18) → rest of Step 20 + the full §22.1 release checklist →
+galaxy 2 → galaxy 3 → Step 17. Same exit criteria and "nothing half-built" rule as every
+earlier step; whatever is not reached by 20 December stays "Not started" in `PROGRESS.md`,
+with no stub code. Reasoning for the specific reordering (export/backup wiring and the
+§22.1 checklist moved earlier than the remaining two galaxies): these are mostly-finished
+backend work and verification/paperwork respectively, lower-risk and faster to close out
+than building two more full visual environments, so they are taken first within the
+available time.
+
+**Galaxy pipeline reuse rule (Step 18):** the first new galaxy must be built so its
+environment-building pipeline, config/catalog plumbing, and validation/luminance-measurement
+tooling are directly reusable for galaxies 2 and 3 (the same relationship Step 9's Lunar
+Frontier environment already has to this one) — but reuse is of *tooling only*; each galaxy
+still gets its own full §11.5 (destination-body check)/§11.6 (cockpit check)/§11.8
+(background-luminance check) validation pass and its own commit before the next galaxy
+starts, never a validation result copied across galaxies.
+
+**Autonomous mode (new standing rule):** while the user is away, never stop mid-task to ask
+a question. Choose the safest/most conservative option for any SPEC ambiguity, record it in
+this file as PROVISIONAL (same discipline as every other PROVISIONAL entry here — what was
+chosen, why, and what would need to change if SPEC is later updated), and continue building.
+The only exception: stop and ask if a choice would weaken security (crypto, authorization,
+data handling) or risk deleting/losing real data — those still get a human decision before
+proceeding. A status is given every morning regardless of whether the user is present to
+read it immediately: what's done, which PROVISIONAL decisions from the prior day need
+review, and an honest read on whether 20 December is still realistic.
+
+## 2026-12-16 (evening) — Windows build refresh: full suite re-run, one build warning fixed
+
+Not a numbered SPEC §22 step — the cut-off's own final item (a fresh Windows build and a
+final full-suite run), done before the extension above was granted. Full detail:
+`docs/step_reports/windows_build_refresh_2026-12-16.md`.
+
+Ran the full suite cold (no code changes yet): 371/371 EditMode, 47/47 PlayMode (without
+`-nographics`), 128/128 pytest, `check_hardcoding.py` clean, no generator drift — all green,
+confirming Step 19's commit is still in a fully working state two days later. While
+rebuilding the Windows Release player, the build log showed one compiler warning
+(`totalWarnings=1`) that had been present, unnoticed, since before this handoff:
+`PatientFlowController.BuildText` set the obsolete `TMP_Text.enableWordWrapping` property
+(`CS0618`, obsoleted by TextMeshPro in favor of `textWrappingMode`). Not a HUMAN_CHECKS bug
+report and not a behavior change — fixed anyway since it was a one-line, zero-risk API
+migration with an identical default (`TextWrappingModes.Normal`) caught in passing, not
+something worth leaving in a "final" build. Full suite re-confirmed green after the fix;
+Windows build re-run clean (`totalErrors=0 totalWarnings=0`).
+
 ## 2026-12-16 — Step 19: Session Comparison, and the cut-off decision point
 
 **Session Quality (Step 13) was never actually reachable.** Its screen

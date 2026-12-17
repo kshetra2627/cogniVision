@@ -5,30 +5,52 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
-## HANDOFF NOTE (2026-12-16, ~15:20 IST) — read this first in a new session
+## HANDOFF NOTE (2026-12-16, ~19:55 IST) — read this first in a new session
 
-**Where things stand:** the 16 December 10 AM final cut-off has passed. Milestone B stopped
-after Step 19 (per the user's own ahead-of-time instruction — see "Current step" below and
-`docs/DECISIONS.md` 2026-12-16 "Cut-off decision"). Step 11 and Step 19 are DONE and
-committed. Step 16, Step 18 (any galaxy) and Step 17 are correctly **"Not started"**, with
-**no stub code anywhere** — do not start them without the user explicitly re-authorizing
-more build time (e.g. a mentor extension).
+**EXTENSION GRANTED — the 16 December 10 AM cut-off is superseded. New final deadline:
+20 December (user instruction, 2026-12-16 evening).** Milestone B resumes. Full detail:
+`docs/DECISIONS.md` 2026-12-16 "Extension to 20 December, new build order, autonomous mode".
 
-**What is left to do, in order, per the user's own fallback plan:**
-1. **Standing priority, still in force:** if the user reports a bug from
-   `docs/HUMAN_CHECKS.md` Part A (the real built app), fix it first, with a test that
-   reproduces it, before anything else below.
-2. A fresh Windows build (`WindowsBuildScript.BuildWindows64`, see `docs/step_reports/
-   windows_build_e2e.md` for the exact batch-mode invocation).
-3. A final full-suite run: EditMode, PlayMode (**without** `-nographics` — see the
-   `-batchmode`/`-testPlatform` commands in `docs/step_reports/step_00.md:122` and this
-   file's own test-running notes), `pytest` (use `analysis/.venv/Scripts/python.exe -m
-   pytest`, **not** a bare `python` — the system Python lacks `sqlcipher3`), `python
-   tools/check_hardcoding.py`, `python tools/generate.py --check`.
-4. Final `docs/DEMO_GUIDE.md` and `docs/PROJECT_GUIDE.md` updates reflecting the actual
-   final state (what's built, what's not, where the cut-off landed).
-5. Tell the user the build is ready. **Do not start any new feature step after this** unless
-   the user explicitly says the deadline moved or asks for more work.
+**Fresh Windows build + full-suite run — DONE (2026-12-16, this handoff).** Ran the full
+suite cold before touching anything: 371/371 EditMode, 47/47 PlayMode (without
+`-nographics`), 128/128 pytest, hardcoding clean, no generator drift — all green, no bugs
+found. Found and fixed one trivial, pre-existing build warning while rebuilding (not a
+HUMAN_CHECKS bug report, a compiler warning caught in the build log): `PatientFlowController.
+BuildText` used the obsolete `TMP_Text.enableWordWrapping` setter (`CS0618`); replaced with
+the non-obsolete `textWrappingMode = TextWrappingModes.Normal`, same default behavior. Full
+suite re-confirmed green after the fix, Windows Release build re-run clean:
+`result=Succeeded totalErrors=0 totalWarnings=0`. See `docs/step_reports/
+windows_build_refresh_2026-12-16.md`.
+
+**New standing rules from this handoff (also recorded in DECISIONS.md):**
+1. **Autonomous mode:** while the user is away, never stop to ask a question. Choose the
+   safest option, record it in `DECISIONS.md` as PROVISIONAL, and continue. Stop only for
+   something that would weaken security or delete data.
+2. **Galaxy pipeline reuse (Step 18):** build the first new galaxy so its environment
+   pipeline, validation and luminance-measurement tooling are reusable by galaxies 2 and 3;
+   each galaxy still gets its own full §11.5/§11.6/§11.8 validation pass and its own commit
+   before the next one starts — reuse of tooling, never reuse of an unvalidated result.
+3. **New build order (supersedes the old Milestone B order):** HUMAN_CHECKS bug fixes (still
+   standing top priority) + wire the Export/Backup buttons in Settings → Step 16 → one new
+   galaxy (Step 18, galaxy 1) → rest of Step 20 + the full §22.1 checklist → galaxy 2 →
+   galaxy 3 → Step 17. Same exit criteria every step, each fully finished before the next
+   starts, nothing half-built; anything not reached by 20 December stays "Not started", no
+   stub code.
+4. **Daily status:** every morning, a status covering what's done, any PROVISIONAL decisions
+   made overnight that need review, and whether 20 December is still realistic.
+
+**What is left to do, in this new order:**
+1. **Standing priority, still in force:** a bug the user reports from `docs/HUMAN_CHECKS.md`
+   Part A (the real built app) is fixed first, with a reproducing test, before anything else.
+2. Wire the Export/Backup buttons in Settings (backend complete since Step 15; see
+   `docs/DEMO_GUIDE.md`'s "known gaps" list).
+3. Step 16 — mission progression (unlocks, galaxy selection).
+4. Step 18, one galaxy (pick one of Crystal Expanse/Ember Nebula/Horizon Reach), building the
+   reusable pipeline per rule 2 above.
+5. Rest of Step 20 (remaining polish) + the full §22.1 release checklist.
+6. Step 18, galaxy 2.
+7. Step 18, galaxy 3.
+8. Step 17 — rocket skins.
 
 **Standing rules that remain in force for all future work (also in `CLAUDE.md`):**
 - **Never** perform GUI/screen/mouse/keyboard automation on the user's machine (no
@@ -52,21 +74,28 @@ more build time (e.g. a mentor extension).
   `docs/PROJECT_GUIDE.md` updates (progress table + "Completed steps" + anything else that
   changed), full suites green (0 failed, 0 skipped) before committing.
 
-**DEADLINE, latest (2026-12-15, supersedes every earlier deadline note below): final
-cut-off 16 December 10 AM.** Schedule:
+**DEADLINE, latest (2026-12-16 evening, supersedes every earlier deadline note below):
+final deadline 20 December. The 16 December 10 AM cut-off was reached and Milestone B
+briefly stopped after Step 19 (per the user's own ahead-of-time fallback instruction — see
+DECISIONS.md 2026-12-16 "Cut-off decision") — the user then granted an extension to 20
+December the same evening and set a new order (DECISIONS.md 2026-12-16 "Extension to 20
+December, new build order, autonomous mode").** Schedule:
 - **Milestone A** (Steps 12→13→15→14→13b→20-partial→Windows build+E2E+DEMO_GUIDE):
-  **DONE 2026-12-14** (3 days past its own target). HUMAN_CHECKS list delivered; the user is
-  separately asking the project mentor about an extension but, per explicit instruction
-  (2026-12-15), **Milestone B starts now regardless, not waiting for that answer.**
-- **Milestone B, user-set order (2026-12-15), each step fully finished (same exit criteria)
-  before the next starts, nothing half-built:** Step 11 → Step 19 → Step 16 → one galaxy
-  from Step 18 → Step 17. Whatever is not reached by the cut-off stays "Not started" here,
-  with no stubs in the code.
-- **PRIORITY RULE (2026-12-15):** the user is doing `docs/HUMAN_CHECKS.md` Part A on the
-  real built app in parallel. A bug reported from that supersedes Milestone B work — fixed
-  first, with a test that reproduces it, before resuming Milestone B.
-- **Final cut-off: 16 December 10 AM.** After that: only a final full-suite run, a fresh
-  Windows build, and DEMO_GUIDE.md/PROJECT_GUIDE.md updates — no new feature work.
+  **DONE 2026-12-14.**
+- **Milestone B, part 1 (user-set order, 2026-12-15):** Step 11 → Step 19 — **DONE
+  2026-12-15/16**, then the 16 December cut-off stopped work before Step 16 could start.
+- **Milestone B, part 2 (new user-set order, 2026-12-16, extension to 20 December):**
+  HUMAN_CHECKS bugs (still top priority) + wire Export/Backup buttons → Step 16 → one new
+  galaxy (Step 18) → rest of Step 20 + full §22.1 checklist → galaxy 2 → galaxy 3 → Step 17.
+  Each fully finished (same exit criteria) before the next starts, nothing half-built.
+  Whatever is not reached by 20 December stays "Not started" here, with no stubs in the code.
+- **PRIORITY RULE (still in force):** a bug reported from `docs/HUMAN_CHECKS.md` Part A (the
+  real built app) supersedes everything else below it — fixed first, with a reproducing test.
+- **AUTONOMOUS MODE (2026-12-16):** while the user is away, never stop to ask a question;
+  choose the safest option, record it in `DECISIONS.md` as PROVISIONAL, and continue. Stop
+  only for something that would weaken security or delete data. A daily morning status
+  (done/PROVISIONAL items to review/20-December realism) is given regardless of whether the
+  user is present to read it immediately.
 
 **EXECUTION MODE: back to ONE line (single checkout), as of 2026-12-09.** The brief
 3-line parallel-worktree experiment (2026-12-08/09) is over — the new deadline removes the
@@ -90,8 +119,8 @@ time pressure that motivated it. Do NOT resume Line 2 or Line 3 as background su
   (2026-12-08), the first deadline correction and rate-limit pause (2026-12-09 09:33), and
   this second deadline change (2026-12-09, mid-morning).
 
-## Status: CONTINUOUS MODE, single line, building toward Milestone A (deadline
-2026-12-16; see the DEADLINE note above for the full Milestone A/B/checklist schedule).
+## Status: CONTINUOUS MODE, single line, autonomous (final deadline 20 December; see the
+DEADLINE note above for the full Milestone A/B/checklist schedule).
 New quality rules active as of 2026-11-24 (see "Active quality rules" below) — zero skipped
 tests, visual reference matching from Step 7 on, and independent-reviewer milestones
 (originally after Steps 8/11/13/16/18 — **after the SPEC v2.12 renumbering (2026-11-27, see
@@ -123,15 +152,26 @@ HUMAN_CHECKS at the end, see DEADLINE note above):**
 8. Windows standalone build (gitignored `Builds/`), full end-to-end session test, and
    `docs/DEMO_GUIDE.md`
 
-**Milestone B — user-set order (2026-12-15, started without waiting for a mentor extension
-decision), each step fully finished before the next, final cut-off 16 December 10 AM:**
+**Milestone B, part 1 — user-set order (2026-12-15), each step fully finished before the
+next, (old) final cut-off 16 December 10 AM:**
 8. Step 11 — Scenery Director (background asteroids) — **DONE 2026-12-15**
 9. Step 19 — session comparison (optional per SPEC) — **DONE 2026-12-16**
-10. Step 16 — mission progression and unlocks — **NOT STARTED: cut-off reached first, see "Current step" below**
-11. One galaxy from Step 18 (Crystal Expanse, Ember Nebula or Horizon Reach — pick one)
-12. Step 17 — rocket skins
-13. *Only if an extension is granted:* the remaining 2 galaxies, rest of Step 20, and the
-    full §22.1 release checklist item by item
+10. Step 16 — mission progression and unlocks — **cut-off reached before this could start,
+    see DECISIONS.md 2026-12-16 "Cut-off decision"**
+
+**Milestone B, part 2 — extension granted to 20 December, new user-set order (2026-12-16
+evening, DECISIONS.md "Extension to 20 December, new build order, autonomous mode"):**
+11. Fresh Windows build + full-suite run (the cut-off's own final item) — **DONE 2026-12-16**
+12. HUMAN_CHECKS bug fixes (standing top priority, as they're reported) + wire the
+    Export/Backup buttons in Settings
+13. Step 16 — mission progression and unlocks
+14. One galaxy from Step 18 (Crystal Expanse, Ember Nebula or Horizon Reach — pick one),
+    building its environment/validation/luminance pipeline reusably for galaxies 2 and 3
+15. Rest of Step 20 (remaining polish) + the full §22.1 release checklist
+16. Step 18, galaxy 2 (reusing the pipeline from item 14, full §11.5/§11.6/§11.8 validation
+    of its own)
+17. Step 18, galaxy 3 (same)
+18. Step 17 — rocket skins
 
 ## Active quality rules (2026-11-24, additive to CLAUDE.md/SPEC.md — see DECISIONS.md)
 1. No skipped/ignored tests accepted from Step 7 on; every step report shows 0 failed and
@@ -160,19 +200,19 @@ decision), each step fully finished before the next, final cut-off 16 December 1
    glossary terms, newly-answered open questions). See `CLAUDE.md`.
 
 ## Current step
-**CUT-OFF REACHED (2026-12-16, 15:05 IST) — MILESTONE B STOPPED AFTER STEP 19, PER THE
-USER'S OWN STANDING INSTRUCTION.** The final cut-off was 16 December 10 AM; it is now past
-that. Step 11 and Step 19 are DONE (both full-suite green, both committed). Step 16, Step 18
-(any galaxy) and Step 17 are correctly **"Not started"** below, with no stubs in the code —
-per the user's own rule ("Nothing gets half-built... whatever is not reached by the 16th
-stays 'Not started' in PROGRESS.md, with no stubs in the code") and the explicit fallback
-instruction given ahead of time: "estimate honestly whether Step 16 can be FULLY finished...
-If it cannot, do not start it." Step 16 cannot be — per the 2026-12-14 hour estimates below
-it alone needs ~6-9 hours and the cut-off has already passed, so it was correctly never
-started. Per that same instruction, remaining work is now: fix any `docs/HUMAN_CHECKS.md`
-bug reports (still the standing priority rule), then a fresh Windows build, a final full
-EditMode/PlayMode/pytest run, and final `docs/DEMO_GUIDE.md`/`docs/PROJECT_GUIDE.md` updates,
-then tell the user the build is ready. No further feature steps start.
+**EXTENSION GRANTED, 2026-12-16 evening — new deadline 20 December.** The 16 December 10 AM
+cut-off was reached and briefly stopped Milestone B after Step 19 (same evening the user
+extended the deadline and set a new order — see DECISIONS.md "Extension to 20 December, new
+build order, autonomous mode"). The cut-off's own final item — a fresh Windows build and a
+final full-suite run — is **DONE 2026-12-16** (`docs/step_reports/
+windows_build_refresh_2026-12-16.md`): 371/371 EditMode, 47/47 PlayMode, 128/128 pytest,
+hardcoding clean, no drift, Windows build `result=Succeeded totalErrors=0 totalWarnings=0`.
+
+**Next up, per the new order:** wire the Export/Backup buttons in Settings, then Step 16,
+then Step 18 (one galaxy, building a reusable pipeline), then the rest of Step 20 + the full
+§22.1 checklist, then galaxies 2 and 3, then Step 17. Autonomous mode is in force (see the
+HANDOFF NOTE above) — no stopping to ask unless something would weaken security or delete
+data; a daily morning status is given regardless.
 
 **MILESTONE A COMPLETE (2026-12-14). MILESTONE B STARTED (2026-12-15), without waiting for
 the mentor's extension answer, per explicit user instruction.** Order: Step 11 → Step 19 →
