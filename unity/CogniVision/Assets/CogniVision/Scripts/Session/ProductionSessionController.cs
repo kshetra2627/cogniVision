@@ -49,6 +49,13 @@ namespace CogniVision.Session
         private SessionEngine.Outcome _pendingOutcome;
         private bool _pendingIsAbort;
 
+        /// <summary>Test setup only, same null-safety pattern as every other Debug*Override
+        /// in this codebase: production never sets this, so it is always the real
+        /// RealWindowModeController for an actual user. A test substitutes a fake to verify
+        /// SetFullScreen()/SetWindowed() are called at the right moments without depending on
+        /// this test process's own real OS window state.</summary>
+        public IWindowModeController WindowMode = new RealWindowModeController();
+
         public event Action<SessionEngine.Outcome> Completed;
         public event Action Aborted;
         public event Action ClinicianPauseRequested;
@@ -238,6 +245,12 @@ namespace CogniVision.Session
             _patientFlow = flowObject.AddComponent<PatientFlowController>();
             _patientFlow.Build(_environment.MainCamera, config, strings, tokensJson, catalog, hasSeenTutorial);
             _patientFlow.GameplayShouldStart += OnFirstGameplayShouldStart;
+
+            // The live session (user-reported fix, 2026-12-17): targets are placed by visual
+            // angle across the whole screen, so the patient-facing flow -- from here, right
+            // through to Completed/Aborted below -- must run full screen, not in whatever
+            // small/resizable window the clinician shell was just using.
+            WindowMode.SetFullScreen();
         }
 
         private void OnFirstGameplayShouldStart()
@@ -275,6 +288,10 @@ namespace CogniVision.Session
             if (_pendingReturnAtMs >= 0 && NowUtcMs() >= _pendingReturnAtMs)
             {
                 _pendingReturnAtMs = -1;
+                // Back to windowed right as control returns to the clinician shell, which
+                // itself always runs windowed (WindowModeSetup.cs) -- the dwell above already
+                // let the patient see Mission Complete/Ended Early full screen first.
+                WindowMode.SetWindowed();
                 if (_pendingIsAbort)
                 {
                     _pendingIsAbort = false;

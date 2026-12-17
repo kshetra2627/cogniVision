@@ -2,6 +2,40 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-17 (later) — Live session now runs full screen; clinician screens stay windowed
+
+User follow-up to the windowed-mode PROVISIONAL fix above: targets are placed by visual
+angle across the whole screen (SPEC 5.1), so a small or resizable clinician-style window
+during the actual assessment/training session can cut off outer targets and lets other
+windows distract the patient. The earlier fix (app launches windowed, not full screen) was
+right for the clinician shell but wrong for the live session itself.
+
+**Fix:** `ProductionSessionController` now switches to full screen the moment it builds the
+patient-facing environment (`Build()`, right after the patient flow is constructed) and back
+to windowed the moment control returns to the clinician shell (in `Update()`, right before
+`Completed`/`Aborted` fires -- after the existing post-session patient-facing dwell, so the
+patient still sees Mission Complete/Ended Early full screen first). Abstracted behind a new
+`IWindowModeController` interface (`RealWindowModeController` wraps `Screen.fullScreenMode`),
+the same IClock/IResponseInput/IRandom-style seam this codebase always uses for real-world
+state a test can't depend on -- `ProductionSessionController.WindowMode`, test-only override
+pattern, production always uses the real implementation.
+
+**New test, `ProductionSessionControllerWindowModeTests.cs`:** builds a real
+`ProductionSessionController` (real temp encrypted DB + migrations, a real patient with
+consent, the real shipped config via `ProtectedConfigLoader`'s own copy-on-first-use), swaps
+in a fake `IWindowModeController`, and proves `SetFullScreen()` fires exactly once from
+`Build()` and `SetWindowed()` fires exactly once before `Aborted`, with no call in between.
+Calls `Abort()` immediately after `Build()` rather than simulating the full real-timing
+patient flow/trial sequence to reach a real `Completed` -- `Abort()`'s own `_engine?.Abort()`
+is null-safe, so this works even before `SessionEngine` exists (the patient hasn't reached
+Countdown yet), a deliberately minimal path to the same window-mode transition without an
+impractically long real-timing test. Confirmed failing before the fix and passing after
+(temporarily disabled `WindowMode.SetFullScreen()`, reran: 49/50, then restored: 50/50).
+
+**Not built:** the System Check fallback guard (block start if the window is smaller than
+the display profile needs) the user offered as a fallback "if [full screen] is genuinely too
+big" -- the full switch was tractable, so the fallback was not needed.
+
 ## 2026-12-17 — HUMAN_CHECKS blocking bug: no EventSystem anywhere, plus window-mode and
 clinician-screen visual fixes
 

@@ -120,10 +120,11 @@ real built app) is fixed first, with a reproducing test, before any further work
 **One such bug landed 2026-12-17** — the real app was completely unusable (no `EventSystem`
 anywhere, so no click or keystroke was ever routed); fixed, with a new regression test
 proven failing before and passing after, plus a window-mode and clinician-screen visual fix
-from the same report. Full detail: `docs/DECISIONS.md` 2026-12-17, `docs/step_reports/
-human_checks_fix_eventsystem_2026-12-17.md`. **Not yet rebuilt into the shipped `.exe`** —
-the user is testing the previous build and asked that the build script not be touched until
-they say they're done.
+from the same report. **Follow-up same day:** the live session now switches to full screen
+(back to windowed when it ends) so outer targets are never cut off by a small window, with
+its own regression test. Full detail: `docs/DECISIONS.md` 2026-12-17 (two entries),
+`docs/step_reports/human_checks_fix_eventsystem_2026-12-17.md`. Rebuilt into the shipped
+`.exe` once the user finished testing the previous build.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

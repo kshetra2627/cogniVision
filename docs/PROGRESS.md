@@ -12,13 +12,16 @@ was completely unusable (no cursor, typing did nothing) -- root cause was that n
 scene in the whole project ever contained an `EventSystem`, so no click or keystroke was ever
 routed anywhere. Fixed (`EventSystemSetup.EnsureExists()`), plus a window-mode PROVISIONAL
 fix (app now launches windowed, not full screen) and clinician-screen visual fixes (flat
-buttons, bordered fields, contained bento-width content) from the same bug report. Full
-detail: `docs/DECISIONS.md` 2026-12-17, `docs/step_reports/
-human_checks_fix_eventsystem_2026-12-17.md`. **Not yet rebuilt into `Builds/Windows/
-CogniVision.exe`** -- the user is actively testing the previous build and asked that
-`tools/run_build.sh`/`Builds/` not be touched until they say they're done; rebuild and tell
-them to test again once they give the go-ahead. Full suite green: 375/375 EditMode, 49/49
-PlayMode, 128/128 pytest, hardcoding clean, no drift.
+buttons, bordered fields, contained bento-width content) from the same bug report.
+**Follow-up same day:** the live assessment/training session itself now switches to full
+screen (targets are placed by visual angle across the whole screen, SPEC 5.1 -- a small
+window could cut off outer targets), back to windowed when it ends; clinician screens stay
+windowed throughout (`ProductionSessionController` + new `IWindowModeController`). Full
+detail: `docs/DECISIONS.md` 2026-12-17 (two entries), `docs/step_reports/
+human_checks_fix_eventsystem_2026-12-17.md`. Both fixes proven with a real regression test
+each (confirmed failing before, passing after). The user finished testing the previous build
+and gave the go-ahead to rebuild. Full suite green: 375/375 EditMode, 50/50 PlayMode,
+128/128 pytest, hardcoding clean, no drift.
 
 ## HANDOFF NOTE (2026-12-16, ~19:55 IST) — read this first in a new session
 
