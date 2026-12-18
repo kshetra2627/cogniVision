@@ -436,17 +436,46 @@ namespace CogniVision.Session.UI
             rowObject.AddComponent<LayoutElement>().minHeight = 32f; // allow-literal: toggle row height, a layout choice, not a SPEC value
             var horizontalLayout = rowObject.AddComponent<HorizontalLayoutGroup>();
             horizontalLayout.spacing = 8f; // allow-literal: gap between checkbox and label, a layout choice, not a SPEC value
+            horizontalLayout.childAlignment = TextAnchor.MiddleLeft;
             horizontalLayout.childControlWidth = true;
             horizontalLayout.childControlHeight = true;
+            // BLOCKING BUG found 2026-12-18 (HUMAN_CHECKS): childForceExpandWidth defaults to
+            // true, which stretched the 24px checkbox below into a "long white bar" spanning
+            // most of the row instead of staying a small square (preferredWidth was silently
+            // overridden by the expand).
+            horizontalLayout.childForceExpandWidth = false;
             horizontalLayout.childForceExpandHeight = true;
 
             var toggleObject = new GameObject("Toggle", typeof(RectTransform));
             toggleObject.transform.SetParent(rowObject.transform, false);
-            toggleObject.AddComponent<LayoutElement>().preferredWidth = 24f; // allow-literal: checkbox width, a layout choice, not a SPEC value
+            var toggleLayout = toggleObject.AddComponent<LayoutElement>();
+            toggleLayout.preferredWidth = 24f; // allow-literal: checkbox width, a layout choice, not a SPEC value
+            toggleLayout.preferredHeight = 24f; // allow-literal: checkbox height, a layout choice, not a SPEC value
             var toggleImage = toggleObject.AddComponent<Image>();
             toggleImage.color = Color.white;
+            toggleImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.15f), 0.15f); // allow-literal: corner-radius fraction, matches CogniButton/AddTextField's own rounding convention, not a SPEC value
+            toggleImage.type = Image.Type.Sliced;
+
+            // BLOCKING BUG found 2026-12-18 (HUMAN_CHECKS): Toggle.graphic (the checkmark
+            // Unity shows/hides based on isOn) was never assigned, so no toggle in this
+            // codebase ever visibly showed a tick -- clicking changed isOn correctly (the
+            // value itself worked), but nothing on screen ever reflected it.
+            var checkmarkObject = new GameObject("Checkmark", typeof(RectTransform));
+            checkmarkObject.transform.SetParent(toggleObject.transform, false);
+            var checkmarkRt = (RectTransform)checkmarkObject.transform;
+            checkmarkRt.anchorMin = new Vector2(0.22f, 0.22f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
+            checkmarkRt.anchorMax = new Vector2(0.78f, 0.78f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
+            checkmarkRt.offsetMin = Vector2.zero;
+            checkmarkRt.offsetMax = Vector2.zero;
+            var checkmarkImage = checkmarkObject.AddComponent<Image>();
+            checkmarkImage.color = _accentSolid;
+            checkmarkImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.2f), 0.2f); // allow-literal: corner-radius fraction, a visual-design choice, not a SPEC value
+            checkmarkImage.type = Image.Type.Sliced;
+            checkmarkImage.raycastTarget = false;
+
             var toggle = toggleObject.AddComponent<Toggle>();
             toggle.targetGraphic = toggleImage;
+            toggle.graphic = checkmarkImage;
 
             var labelObject = new GameObject("Label", typeof(RectTransform));
             labelObject.transform.SetParent(rowObject.transform, false);

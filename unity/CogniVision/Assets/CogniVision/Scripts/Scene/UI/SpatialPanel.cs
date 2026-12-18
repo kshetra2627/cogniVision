@@ -77,6 +77,12 @@ namespace CogniVision.Scene.UI
             var canvas = canvasObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = forCamera;
+            // Same class of bug as SystemCheckController's (found 2026-12-18, HUMAN_CHECKS):
+            // without a GraphicRaycaster, no CogniButton on any patient-facing panel (every
+            // Welcome/Galaxy Selection/Mission Briefing/etc. screen uses SpatialPanel) could
+            // ever be clicked with a mouse -- keyboard SPACE still worked (KeyboardResponseInput
+            // bypasses the EventSystem entirely), which is why this was not yet reported.
+            canvasObject.AddComponent<GraphicRaycaster>();
 
             var rt = (RectTransform)canvasObject.transform;
             rt.sizeDelta = new Vector2(widthM * PixelsPerMeter, heightM * PixelsPerMeter);

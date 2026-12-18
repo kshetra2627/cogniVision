@@ -86,6 +86,12 @@ namespace CogniVision.Session.UI
             var canvas = canvasObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvasObject.AddComponent<CanvasScaler>();
+            // BLOCKING BUG found 2026-12-18 (HUMAN_CHECKS): this screen builds its own canvas
+            // from scratch instead of reusing ClinicianScrollScreen (which always adds one) --
+            // without a GraphicRaycaster, EventSystem can never route a click to anything on
+            // this whole screen, so neither the confirmation toggles nor START SESSION ever
+            // responded to a click, with no error because the click was never even delivered.
+            canvasObject.AddComponent<GraphicRaycaster>();
 
             var background = canvasObject.AddComponent<Image>();
             background.color = _panelLightFill;
@@ -109,7 +115,17 @@ namespace CogniVision.Session.UI
                 _strings.GetRaw("clinician.system_check.response_key") + ": " + _strings.GetRaw("clinician.system_check.response_key_hint"),
                 ref y);
 
-            _startButton = AddButton(canvasObject.transform, _strings.GetRaw("clinician.system_check.start_session"), ref y, () => StartSessionRequested?.Invoke());
+            // Real gate, not just the CanvasGroup.interactable toggle below: CogniButton
+            // implements IPointerClickHandler directly (not Selectable), so CanvasGroup.
+            // interactable alone never actually stopped a click from firing -- found while
+            // fixing the GraphicRaycaster bug above, same "check every clickable element"
+            // pass. CanvasGroup.interactable is kept for RefreshReadyState's visual dimming
+            // (Part 2's disabled-look work builds on it); this check is the actual gate.
+            _startButton = AddButton(canvasObject.transform, _strings.GetRaw("clinician.system_check.start_session"), ref y, () =>
+            {
+                if (!AllRequiredChecksPass()) return;
+                StartSessionRequested?.Invoke();
+            });
 
             _responseKeyProbe = new KeyboardResponseInput("<Keyboard>/" + _responseKeyName.ToLowerInvariant(), DebugIsApplicationFocusedOverride); // allow-literal: Input System binding path syntax, not a tunable value
             _responseKeyProbe.ResponseReceived += _ => OnResponseKeyPressed();
@@ -211,8 +227,24 @@ namespace CogniVision.Session.UI
             toggleRt.offsetMax = Vector2.zero;
             var toggleImage = toggleObject.AddComponent<Image>();
             toggleImage.color = Color.white;
+
+            // BLOCKING BUG found 2026-12-18 (HUMAN_CHECKS): Toggle.graphic (the checkmark
+            // Unity shows/hides based on isOn) was never assigned, so clicking this
+            // confirmation changed its value correctly but never showed a tick.
+            var checkmarkObject = new GameObject("Checkmark", typeof(RectTransform));
+            checkmarkObject.transform.SetParent(toggleObject.transform, false);
+            var checkmarkRt = (RectTransform)checkmarkObject.transform;
+            checkmarkRt.anchorMin = new Vector2(0.2f, 0.2f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
+            checkmarkRt.anchorMax = new Vector2(0.8f, 0.8f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
+            checkmarkRt.offsetMin = Vector2.zero;
+            checkmarkRt.offsetMax = Vector2.zero;
+            var checkmarkImage = checkmarkObject.AddComponent<Image>();
+            checkmarkImage.color = _accentSolid;
+            checkmarkImage.raycastTarget = false;
+
             toggle = toggleObject.AddComponent<Toggle>();
             toggle.targetGraphic = toggleImage;
+            toggle.graphic = checkmarkImage;
 
             var labelObject = new GameObject("Label", typeof(RectTransform));
             labelObject.transform.SetParent(rowObject.transform, false);

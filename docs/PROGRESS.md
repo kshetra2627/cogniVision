@@ -5,7 +5,36 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
-## HANDOFF NOTE (2026-12-17) — read this first in a new session
+## HANDOFF NOTE (2026-12-18) — read this first in a new session
+
+**PRIORITY CHANGE (2026-12-18): user demos the app 19 December. Step 16 is STASHED**
+(`git stash list` -> "Step 16 WIP: mission unlock service, PlayerProgress, reset-progress
+service"), not committed to master, paused mid-build. Current priority order: HUMAN_CHECKS
+bugs from build `c90e691` → full UI redesign to match `docs/ui_reference/
+cognivision_reference.png` → full suite green + rebuild + commit → resume Step 16 (restore
+the stash). **Do not run `tools/run_build.sh` or touch `Builds/` while the user says they
+are actively testing** -- wait for them to say they're done (same standing rule as before).
+
+**BLOCKING bug #2, fixed (2026-12-18):** System Check's click-through was completely
+broken on build `c90e691` (blank white confirmation toggles, no tick, START SESSION did
+nothing with no message) -- two causes: `SystemCheckController`'s own canvas never had a
+`GraphicRaycaster` (so no click on that whole screen ever reached anything), and no `Toggle`
+in the codebase ever assigned `Toggle.graphic` (so a click changed the value but never
+showed a tick); `AddToggleRow`'s layout group also stretched the checkbox into a "long white
+bar". Also found and fixed: `SystemCheckController`'s START gate used
+`CanvasGroup.interactable`, which `CogniButton` (not a `Selectable`) never actually
+respects -- START's click handler now re-checks the gate directly. Proactively fixed the
+same missing-`GraphicRaycaster` bug on `SpatialPanel` (every patient-facing screen) too,
+not yet reported. New test `SystemCheckRealInteractionTests.cs`, confirmed failing before
+the fix (50/51) and passing after (51/51). Full detail: `docs/DECISIONS.md` 2026-12-18,
+`docs/step_reports/human_checks_fix_system_check_2026-12-18.md`. **Still to do from the
+user's same report, in order:** Part 2 (functional findings -- System Check Back/Cancel, a
+visibly-disabled START with a reason, em dashes, Patient detail/Home layout), Part 3 (full
+dark-theme UI redesign matching the reference image), Part 4 (off-screen 1920x1080
+screenshots of every redesigned screen in `docs/screenshots/ui_redesign/`), then rebuild +
+commit + resume Step 16.
+
+## HANDOFF NOTE (2026-12-17)
 
 **BLOCKING HUMAN_CHECKS bug, fixed (2026-12-17):** real built app's First-time setup screen
 was completely unusable (no cursor, typing did nothing) -- root cause was that no `.unity`

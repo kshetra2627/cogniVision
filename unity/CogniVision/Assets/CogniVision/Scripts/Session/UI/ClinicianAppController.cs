@@ -61,6 +61,15 @@ namespace CogniVision.Session.UI
         /// that needs it clears it again in TearDown.</summary>
         [System.NonSerialized] public static string DebugAppRootDirOverride;
 
+        /// <summary>Test setup only, same reasoning as DebugAppRootDirOverride above: System
+        /// Check's own KeyboardResponseInput probe (for the "press SPACE once" check) reads
+        /// the real Application.isFocused by default, which a batch-mode PlayMode test
+        /// cannot guarantee stays true -- and this controller is built deep inside
+        /// ShowSystemCheck's own call chain, triggered by a button click the test only
+        /// discovers at runtime, so there is no instance to set an override on beforehand.
+        /// Propagated onto each SystemCheckController this builds, before its own Build().</summary>
+        [System.NonSerialized] public static System.Func<bool> DebugIsApplicationFocusedOverride;
+
         // SPEC 14.6: "the app states the version and date of each [privacy/terms draft]."
         // PROVISIONAL: SPEC names no version/date source for the legal text itself (distinct
         // from Application.version, the app build's own version) -- there is no draft history
@@ -262,6 +271,7 @@ namespace CogniVision.Session.UI
             };
 
             var controller = NewScreenObject("SystemCheck").AddComponent<SystemCheckController>();
+            controller.DebugIsApplicationFocusedOverride = DebugIsApplicationFocusedOverride; // must be set before Build(); see that field's own doc comment
             controller.Build(_strings, _designTokens, selection.Mode, selection.Eye, "Space", checks); // allow-literal: SPEC 3.1 fixed default response key name, matches config.input.response_key's own default
             controller.StartSessionRequested += () => BeginProductionSession(patientId, selection);
         }

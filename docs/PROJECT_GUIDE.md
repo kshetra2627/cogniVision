@@ -125,6 +125,16 @@ from the same report. **Follow-up same day:** the live session now switches to f
 its own regression test. Full detail: `docs/DECISIONS.md` 2026-12-17 (two entries),
 `docs/step_reports/human_checks_fix_eventsystem_2026-12-17.md`. Rebuilt into the shipped
 `.exe` once the user finished testing the previous build.
+
+**A second blocking bug landed 2026-12-18** (build `c90e691`): System Check's confirmation
+toggles and START SESSION never responded to a click at all (missing `GraphicRaycaster` on
+that screen's own canvas), plus no `Toggle` anywhere ever showed a checkmark. Fixed, with a
+new regression test proven failing before and passing after. **Priority change the same
+day: the user demos 19 December**, so Step 16 is stashed (not committed) and the project is
+now working through the rest of that bug report (functional findings, then a full UI
+redesign matching `docs/ui_reference/cognivision_reference.png`) before resuming Step 16.
+Full detail: `docs/DECISIONS.md` 2026-12-18, `docs/step_reports/
+human_checks_fix_system_check_2026-12-18.md`.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

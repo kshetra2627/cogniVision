@@ -60,6 +60,14 @@ namespace CogniVision.Session
         public event Action Aborted;
         public event Action ClinicianPauseRequested;
 
+        /// <summary>The eye/mode this session actually started with -- lets a test confirm
+        /// the real clinician-chosen selection reached here, without needing a second
+        /// database connection (SQLCipher key handling makes a same-process second
+        /// connection to a live writer's file needlessly fragile for a test to open just to
+        /// read back what this object already knows).</summary>
+        public string Eye { get; private set; }
+        public string Mode { get; private set; }
+
         private static long NowUtcMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         public void Build(
@@ -67,6 +75,8 @@ namespace CogniVision.Session
             string patientId, string eye, string mode, string actorUsername,
             byte[] mk, string dbPath, StringTable strings, bool hasSeenTutorial)
         {
+            Eye = eye;
+            Mode = mode;
             long nowUtcMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
             // SPEC 17.8: read only from <data_dir>/..., never StreamingAssets after setup;

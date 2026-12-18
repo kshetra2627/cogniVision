@@ -2,6 +2,63 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-18 — BLOCKING BUG: System Check click-through completely broken (build c90e691)
+
+User's HUMAN_CHECKS Part A report: System Check's confirmation toggles were blank white
+squares with no tick; clicking them did nothing; even after pressing SPACE (which showed
+OK), START SESSION did nothing, with no message. Related: Start Session's eye/mode radios
+showed as long white bars (clicking still changed the value).
+
+**Root causes, two independent bugs, both found by tracing the exact click path:**
+1. `SystemCheckController` builds its own `ScreenSpaceOverlay` canvas from scratch instead of
+   reusing `ClinicianScrollScreen` (which always adds one) -- it never added a
+   `GraphicRaycaster`, so EventSystem could never route a click to ANYTHING on that screen at
+   all (not the toggles, not START). SPACE still worked because `KeyboardResponseInput` reads
+   `InputSystem.onEvent` directly, bypassing EventSystem entirely -- this is exactly why
+   "response key shows OK" already worked while START did nothing.
+2. Every `Toggle` in the codebase (`ClinicianScrollScreen.AddToggleRow`,
+   `SystemCheckController.AddInteractiveCheckRow`) never assigned `Toggle.graphic` (the
+   checkmark Unity shows/hides based on `isOn`) -- clicking correctly changed the value, but
+   nothing ever visibly reflected it. Separately, `AddToggleRow`'s `HorizontalLayoutGroup`
+   left `childForceExpandWidth` at its Unity default of `true`, stretching the 24px checkbox
+   into the reported "long white bar" (`preferredWidth` was silently overridden).
+3. **Found while fixing #1:** `SystemCheckController`'s START button only ever set
+   `CanvasGroup.interactable` as a gate -- but `CogniButton` implements
+   `IPointerClickHandler` directly (not `Selectable`), so that property was never actually
+   enforced; START's own click handler now re-checks `AllRequiredChecksPass()` directly.
+4. Proactively fixed the same class of bug on `SpatialPanel` (patient-facing screens'
+   WorldSpace canvas) too -- also missing a `GraphicRaycaster`, not yet reported because
+   patient screens primarily use keyboard SPACE (`KeyboardResponseInput`, same bypass as #1),
+   but a real mouse click on a patient-facing `CogniButton` would have hit the identical bug.
+
+**New test, `SystemCheckRealInteractionTests.cs`:** drives the real Main scene from Login
+through Start Session and System Check to START SESSION actually firing a real session with
+the chosen eye/mode. Two real checks prove the fixes, not a single fully-simulated low-level
+mouse click (found to be flaky across several sequential screen transitions within one
+PlayMode coroutine, a different failure mode than the single-screen case
+`ClinicianShellRealInteractionTests.cs` already solved): `CountRaycastHits` is the direct,
+deterministic proof for the missing-GraphicRaycaster bug (0 hits for every control on that
+canvas before the fix, never 0 after); `ClickViaEventHandler` drives the real
+`IPointerClickHandler` dispatch path to prove each control's own click handling. A real
+simulated SPACE keypress (`InputSystem.QueueStateEvent`, the same technique
+`KeyboardResponseInputTests.cs` already relies on) proves the response-key path. Confirmed
+failing before the GraphicRaycaster fix (50/51) and passing after (51/51).
+
+**New test-only hooks, same null-safety pattern as every other `Debug*Override` in this
+codebase:** `ClinicianAppController.DebugIsApplicationFocusedOverride` (static -- propagated
+onto each `SystemCheckController` it builds, before that controller's own `Build()`, since
+the controller is constructed deep inside a button-click call chain the test only discovers
+at runtime) and `ProductionSessionController.Eye`/`.Mode` (plain read-only properties, not
+test-gated -- a legitimate small piece of observable state, not just a test seam, that lets
+a test confirm which eye/mode a session actually started with without opening a second
+SQLCipher connection to a database file the real app's own connection still has open).
+
+**Not yet fixed (Part 2 of the user's report, deferred to a following commit):** System
+Check has no Back/Cancel; a blocked START doesn't look disabled or say what's missing; the
+"press SPACE" instruction isn't visually prominent; em dashes in "mode — eye" text; Patient
+detail's delete/typed-code layout; Home's patient list styling. Full UI redesign to match
+`docs/ui_reference/cognivision_reference.png` is Part 3, also deferred.
+
 ## 2026-12-17 (later) — Live session now runs full screen; clinician screens stay windowed
 
 User follow-up to the windowed-mode PROVISIONAL fix above: targets are placed by visual
