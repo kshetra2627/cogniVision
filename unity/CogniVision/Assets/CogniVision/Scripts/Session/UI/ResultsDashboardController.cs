@@ -49,14 +49,14 @@ namespace CogniVision.Session.UI
         public void Build(StringTable strings, JsonValue designTokens, ResultsDashboardViewModel.Model model, MissionSummaryViewModel.Model missionSummary, ProvenanceInfo provenance)
         {
             _strings = strings;
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            _textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            _textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandColors = DesignTokensLoader.LoadBandColors(designTokens);
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, _textPrimary, _textSecondary, accent);
+            _screen.Build(panelFill, _textPrimary, _textSecondary, accent);
 
             _screen.AddHeading(_strings.GetRaw("dashboard.title"));
 

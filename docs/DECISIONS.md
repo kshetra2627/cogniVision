@@ -2,6 +2,107 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-18 (later) — BLOCKING BUG: live session blank in the real built player
+
+User's HUMAN_CHECKS report on build `f47eeb0`: after START SESSION, the real built `.exe`
+showed only a plain dark navy screen for 5 minutes -- no starfield, no Moon/cockpit, no
+fixation cross, no targets, even after clicking/pressing SPACE. It also never switched to
+full screen (title bar/taskbar stayed visible).
+
+**Root cause, found exactly from Player.log's own stack trace:**
+`ArgumentNullException: Value cannot be null. Parameter name: shader`, inside
+`Material..ctor`, from `CockpitInterior.Build`'s `Shader.Find("CogniVision/SolidUnlit")`
+returning null. Every piece of the Lunar Frontier environment (`CockpitInterior`,
+`BackgroundDressing`, `DestinationBodyMoon`, `FixationTarget`,
+`TargetAsteroidPlaceholder`, `StarfieldController`, `SceneryDirector`) looks up one of this
+project's two custom shaders (`CogniVision/SolidUnlit`, `CogniVision/FixedUnlit`) by
+`Shader.Find(string)` and nothing else in the project statically references either shader
+(no Material asset, no prefab) -- so Unity's build-time shader stripping had no way to know
+either was needed and stripped both out of the Windows build. The Editor never shows this:
+`Shader.Find` always finds any project shader there regardless of stripping settings, which
+is exactly why nothing in the EditMode/PlayMode suite (or three prior builds) ever caught
+this before a real build was actually tried. The missing full-screen switch is the SAME
+root cause, not a second bug: the exception aborts `ProductionSessionController.Build()`
+partway through, before it ever reaches the `WindowMode.SetFullScreen()` call near the end.
+
+**Fix:** both shaders added to Project Settings > Graphics > Always Included Shaders, which
+guarantees Unity compiles them into every build regardless of what statically references
+them -- the standard, correct fix for this well-known "Shader.Find returns null in a build"
+Unity gotcha. Applied by a new `AlwaysIncludedShadersSetup.EnsureAlwaysIncludedShaders()`
+Editor method, called automatically at the start of every
+`WindowsBuildScript.BuildWindows64` run (idempotent -- confirmed it never duplicates
+entries on a second run), not a one-time hand edit that could silently regress.
+
+**New regression test, `AlwaysIncludedShadersTests.cs` (EditMode):** asserts both shaders
+are actually present in `GraphicsSettings.asset`'s `m_AlwaysIncludedShaders` list -- the
+real, deterministic guard for this specific bug class, at the same project-configuration
+level `ReleaseBuildCleanlinessTests.cs` already checks other build properties at.
+Deliberately NOT a PlayMode test driving the real Main scene: this bug is invisible to the
+Editor's own test runner (`Shader.Find` always succeeds there regardless of this setting),
+and nothing can click through a real built `.exe`'s UI from outside it without violating
+CLAUDE.md's no-GUI-automation rule -- a headless (`-batchmode -nographics`) run of the real
+player has no way to receive simulated input at all, so there is no way to drive it through
+login/Start Session from outside the process. The existing PlayMode scene tests
+(`DemoBackupScenesHealthCheck.cs`, `SystemCheckRealInteractionTests.cs`) already prove the
+gameplay logic itself is correct; this new test proves the one thing that actually
+determines whether a real Player build renders anything at all.
+
+**Second real bug found in the same investigation (Player.log's own warning):** `Can't add
+'ToggleGroup' to StartSession because a 'ToggleGroup' is already added to the game object!`
+-- `ToggleGroup` disallows multiple instances per GameObject, so the second
+`gameObject.AddComponent<ToggleGroup>()` call (for mode) silently returned the SAME
+instance as the eye group, meaning Left/Right and Assessment/Training were actually sharing
+one exclusivity group. Fixed: each group now lives on its own dedicated child GameObject.
+
+## 2026-12-18 (later still) — UI redesign IN PROGRESS: dark deep-space theme, PART 2 items
+
+User's Parts 2-5 request (functional findings + full UI redesign matching
+`docs/ui_reference/cognivision_reference.png`), started before the blocking bug above
+interrupted it, resumed after. **PROVISIONAL, flagged to the user when the work resumed:**
+Part 3 explicitly asks for clinician screens (login, home, patient detail, start session,
+settings) to get the SAME dark glass-panel style patient screens already have -- this is a
+direct change to CLAUDE.md's standing art-direction rule (SPEC §14.2: clinician screens =
+flat light bento grid, deliberately different from patient screens' dark spatial style
+today). Proceeding on the user's explicit, detailed instruction; not yet independently
+re-confirmed since autonomous mode is in force and the instruction was unambiguous.
+
+**What changed so far (committed in the same commit as the blocking-bug fix above, since
+both touch the same files):**
+- New `ProceduralUiTextures.BuildStarfieldBackground()`: a cached, once-built 480x270
+  navy-gradient + PCG32-seeded star texture, reused as the background on every clinician
+  screen (`ClinicianScrollScreen.Build`, `SystemCheckController.Build`) and the clinician-
+  pause overlay, instead of a flat `panel-light` fill.
+- Every clinician screen controller swapped `LoadPanelLightColors`/
+  `LoadTextPrimaryLightColor` for `LoadPanelNavyColors`/`LoadTextPrimaryDarkColor` (15
+  files) -- a translucent navy card with a glowing accent-blue rim (reusing
+  `BuildRoundedRectRingMask`, the same rim technique `SpatialPanel` already uses) now sits
+  behind each screen's content instead of a flat white background.
+- Part 2 functional findings addressed: System Check now has a Back button
+  (`BackRequested`, wired to return to Start Session); a blocked START SESSION visibly dims
+  (`CanvasGroup.alpha`) and a status line names exactly which requirements are still unmet
+  (`clinician.system_check.missing_prefix`); the SPACE-test hint is now accent-colored/bold/
+  larger instead of plain secondary-gray; the "mode — eye" em dash on System Check is gone
+  (`clinician.system_check.mode_eye_line`, a proper template). Patient detail's Delete
+  action moved to its own "Danger zone" section at the very end (after Back), styled with a
+  new `AddDangerButton` (band-lower red fill), and its typed-confirmation field now only
+  appears after a first click on Delete (a Cancel button collapses it back). Home's patient
+  list is now three real columns (code/session count/last session, via a new
+  `AddPatientListRow`) instead of one composed "code - N sessions - date" button label, and
+  Settings/Logout are now visually secondary (`AddSecondaryButton`, smaller/muted) instead
+  of matching every primary action's look.
+- Confirmed already built, needing only the theme swap above (no new logic): the Results
+  Dashboard's circular 8-segment visual-field map with its own legend
+  (`ProceduralUiTextures.BuildDonutWedgeFill`, Step 13) already matches the reference
+  image's "circular visual-field map... plus a legend" -- this was not rebuilt, only
+  reskinned.
+
+**Not yet done when this entry was written (see the corresponding step report for the
+current, honest state when the work is reported complete):** patient-flow screens' tagline/
+"How to play" drawn icon steps, a visual "stat tile" row for the Results Dashboard's
+headline numbers (still plain text rows, functionally complete), off-screen 1920x1080
+screenshots for side-by-side comparison, full suite re-confirmation after the remaining
+work, and the final rebuild+commit Part 5 asks for.
+
 ## 2026-12-18 — BLOCKING BUG: System Check click-through completely broken (build c90e691)
 
 User's HUMAN_CHECKS Part A report: System Check's confirmation toggles were blank white

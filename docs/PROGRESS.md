@@ -5,15 +5,51 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
-## HANDOFF NOTE (2026-12-18) — read this first in a new session
+## HANDOFF NOTE (2026-12-18, later) — read this first in a new session
 
 **PRIORITY CHANGE (2026-12-18): user demos the app 19 December. Step 16 is STASHED**
 (`git stash list` -> "Step 16 WIP: mission unlock service, PlayerProgress, reset-progress
 service"), not committed to master, paused mid-build. Current priority order: HUMAN_CHECKS
-bugs from build `c90e691` → full UI redesign to match `docs/ui_reference/
+bugs from each build → full UI redesign to match `docs/ui_reference/
 cognivision_reference.png` → full suite green + rebuild + commit → resume Step 16 (restore
 the stash). **Do not run `tools/run_build.sh` or touch `Builds/` while the user says they
-are actively testing** -- wait for them to say they're done (same standing rule as before).
+are actively testing** -- wait for them to say they're done (same standing rule as before);
+the user explicitly asked for an immediate rebuild for the blocking bug below, so that one
+rebuild was an explicit exception, not a standing change to this rule.
+
+**BLOCKING bug #3, fixed (2026-12-18, later same day):** the real built `.exe` (build
+`f47eeb0`) showed only a blank navy screen after START SESSION -- no starfield, no Moon/
+cockpit/fixation/targets, and never went full screen. Root cause, from Player.log's own
+stack trace: both of this project's custom shaders (`CogniVision/SolidUnlit`,
+`CogniVision/FixedUnlit`) are looked up everywhere only via `Shader.Find(string)`, so
+Unity's build-time stripping removed both from every Windows build -- invisible to the
+Editor (where `Shader.Find` always succeeds) and to every test until a real build was
+actually driven through a session. Fixed: both added to Project Settings > Graphics >
+Always Included Shaders, automatically, every build
+(`AlwaysIncludedShadersSetup.EnsureAlwaysIncludedShaders`, called from
+`WindowsBuildScript.BuildWindows64`). New EditMode regression test,
+`AlwaysIncludedShadersTests.cs`. Also fixed, found in the same Player.log: Start Session's
+eye/mode `ToggleGroup`s were silently sharing one instance (`ToggleGroup` disallows more
+than one per GameObject). Full detail: `docs/DECISIONS.md` 2026-12-18 (third entry),
+`docs/step_reports/human_checks_fix_shader_stripping_2026-12-18.md`. Rebuilt immediately
+per the user's explicit request; confirmed both shader GUIDs are in the shipped build's
+`GraphicsSettings.asset`. Full suite green: 377/377 EditMode, 53/53 PlayMode, 128/128
+pytest, hardcoding clean, no drift.
+
+**UI redesign in progress (Parts 2-5 of the user's request), interrupted by the blocking
+bug above, resumed after:** dark deep-space theme now applied to every clinician screen
+(15 controllers swapped to `LoadPanelNavyColors`/`LoadTextPrimaryDarkColor`, new
+`ProceduralUiTextures.BuildStarfieldBackground()` background + glowing-rim card via
+`ClinicianScrollScreen`); Part 2 functional findings (System Check Back button, visibly-
+disabled START with a reason, em-dash removal, Patient detail's separated "Danger zone"
+Delete flow, Home's real three-column patient list) are done. **Still outstanding:**
+patient-flow tagline/"How to play" drawn icons, a visual stat-tile row for the Results
+Dashboard (the circular 8-segment visual-field map + legend Part 3 asked for was already
+built in Step 13 and only needed the theme swap, not rebuilding), Part 4's off-screen
+1920x1080 screenshots and step-report comparison, then Part 5's final full-suite
+re-confirmation + rebuild + commit + resume Step 16. See `docs/DECISIONS.md`'s second
+2026-12-18 entry for the full list and the SPEC §14.2 deviation this redesign represents
+(flagged to the user, not yet independently re-confirmed by them).
 
 **BLOCKING bug #2, fixed (2026-12-18):** System Check's click-through was completely
 broken on build `c90e691` (blank white confirmation toggles, no tick, START SESSION did

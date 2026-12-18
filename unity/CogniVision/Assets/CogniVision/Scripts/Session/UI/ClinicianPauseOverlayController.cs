@@ -37,14 +37,14 @@ namespace CogniVision.Session.UI
             _username = username;
             _nowUtcMs = nowUtcMs;
 
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            var textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            var textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             var textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandLower = DesignTokensLoader.LoadBandColors(designTokens).Lower;
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.BuildAsScreenSpaceOverlay(panelLightFill, textPrimary, textSecondary, accent, cardWidthPx: 480f, cardHeightPx: 320f); // allow-literal: modal card size, a layout choice, not a SPEC value
+            _screen.BuildAsScreenSpaceOverlay(panelFill, textPrimary, textSecondary, accent, cardWidthPx: 480f, cardHeightPx: 320f); // allow-literal: modal card size, a layout choice, not a SPEC value
             Rebuild();
         }
 

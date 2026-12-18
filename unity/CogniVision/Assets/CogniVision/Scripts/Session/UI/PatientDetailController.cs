@@ -35,6 +35,13 @@ namespace CogniVision.Session.UI
         private Color _textSecondary;
         private Color _bandLower;
 
+        /// <summary>User request, 2026-12-18: "the typed-code box appears only after pressing
+        /// Delete" -- a two-step reveal instead of showing the typed-confirmation field
+        /// unconditionally alongside every other action. Reset to false on every Rebuild
+        /// (after a cancel, or after any other change on this screen), so Delete is never
+        /// left silently "armed" from an earlier click.</summary>
+        private bool _deleteConfirmationRevealed;
+
         public void Build(StringTable strings, JsonValue designTokens, SqliteConnection connection, string patientId, Role role, string actor)
         {
             _strings = strings;
@@ -43,14 +50,14 @@ namespace CogniVision.Session.UI
             _role = role;
             _actor = actor;
 
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            _textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            _textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandLower = DesignTokensLoader.LoadBandColors(designTokens).Lower;
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, _textPrimary, _textSecondary, accent);
+            _screen.Build(panelFill, _textPrimary, _textSecondary, accent);
             Rebuild();
         }
 
@@ -92,9 +99,14 @@ namespace CogniVision.Session.UI
             }
 
             BuildReassignSection(sessions);
-            if (_role == Role.Admin) BuildDeleteSection();
 
             _screen.AddButton(_strings.GetRaw("patient_detail.back_button"), () => BackRequested?.Invoke());
+
+            // User request, 2026-12-18: "Delete must be separate" from the actions above
+            // (Start session, Reassign) that look similar but are not destructive -- moved to
+            // its own section at the very end, after Back, with its own heading, instead of
+            // sitting directly under Sessions where it read as just another list action.
+            if (_role == Role.Admin) BuildDeleteSection();
         }
 
         private void BuildReassignSection(System.Collections.Generic.List<PatientSessionRow> sessions)
@@ -123,9 +135,22 @@ namespace CogniVision.Session.UI
 
         private void BuildDeleteSection()
         {
+            _screen.AddHeading(_strings.GetRaw("patient_detail.danger_zone_title"));
+
+            if (!_deleteConfirmationRevealed)
+            {
+                _screen.AddDangerButton(_strings.GetRaw("patient_detail.delete_button"), _bandLower, () =>
+                {
+                    _deleteConfirmationRevealed = true;
+                    Rebuild();
+                });
+                return;
+            }
+
+            _screen.AddRow(_strings.GetRaw("patient_detail.delete_confirm_prompt"), _textSecondary);
             var confirmField = _screen.AddTextField(_strings.GetRaw("patient_detail.delete_confirm_placeholder"));
             var errorText = _screen.AddRow(string.Empty, _bandLower);
-            _screen.AddButton(_strings.GetRaw("patient_detail.delete_button"), () =>
+            _screen.AddDangerButton(_strings.GetRaw("patient_detail.delete_confirm_button"), _bandLower, () =>
             {
                 try
                 {
@@ -136,6 +161,11 @@ namespace CogniVision.Session.UI
                 {
                     errorText.text = e.Message; // allow-literal: already-fixed, generic exception message (SPEC 17.6), not composed here
                 }
+            });
+            _screen.AddSecondaryButton(_strings.GetRaw("patient_detail.delete_cancel_button"), () =>
+            {
+                _deleteConfirmationRevealed = false;
+                Rebuild();
             });
         }
     }

@@ -135,6 +135,15 @@ now working through the rest of that bug report (functional findings, then a ful
 redesign matching `docs/ui_reference/cognivision_reference.png`) before resuming Step 16.
 Full detail: `docs/DECISIONS.md` 2026-12-18, `docs/step_reports/
 human_checks_fix_system_check_2026-12-18.md`.
+
+**A third blocking bug landed the same day**, found only once a real build was driven
+through an actual session: both of this project's custom shaders were stripped from every
+Windows build (looked up only via `Shader.Find`, never statically referenced), leaving the
+live session completely blank with no full-screen switch. Fixed by adding both to Project
+Settings > Graphics > Always Included Shaders, automatically, every build; new EditMode
+regression test checks this directly (the real root cause is invisible to any PlayMode
+test, since the Editor never strips shaders). Full detail: `docs/DECISIONS.md` 2026-12-18
+(third entry), `docs/step_reports/human_checks_fix_shader_stripping_2026-12-18.md`.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

@@ -41,6 +41,7 @@ namespace CogniVision.Session.UI
         }
 
         public event Action StartSessionRequested;
+        public event Action BackRequested;
 
         public bool SeatedConfirmed { get; private set; }
         public bool EyePatchConfirmed { get; private set; }
@@ -59,7 +60,10 @@ namespace CogniVision.Session.UI
         private Toggle _eyePatchToggle;
         private TextMeshProUGUI _responseKeyStatusText;
         private CogniButton _startButton;
+        private TextMeshProUGUI _missingStatusText;
+        private CanvasGroup _startButtonGroup;
         private IReadOnlyList<CheckItem> _dataChecks;
+        private Color _bandLower;
 
         // Event-based (InputSystem.onEvent) via KeyboardResponseInput, not frame-polled --
         // see PatientFlowController's identical field for why polling
@@ -76,10 +80,11 @@ namespace CogniVision.Session.UI
             _strings = strings;
             _responseKeyName = responseKeyName;
             _dataChecks = dataChecks;
-            (_panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            _textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            (_panelLightFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            _textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             _accentSolid = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
+            _bandLower = DesignTokensLoader.LoadBandColors(designTokens).Lower;
 
             var canvasObject = new GameObject("SystemCheckCanvas", typeof(RectTransform));
             canvasObject.transform.SetParent(transform, false);
@@ -93,39 +98,80 @@ namespace CogniVision.Session.UI
             // responded to a click, with no error because the click was never even delivered.
             canvasObject.AddComponent<GraphicRaycaster>();
 
+            // User request, 2026-12-18: same dark deep-space theme as every other screen.
             var background = canvasObject.AddComponent<Image>();
-            background.color = _panelLightFill;
+            var starfieldTexture = ProceduralUiTextures.BuildStarfieldBackground();
+            background.sprite = Sprite.Create(starfieldTexture, new Rect(0, 0, starfieldTexture.width, starfieldTexture.height), new Vector2(0.5f, 0.5f));
+
+            var cardObject = new GameObject("Card", typeof(RectTransform));
+            cardObject.transform.SetParent(canvasObject.transform, false);
+            var cardRt = (RectTransform)cardObject.transform;
+            cardRt.anchorMin = new Vector2(0.2f, 0.03f); // allow-literal: card margin fractions, a layout choice, not a SPEC value
+            cardRt.anchorMax = new Vector2(0.8f, 0.97f); // allow-literal: card margin fractions, a layout choice, not a SPEC value
+            cardRt.offsetMin = Vector2.zero;
+            cardRt.offsetMax = Vector2.zero;
+            var cardFill = cardObject.AddComponent<Image>();
+            cardFill.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.06f), 0.06f); // allow-literal: corner-radius fraction, matches SpatialPanel's own rounding convention, not a SPEC value
+            cardFill.type = Image.Type.Sliced;
+            cardFill.color = new Color(_panelLightFill.r, _panelLightFill.g, _panelLightFill.b, 0.9f); // allow-literal: translucent panel opacity, a visual-design choice, not a SPEC value
+            var cardRim = new GameObject("CardRim", typeof(RectTransform));
+            cardRim.transform.SetParent(cardObject.transform, false);
+            var cardRimRt = (RectTransform)cardRim.transform;
+            cardRimRt.anchorMin = Vector2.zero;
+            cardRimRt.anchorMax = Vector2.one;
+            cardRimRt.offsetMin = Vector2.zero;
+            cardRimRt.offsetMax = Vector2.zero;
+            var cardRimImage = cardRim.AddComponent<Image>();
+            cardRimImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectRingMask(0.06f, 2f), 0.06f); // allow-literal: corner-radius fraction and stroke width, matching every other card's rim convention, not a SPEC value
+            cardRimImage.type = Image.Type.Sliced;
+            cardRimImage.color = _accentSolid;
+            cardRimImage.raycastTarget = false;
 
             float y = 0.95f;
-            AddHeading(canvasObject.transform, _strings.GetRaw("clinician.system_check.title"), ref y);
-            AddBodyRow(canvasObject.transform, $"{sessionMode} — {eye}", ref y); // allow-literal: en-dash-free separator between two already-looked-up values, not user-facing copy text
+            AddHeading(cardObject.transform, _strings.GetRaw("clinician.system_check.title"), ref y);
+            AddBodyRow(cardObject.transform, _strings.Render("clinician.system_check.mode_eye_line", new Dictionary<string, object> { ["mode"] = sessionMode, ["eye"] = eye }), ref y); // §14.6: no em dash -- SPEC-worded template, not a composed literal
 
             foreach (var item in _dataChecks)
             {
-                AddCheckRow(canvasObject.transform, _strings.GetRaw(item.LabelKey), item.Passed, item.IsWarningOnly, ref y);
+                AddCheckRow(cardObject.transform, _strings.GetRaw(item.LabelKey), item.Passed, item.IsWarningOnly, ref y);
             }
 
-            AddInteractiveCheckRow(canvasObject.transform, _strings.GetRaw("clinician.system_check.seated"), ref y, out _seatedToggle);
+            AddInteractiveCheckRow(cardObject.transform, _strings.GetRaw("clinician.system_check.seated"), ref y, out _seatedToggle);
             _seatedToggle.onValueChanged.AddListener(v => { SeatedConfirmed = v; RefreshReadyState(); });
 
-            AddInteractiveCheckRow(canvasObject.transform, _strings.GetRaw("clinician.system_check.eye_patch"), ref y, out _eyePatchToggle);
+            AddInteractiveCheckRow(cardObject.transform, _strings.GetRaw("clinician.system_check.eye_patch"), ref y, out _eyePatchToggle);
             _eyePatchToggle.onValueChanged.AddListener(v => { EyePatchConfirmed = v; RefreshReadyState(); });
 
-            _responseKeyStatusText = AddBodyRow(canvasObject.transform,
-                _strings.GetRaw("clinician.system_check.response_key") + ": " + _strings.GetRaw("clinician.system_check.response_key_hint"),
-                ref y);
+            // User request, 2026-12-18: "Required steps (like the SPACE test) must be
+            // clearly visible, not faint grey" -- accent-colored, bold, larger than the
+            // plain body rows above, instead of the same muted secondary-text color as
+            // everything else.
+            _responseKeyStatusText = AddBodyRow(cardObject.transform, _strings.GetRaw("clinician.system_check.response_key_hint"), ref y);
+            _responseKeyStatusText.color = _accentSolid;
+            _responseKeyStatusText.fontStyle = FontStyles.Bold;
+            _responseKeyStatusText.fontSize = 18f; // allow-literal: emphasized-row font size, a visual-design choice, not a SPEC value
 
-            // Real gate, not just the CanvasGroup.interactable toggle below: CogniButton
+            // User request, 2026-12-18: "A blocked START must look disabled and say exactly
+            // what is missing" -- a status line naming every unmet requirement, refreshed by
+            // RefreshReadyState below every time a toggle or the response-key test changes.
+            _missingStatusText = AddBodyRow(cardObject.transform, string.Empty, ref y);
+            _missingStatusText.color = _bandLower;
+
+            // Real gate, not just the CanvasGroup.alpha dimming below: CogniButton
             // implements IPointerClickHandler directly (not Selectable), so CanvasGroup.
             // interactable alone never actually stopped a click from firing -- found while
             // fixing the GraphicRaycaster bug above, same "check every clickable element"
-            // pass. CanvasGroup.interactable is kept for RefreshReadyState's visual dimming
-            // (Part 2's disabled-look work builds on it); this check is the actual gate.
-            _startButton = AddButton(canvasObject.transform, _strings.GetRaw("clinician.system_check.start_session"), ref y, () =>
+            // pass.
+            _startButton = AddButton(cardObject.transform, _strings.GetRaw("clinician.system_check.start_session"), ref y, () =>
             {
                 if (!AllRequiredChecksPass()) return;
                 StartSessionRequested?.Invoke();
             });
+            _startButtonGroup = _startButton.GetComponent<CanvasGroup>();
+            y -= RowHeightFraction * 2f; // allow-literal: matches AddButton's own height fraction above (it does not advance y itself), a layout choice, not a SPEC value
+
+            // User request, 2026-12-18: "System Check has no Back/Cancel."
+            AddSecondaryButton(cardObject.transform, _strings.GetRaw("clinician.system_check.back_button"), ref y, () => BackRequested?.Invoke());
 
             _responseKeyProbe = new KeyboardResponseInput("<Keyboard>/" + _responseKeyName.ToLowerInvariant(), DebugIsApplicationFocusedOverride); // allow-literal: Input System binding path syntax, not a tunable value
             _responseKeyProbe.ResponseReceived += _ => OnResponseKeyPressed();
@@ -154,7 +200,7 @@ namespace CogniVision.Session.UI
             ResponseKeyTested = true;
             if (_responseKeyStatusText != null)
             {
-                _responseKeyStatusText.text = _strings.GetRaw("clinician.system_check.response_key") + ": OK"; // allow-literal: short inline status suffix, not user-facing copy text on its own
+                _responseKeyStatusText.text = _strings.GetRaw("clinician.system_check.response_key_ok"); // allow-literal: string-table value, not a literal itself
             }
             RefreshReadyState();
         }
@@ -168,12 +214,38 @@ namespace CogniVision.Session.UI
             return SeatedConfirmed && EyePatchConfirmed && ResponseKeyTested;
         }
 
+        /// <summary>User request, 2026-12-18: "A blocked START must look disabled and say
+        /// exactly what is missing." Dims the button (CanvasGroup.alpha -- a plain Image/
+        /// CogniButton respects alpha visually even though it never respects
+        /// CanvasGroup.interactable for click-blocking, see AllRequiredChecksPass's own real
+        /// gate in the click handler above) and lists every still-unmet requirement by name,
+        /// not just "something is missing."</summary>
         private void RefreshReadyState()
         {
-            if (_startButton != null)
+            bool ready = AllRequiredChecksPass();
+            if (_startButtonGroup != null)
             {
-                _startButton.GetComponent<CanvasGroup>().interactable = AllRequiredChecksPass();
+                _startButtonGroup.alpha = ready ? 1f : 0.4f; // allow-literal: disabled-look opacity, a visual-design choice, not a SPEC value
+                _startButtonGroup.interactable = ready;
             }
+
+            if (_missingStatusText == null) return;
+            if (ready)
+            {
+                _missingStatusText.text = string.Empty; // allow-literal: clears the row when every requirement is met, not a literal itself
+                return;
+            }
+
+            var missing = new List<string>();
+            foreach (var item in _dataChecks)
+            {
+                if (!item.Passed && !item.IsWarningOnly) missing.Add(_strings.GetRaw(item.LabelKey));
+            }
+            if (!SeatedConfirmed) missing.Add(_strings.GetRaw("clinician.system_check.seated"));
+            if (!EyePatchConfirmed) missing.Add(_strings.GetRaw("clinician.system_check.eye_patch"));
+            if (!ResponseKeyTested) missing.Add(_strings.GetRaw("clinician.system_check.response_key_hint"));
+
+            _missingStatusText.text = _strings.Render("clinician.system_check.missing_prefix", new Dictionary<string, object> { ["items"] = string.Join(", ", missing) }); // allow-literal: comma-joined already-looked-up labels, not a literal itself
         }
 
         // ---- Layout helpers (plain screen-space, panel-light cards, no SpatialPanel) ----
@@ -271,6 +343,25 @@ namespace CogniVision.Session.UI
             buttonObject.AddComponent<CanvasGroup>();
             var button = buttonObject.AddComponent<CogniButton>();
             button.Build(label, _accentSolid, Color.white, null, 0.28f, 16f, flat: true); // allow-literal: corner-radius fraction and font size, visual-design choices matching PatientFlowController's own button convention, not SPEC values; flat per CLAUDE.md "clinician screens = flat minimal bento grid"
+            button.Clicked += () => onClick();
+            return button;
+        }
+
+        /// <summary>User request, 2026-12-18: "System Check has no Back/Cancel" -- a visually
+        /// quieter button (muted fill, smaller) than the primary START SESSION action.</summary>
+        private CogniButton AddSecondaryButton(Transform parent, string label, ref float y, Action onClick)
+        {
+            var buttonObject = new GameObject("BackButton", typeof(RectTransform));
+            buttonObject.transform.SetParent(parent, false);
+            var rt = (RectTransform)buttonObject.transform;
+            rt.anchorMin = new Vector2(0.35f, y - RowHeightFraction * 1.4f); // allow-literal: button width/height as fractions of the canvas, a layout choice, not a SPEC value
+            rt.anchorMax = new Vector2(0.65f, y);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            y -= RowHeightFraction * 1.4f; // allow-literal: matches this button's own height fraction above, a layout choice, not a SPEC value
+            buttonObject.AddComponent<CanvasGroup>();
+            var button = buttonObject.AddComponent<CogniButton>();
+            button.Build(label, new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.25f), _textPrimary, null, 0.3f, 13f, flat: true); // allow-literal: muted fill alpha, corner-radius fraction and smaller font, visual-design choices for a secondary action, not SPEC values
             button.Clicked += () => onClick();
             return button;
         }

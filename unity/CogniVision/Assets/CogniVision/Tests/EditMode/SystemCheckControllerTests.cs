@@ -15,10 +15,11 @@ namespace CogniVision.Tests.EditMode
     {
         private static JsonValue DesignTokens() => JsonValue.Parse(@"{
             ""colors"": {
-                ""panel-light"": { ""fill"": ""#f4f7ff"", ""border"": ""#dbe3f7"" },
-                ""text-primary-light"": ""#0d1530"",
+                ""panel-navy"": { ""fill"": ""#0d1530"", ""border"": ""#1e2b52"" },
+                ""text-primary-dark"": ""#ffffff"",
                 ""text-secondary"": ""#7f8db3"",
-                ""accent-blue"": { ""glow"": ""#4fb3ff"", ""solid"": ""#2563eb"" }
+                ""accent-blue"": { ""glow"": ""#4fb3ff"", ""solid"": ""#2563eb"" },
+                ""band-higher"": ""#33d17a"", ""band-mixed"": ""#f0c419"", ""band-lower"": ""#f0554a"", ""band-none"": ""#b8c0d6""
             }
         }");
 
@@ -28,9 +29,12 @@ namespace CogniVision.Tests.EditMode
                 ""clinician.system_check.title"": ""SYSTEM CHECK"",
                 ""clinician.system_check.seated"": ""Patient seated"",
                 ""clinician.system_check.eye_patch"": ""Eye patched"",
-                ""clinician.system_check.response_key"": ""Response key"",
                 ""clinician.system_check.response_key_hint"": ""Press SPACE once"",
+                ""clinician.system_check.response_key_ok"": ""Response key test passed."",
                 ""clinician.system_check.start_session"": ""START SESSION"",
+                ""clinician.system_check.back_button"": ""Back"",
+                ""clinician.system_check.mode_eye_line"": ""Session: {mode}, eye under test: {eye}"",
+                ""clinician.system_check.missing_prefix"": ""Still needed: {items}"",
                 ""clinician.system_check.display_ready"": ""Display ready"",
                 ""clinician.system_check.analysis_available"": ""Analysis engine available""
             }

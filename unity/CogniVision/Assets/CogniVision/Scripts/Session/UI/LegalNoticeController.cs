@@ -20,13 +20,13 @@ namespace CogniVision.Session.UI
 
         public void Build(StringTable strings, JsonValue designTokens, LegalNoticeContent.Notice notice, string backButtonLabel)
         {
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            var textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            var textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             var textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
 
             var screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            screen.Build(panelLightFill, textPrimary, textSecondary, accent);
+            screen.Build(panelFill, textPrimary, textSecondary, accent);
 
             screen.AddHeading(notice.Title);
             screen.AddRow(notice.VersionDate, textSecondary);

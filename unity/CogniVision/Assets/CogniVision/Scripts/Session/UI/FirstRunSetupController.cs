@@ -41,15 +41,15 @@ namespace CogniVision.Session.UI
         public void Build(StringTable strings, JsonValue designTokens)
         {
             _strings = strings;
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            var textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            var textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             var bandColors = DesignTokensLoader.LoadBandColors(designTokens);
             _bandLower = bandColors.Lower;
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, textPrimary, _textSecondary, accent);
+            _screen.Build(panelFill, textPrimary, _textSecondary, accent);
             BuildStage1();
         }
 

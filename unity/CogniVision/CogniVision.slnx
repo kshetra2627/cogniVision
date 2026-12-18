@@ -14,6 +14,7 @@
   <Project Path="CogniVision.Input.csproj" />
   <Project Path="CogniVision.UI.Clinician.csproj" />
   <Project Path="CogniVision.Scene.Galaxy.csproj" />
+  <Project Path="CogniVision.Editor.csproj" />
   <Project Path="CogniVision.UI.Child.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
 </Solution>

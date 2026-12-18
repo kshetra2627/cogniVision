@@ -1,4 +1,5 @@
 using UnityEngine;
+using CogniVision.Core.Random;
 
 namespace CogniVision.Scene.UI
 {
@@ -144,6 +145,53 @@ namespace CogniVision.Scene.UI
             float outside = Mathf.Sqrt(Mathf.Pow(Mathf.Max(qx, 0f), 2) + Mathf.Pow(Mathf.Max(qy, 0f), 2));
             float inside = Mathf.Min(Mathf.Max(qx, qy), 0f);
             return outside + inside - radiusPx;
+        }
+
+        private static Texture2D _cachedStarfieldBackground;
+
+        /// <summary>User request, 2026-12-18: "dark deep-space theme... with a subtle
+        /// starfield" behind every clinician screen's panels, matching
+        /// docs/ui_reference/cognivision_reference.png. Built once and cached (not per
+        /// screen) -- 480x270 is plenty for a full-screen stretched background and avoids
+        /// re-running a 100k+-pixel SetPixel loop every time a clinician screen opens. PCG32
+        /// with a fixed seed, never UnityEngine.Random (CLAUDE.md), even though this is
+        /// decorative chrome rather than stimulus/scenery content covered by that rule --
+        /// same determinism discipline either way, and the fixed seed means every clinician
+        /// screen shows the identical starfield, by design (no reason for it to differ).</summary>
+        public static Texture2D BuildStarfieldBackground()
+        {
+            if (_cachedStarfieldBackground != null) return _cachedStarfieldBackground;
+
+            const int width = 480; // allow-literal: decorative background resolution, a rendering engineering choice, not a SPEC value
+            const int height = 270; // allow-literal: decorative background resolution, a rendering engineering choice, not a SPEC value
+            const int starCount = 220; // allow-literal: decorative star density, a visual-design choice, not a SPEC value
+            var topColor = new Color(10f / 255f, 18f / 255f, 48f / 255f); // allow-literal: design_tokens.json bg-deep-space "to" (#0a1230), a visual-design color, not a SPEC value
+            var bottomColor = new Color(5f / 255f, 9f / 255f, 21f / 255f); // allow-literal: design_tokens.json bg-deep-space "from" (#050915), a visual-design color, not a SPEC value
+
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            for (int y = 0; y < height; y++)
+            {
+                var rowColor = Color.Lerp(bottomColor, topColor, y / (float)(height - 1));
+                for (int x = 0; x < width; x++) tex.SetPixel(x, y, rowColor);
+            }
+
+            var rng = new Pcg32(4242, 97); // allow-literal: fixed decorative seed, not a SPEC/stimulus value
+            for (int i = 0; i < starCount; i++)
+            {
+                int sx = Mathf.Clamp((int)rng.UniformFloat(0, width), 0, width - 1);
+                int sy = Mathf.Clamp((int)rng.UniformFloat(0, height), 0, height - 1);
+                float brightness = rng.UniformFloat(0.25f, 0.9f); // allow-literal: star brightness range, a visual-design choice, not a SPEC value
+                var existing = tex.GetPixel(sx, sy);
+                tex.SetPixel(sx, sy, Color.Lerp(existing, Color.white, brightness));
+            }
+            tex.Apply();
+
+            _cachedStarfieldBackground = tex;
+            return tex;
         }
 
         public static Sprite ToNineSlicedSprite(Texture2D texture, float borderFraction)

@@ -43,7 +43,11 @@ namespace CogniVision.Generated
         public const string CLINICIAN_SYSTEM_CHECK_ANALYSIS_AVAILABLE = "clinician.system_check.analysis_available";
         public const string CLINICIAN_SYSTEM_CHECK_READY = "clinician.system_check.ready";
         public const string CLINICIAN_SYSTEM_CHECK_START_SESSION = "clinician.system_check.start_session";
+        public const string CLINICIAN_SYSTEM_CHECK_BACK_BUTTON = "clinician.system_check.back_button";
         public const string CLINICIAN_SYSTEM_CHECK_RESPONSE_KEY_HINT = "clinician.system_check.response_key_hint";
+        public const string CLINICIAN_SYSTEM_CHECK_RESPONSE_KEY_OK = "clinician.system_check.response_key_ok";
+        public const string CLINICIAN_SYSTEM_CHECK_MODE_EYE_LINE = "clinician.system_check.mode_eye_line";
+        public const string CLINICIAN_SYSTEM_CHECK_MISSING_PREFIX = "clinician.system_check.missing_prefix";
         public const string BRIEF_LUNAR = "brief.lunar";
         public const string PRIVACY_TITLE = "privacy.title";
         public const string PRIVACY_VERSION_DATE = "privacy.version_date";
@@ -159,6 +163,8 @@ namespace CogniVision.Generated
         public const string HOME_NEW_PATIENT_BUTTON = "home.new_patient_button";
         public const string HOME_SEARCH_PLACEHOLDER = "home.search_placeholder";
         public const string HOME_NO_PATIENTS_MESSAGE = "home.no_patients_message";
+        public const string HOME_NO_SESSION_YET = "home.no_session_yet";
+        public const string HOME_SESSION_COUNT = "home.session_count";
         public const string HOME_BACKUP_REMINDER = "home.backup_reminder";
         public const string HOME_NO_BACKUP_YET = "home.no_backup_yet";
         public const string HOME_CRASHED_SESSIONS_TITLE = "home.crashed_sessions_title";
@@ -178,8 +184,12 @@ namespace CogniVision.Generated
         public const string PATIENT_DETAIL_REASSIGN_BUTTON = "patient_detail.reassign_button";
         public const string PATIENT_DETAIL_REASSIGN_TARGET_PLACEHOLDER = "patient_detail.reassign_target_placeholder";
         public const string PATIENT_DETAIL_REASSIGN_CONFIRM_PLACEHOLDER = "patient_detail.reassign_confirm_placeholder";
+        public const string PATIENT_DETAIL_DANGER_ZONE_TITLE = "patient_detail.danger_zone_title";
         public const string PATIENT_DETAIL_DELETE_BUTTON = "patient_detail.delete_button";
+        public const string PATIENT_DETAIL_DELETE_CONFIRM_PROMPT = "patient_detail.delete_confirm_prompt";
         public const string PATIENT_DETAIL_DELETE_CONFIRM_PLACEHOLDER = "patient_detail.delete_confirm_placeholder";
+        public const string PATIENT_DETAIL_DELETE_CONFIRM_BUTTON = "patient_detail.delete_confirm_button";
+        public const string PATIENT_DETAIL_DELETE_CANCEL_BUTTON = "patient_detail.delete_cancel_button";
         public const string PATIENT_DETAIL_RESET_PROGRESS_BUTTON = "patient_detail.reset_progress_button";
         public const string PATIENT_DETAIL_BACK_BUTTON = "patient_detail.back_button";
         public const string START_SESSION_TITLE = "start_session.title";

@@ -51,8 +51,8 @@ namespace CogniVision.Session.UI
             _role = role;
             _onKeystoreChanged = onKeystoreChanged;
 
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            var textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            var textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             var textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             var bandColors = DesignTokensLoader.LoadBandColors(designTokens);
@@ -60,7 +60,7 @@ namespace CogniVision.Session.UI
             _bandLower = bandColors.Lower;
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, textPrimary, textSecondary, accent);
+            _screen.Build(panelFill, textPrimary, textSecondary, accent);
 
             _screen.AddHeading(_strings.GetRaw("settings.title"));
 

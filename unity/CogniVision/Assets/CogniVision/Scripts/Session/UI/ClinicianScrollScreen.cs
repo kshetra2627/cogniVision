@@ -47,9 +47,9 @@ namespace CogniVision.Session.UI
         private const float ContentPaddingPx = 24f; // allow-literal: scroll content side padding, a layout choice, not a SPEC value
         private const float MaxContentWidthPx = 1100f; // allow-literal: contained "bento card" content width (CLAUDE.md "flat minimal bento grid"), a layout choice, not a SPEC value
 
-        public void Build(Color panelLightFill, Color textPrimary, Color textSecondary, Color accentSolid)
+        public void Build(Color panelNavyFill, Color textPrimary, Color textSecondary, Color accentSolid)
         {
-            _panelLightFill = panelLightFill;
+            _panelLightFill = panelNavyFill;
             _textPrimary = textPrimary;
             _textSecondary = textSecondary;
             _accentSolid = accentSolid;
@@ -62,7 +62,7 @@ namespace CogniVision.Session.UI
             RenderCamera.orthographic = true;
             RenderCamera.orthographicSize = heightM / 2f;
             RenderCamera.clearFlags = CameraClearFlags.SolidColor;
-            RenderCamera.backgroundColor = _panelLightFill;
+            RenderCamera.backgroundColor = new Color(5f / 255f, 9f / 255f, 21f / 255f); // allow-literal: design_tokens.json bg-deep-space "from" (#050915); the starfield Image below covers the visible area, this is only the camera's own clear color at the very edges
             RenderCamera.cullingMask = ~0; // allow-literal: this camera exists solely to frame its own canvas; nothing else is ever placed in front of it
 
             var canvasObject = new GameObject("ClinicianCanvas", typeof(RectTransform));
@@ -76,6 +76,50 @@ namespace CogniVision.Session.UI
             canvasObject.transform.rotation = RenderCamera.transform.rotation;
             canvasObject.transform.localScale = Vector3.one / PixelsPerMeter;
             canvasObject.AddComponent<GraphicRaycaster>();
+
+            // User request, 2026-12-18: "dark deep-space theme... with a subtle starfield"
+            // on every screen, matching docs/ui_reference/cognivision_reference.png --
+            // clinician screens get the same background patient screens already see through
+            // the cockpit, plus a contained translucent navy card with a glowing rim behind
+            // the content column (CLAUDE.md "flat minimal bento grid" -- still a contained
+            // card, now styled like the rest of the app instead of a flat white page).
+            var backgroundObject = new GameObject("StarfieldBackground", typeof(RectTransform));
+            backgroundObject.transform.SetParent(canvasObject.transform, false);
+            var backgroundRt = (RectTransform)backgroundObject.transform;
+            backgroundRt.anchorMin = Vector2.zero;
+            backgroundRt.anchorMax = Vector2.one;
+            backgroundRt.offsetMin = Vector2.zero;
+            backgroundRt.offsetMax = Vector2.zero;
+            var backgroundImage = backgroundObject.AddComponent<Image>();
+            var starfieldTexture = ProceduralUiTextures.BuildStarfieldBackground();
+            backgroundImage.sprite = Sprite.Create(starfieldTexture, new Rect(0, 0, starfieldTexture.width, starfieldTexture.height), new Vector2(0.5f, 0.5f));
+            backgroundImage.raycastTarget = false;
+
+            var cardObject = new GameObject("Card", typeof(RectTransform));
+            cardObject.transform.SetParent(canvasObject.transform, false);
+            var cardRt = (RectTransform)cardObject.transform;
+            cardRt.anchorMin = new Vector2(0.5f, 0f);
+            cardRt.anchorMax = new Vector2(0.5f, 1f);
+            cardRt.offsetMin = new Vector2(-(MaxContentWidthPx / 2f + ContentPaddingPx), 24f); // allow-literal: card margin beyond the content column, a layout choice, not a SPEC value
+            cardRt.offsetMax = new Vector2(MaxContentWidthPx / 2f + ContentPaddingPx, -24f); // allow-literal: card margin beyond the content column, a layout choice, not a SPEC value
+            var cardFill = cardObject.AddComponent<Image>();
+            cardFill.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.08f), 0.08f); // allow-literal: corner-radius fraction, matches SpatialPanel's own rounding convention, not a SPEC value
+            cardFill.type = Image.Type.Sliced;
+            cardFill.color = new Color(_panelLightFill.r, _panelLightFill.g, _panelLightFill.b, 0.88f); // allow-literal: translucent panel opacity, a visual-design choice, not a SPEC value
+            cardFill.raycastTarget = false;
+
+            var cardRimObject = new GameObject("CardRim", typeof(RectTransform));
+            cardRimObject.transform.SetParent(cardObject.transform, false);
+            var cardRimRt = (RectTransform)cardRimObject.transform;
+            cardRimRt.anchorMin = Vector2.zero;
+            cardRimRt.anchorMax = Vector2.one;
+            cardRimRt.offsetMin = Vector2.zero;
+            cardRimRt.offsetMax = Vector2.zero;
+            var cardRim = cardRimObject.AddComponent<Image>();
+            cardRim.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectRingMask(0.08f, 2f), 0.08f); // allow-literal: corner-radius fraction and stroke width, matching SpatialPanel's own rim convention, not a SPEC value
+            cardRim.type = Image.Type.Sliced;
+            cardRim.color = _accentSolid;
+            cardRim.raycastTarget = false;
 
             var scrollObject = new GameObject("ScrollView", typeof(RectTransform));
             scrollObject.transform.SetParent(canvasObject.transform, false);
@@ -177,9 +221,22 @@ namespace CogniVision.Session.UI
             cardRt.pivot = new Vector2(0.5f, 0.5f);
             cardRt.sizeDelta = new Vector2(cardWidthPx, cardHeightPx);
             var cardBackground = cardObject.AddComponent<Image>();
-            cardBackground.color = panelLightFill;
+            cardBackground.color = new Color(panelLightFill.r, panelLightFill.g, panelLightFill.b, 0.92f); // allow-literal: translucent panel opacity, a visual-design choice, not a SPEC value
             cardBackground.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.08f), 0.08f); // allow-literal: corner-radius fraction, matches other panel conventions, not a SPEC value
             cardBackground.type = Image.Type.Sliced;
+
+            var cardRimObject = new GameObject("CardRim", typeof(RectTransform));
+            cardRimObject.transform.SetParent(cardObject.transform, false);
+            var cardRimRt = (RectTransform)cardRimObject.transform;
+            cardRimRt.anchorMin = Vector2.zero;
+            cardRimRt.anchorMax = Vector2.one;
+            cardRimRt.offsetMin = Vector2.zero;
+            cardRimRt.offsetMax = Vector2.zero;
+            var cardRim = cardRimObject.AddComponent<Image>();
+            cardRim.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectRingMask(0.08f, 2f), 0.08f); // allow-literal: corner-radius fraction and stroke width, matching SpatialPanel's own rim convention, not a SPEC value
+            cardRim.type = Image.Type.Sliced;
+            cardRim.color = accentSolid;
+            cardRim.raycastTarget = false;
 
             var contentObject = new GameObject("Content", typeof(RectTransform));
             contentObject.transform.SetParent(cardObject.transform, false);
@@ -498,6 +555,87 @@ namespace CogniVision.Session.UI
             button.Build(label, _accentSolid, Color.white, null, 0.28f, 16f, flat: true); // allow-literal: corner-radius fraction and font size, matching SystemCheckController's own button convention, not a SPEC value; flat per CLAUDE.md "clinician screens = flat minimal bento grid"
             button.Clicked += () => onClick();
             return button;
+        }
+
+        /// <summary>User request, 2026-12-18: "Log out and Settings are small secondary
+        /// buttons" -- a visually quieter variant of AddButton (smaller, muted fill instead
+        /// of the solid accent) for actions that are not the primary thing on a screen,
+        /// never used for an action's own importance/authorization (that is still the
+        /// Authorization service's job, never a visual choice).</summary>
+        public CogniButton AddSecondaryButton(string label, Action onClick)
+        {
+            var buttonObject = new GameObject("SecondaryButton", typeof(RectTransform));
+            buttonObject.transform.SetParent(Content, false);
+            buttonObject.AddComponent<LayoutElement>().minHeight = 34f; // allow-literal: secondary-button row height, smaller than AddButton's 48px, a layout choice, not a SPEC value
+            buttonObject.AddComponent<CanvasGroup>();
+            var button = buttonObject.AddComponent<CogniButton>();
+            button.Build(label, new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.25f), _textPrimary, null, 0.3f, 13f, flat: true); // allow-literal: muted fill alpha, corner-radius fraction and smaller font, visual-design choices for a secondary action, not SPEC values
+            button.Clicked += () => onClick();
+            return button;
+        }
+
+        /// <summary>User request, 2026-12-18: "Delete must be separate, styled as a danger
+        /// action." A solid-filled button in the caller's own danger color (e.g. the
+        /// design tokens' band-lower red) instead of the ordinary accent blue -- styling
+        /// only; the real admin-only/typed-confirmation gate stays the Authorization
+        /// service's job (CLAUDE.md), never a visual choice.</summary>
+        public CogniButton AddDangerButton(string label, Color dangerColor, Action onClick)
+        {
+            var buttonObject = new GameObject("DangerButton", typeof(RectTransform));
+            buttonObject.transform.SetParent(Content, false);
+            buttonObject.AddComponent<LayoutElement>().minHeight = 48f; // allow-literal: button row height, matching AddButton's own convention, not a SPEC value
+            buttonObject.AddComponent<CanvasGroup>();
+            var button = buttonObject.AddComponent<CogniButton>();
+            button.Build(label, dangerColor, Color.white, null, 0.28f, 16f, flat: true); // allow-literal: corner-radius fraction and font size, matching AddButton's own convention, not SPEC values
+            button.Clicked += () => onClick();
+            return button;
+        }
+
+        /// <summary>User request, 2026-12-18: "patients must look like a list (code, session
+        /// count, last session date), not identical big buttons." Three labelled columns in
+        /// one clickable row, instead of one composed "code - N sessions - date" button
+        /// label -- still the same single AddButton-style click target (SPEC 13.4 "patient
+        /// code list"), just laid out so the three facts actually read as a list.</summary>
+        public CogniButton AddPatientListRow(string code, string sessionCountText, string lastSessionText, Action onClick)
+        {
+            var rowObject = new GameObject("PatientListRow", typeof(RectTransform));
+            rowObject.transform.SetParent(Content, false);
+            rowObject.AddComponent<LayoutElement>().minHeight = 48f; // allow-literal: row height, matching AddButton's own convention, not a SPEC value
+            var rowFill = rowObject.AddComponent<Image>();
+            rowFill.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.2f), 0.2f); // allow-literal: corner-radius fraction, matches CogniButton/AddTextField's own rounding convention, not a SPEC value
+            rowFill.type = Image.Type.Sliced;
+            rowFill.color = new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.12f); // allow-literal: faint row background, a visual-design choice, not a SPEC value
+            var button = rowObject.AddComponent<CogniButton>();
+            // CogniButton.Build() normally also builds its own fill/highlight/shadow/label --
+            // not wanted here (this row has its own three-column layout instead of one
+            // centered label), so only the click behavior is used; the Image above is this
+            // row's targetGraphic-equivalent background instead.
+            button.Clicked += () => onClick();
+
+            var horizontalLayout = rowObject.AddComponent<HorizontalLayoutGroup>();
+            horizontalLayout.padding = new RectOffset(16, 16, 0, 0); // allow-literal: row inner padding, a layout choice, not a SPEC value
+            horizontalLayout.childAlignment = TextAnchor.MiddleLeft;
+            horizontalLayout.childControlWidth = true;
+            horizontalLayout.childControlHeight = true;
+            horizontalLayout.childForceExpandHeight = true;
+
+            AddPatientListColumn(rowObject.transform, code, bold: true, flexibleWidth: 1.4f);
+            AddPatientListColumn(rowObject.transform, sessionCountText, bold: false, flexibleWidth: 1f);
+            AddPatientListColumn(rowObject.transform, lastSessionText, bold: false, flexibleWidth: 1f);
+
+            return button;
+        }
+
+        private void AddPatientListColumn(Transform parent, string text, bool bold, float flexibleWidth)
+        {
+            var columnObject = new GameObject("Column", typeof(RectTransform));
+            columnObject.transform.SetParent(parent, false);
+            var columnText = columnObject.AddComponent<TextMeshProUGUI>();
+            columnText.text = text; // allow-literal: caller-supplied composed value (patient code / count / date), not a literal itself
+            columnText.color = _textPrimary;
+            columnText.fontSize = 16f; // allow-literal: list-row text size, a visual-design choice, not a SPEC value
+            columnText.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            columnObject.AddComponent<LayoutElement>().flexibleWidth = flexibleWidth;
         }
     }
 }

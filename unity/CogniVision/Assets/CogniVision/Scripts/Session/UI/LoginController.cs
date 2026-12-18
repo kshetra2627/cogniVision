@@ -45,14 +45,14 @@ namespace CogniVision.Session.UI
             _keystore = keystore;
             _nowUtcMs = nowUtcMs;
 
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            var textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            var textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandLower = DesignTokensLoader.LoadBandColors(designTokens).Lower;
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, textPrimary, _textSecondary, accent);
+            _screen.Build(panelFill, textPrimary, _textSecondary, accent);
             BuildPasswordStage();
         }
 

@@ -42,8 +42,8 @@ namespace CogniVision.Session.UI
         public void Build(StringTable strings, JsonValue designTokens, SqliteConnection conn, string sessionId, List<SessionComparisonRepository.ComparableSessionRow> candidates)
         {
             _strings = strings;
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            _textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            _textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandColors = DesignTokensLoader.LoadBandColors(designTokens);
@@ -52,7 +52,7 @@ namespace CogniVision.Session.UI
             _candidates = candidates;
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, _textPrimary, _textSecondary, accent);
+            _screen.Build(panelFill, _textPrimary, _textSecondary, accent);
 
             BuildPickerStage();
         }

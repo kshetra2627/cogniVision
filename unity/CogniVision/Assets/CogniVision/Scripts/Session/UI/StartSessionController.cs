@@ -30,18 +30,25 @@ namespace CogniVision.Session.UI
 
         public void Build(StringTable strings, JsonValue designTokens)
         {
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            var textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            var textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             var textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, textPrimary, textSecondary, accent);
+            _screen.Build(panelFill, textPrimary, textSecondary, accent);
 
             _screen.AddHeading(strings.GetRaw("start_session.title"));
 
+            // BLOCKING BUG found 2026-12-18 (Player.log on the real built app): ToggleGroup
+            // has [DisallowMultipleComponent], so the second AddComponent<ToggleGroup>() call
+            // below used to silently fail and return the SAME eye-group instance -- meaning
+            // Assessment/Training were actually sharing one exclusivity group with Left/Right,
+            // so choosing a mode could silently deselect the chosen eye. Each group now lives
+            // on its own dedicated child GameObject.
             _screen.AddRow(strings.GetRaw("start_session.eye_label"), textPrimary, bold: true);
-            var eyeGroup = gameObject.AddComponent<ToggleGroup>();
+            var eyeGroup = new GameObject("EyeToggleGroup").AddComponent<ToggleGroup>();
+            eyeGroup.transform.SetParent(transform, false);
             _leftToggle = _screen.AddToggleRow(strings.GetRaw("start_session.left_option"));
             _leftToggle.group = eyeGroup;
             _rightToggle = _screen.AddToggleRow(strings.GetRaw("start_session.right_option"));
@@ -49,7 +56,8 @@ namespace CogniVision.Session.UI
             _leftToggle.isOn = true;
 
             _screen.AddRow(strings.GetRaw("start_session.mode_label"), textPrimary, bold: true);
-            var modeGroup = gameObject.AddComponent<ToggleGroup>();
+            var modeGroup = new GameObject("ModeToggleGroup").AddComponent<ToggleGroup>();
+            modeGroup.transform.SetParent(transform, false);
             _assessmentToggle = _screen.AddToggleRow(strings.GetRaw("start_session.assessment_option"));
             _assessmentToggle.group = modeGroup;
             _trainingToggle = _screen.AddToggleRow(strings.GetRaw("start_session.training_option"));

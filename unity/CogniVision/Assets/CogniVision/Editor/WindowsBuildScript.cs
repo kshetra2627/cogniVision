@@ -18,6 +18,13 @@ namespace CogniVision.Editor
         [MenuItem("CogniVision/Build Windows (Release)")]
         public static void BuildWindows64()
         {
+            // BLOCKING BUG found 2026-12-18: CogniVision's custom shaders were stripped from
+            // every build (Shader.Find is the only reference anywhere, so the build pipeline
+            // never knew they were needed), leaving the whole live session blank. Applied
+            // here, every build, not just once by hand -- see AlwaysIncludedShadersSetup's
+            // own doc comment for the full story.
+            AlwaysIncludedShadersSetup.EnsureAlwaysIncludedShaders();
+
             string repoRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", ".."));
             string outputDir = System.IO.Path.Combine(repoRoot, "Builds", "Windows");
             string outputExe = System.IO.Path.Combine(outputDir, "CogniVision.exe");

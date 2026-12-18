@@ -34,14 +34,14 @@ namespace CogniVision.Session.UI
             _designTokensForRebuild = designTokens;
             _backupReminderDaysForRebuild = backupReminderDays;
 
-            var (panelLightFill, _) = DesignTokensLoader.LoadPanelLightColors(designTokens);
-            _textPrimary = DesignTokensLoader.LoadTextPrimaryLightColor(designTokens);
+            var (panelFill, _) = DesignTokensLoader.LoadPanelNavyColors(designTokens);
+            _textPrimary = DesignTokensLoader.LoadTextPrimaryDarkColor(designTokens);
             var textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandLower = DesignTokensLoader.LoadBandColors(designTokens).Lower;
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
-            _screen.Build(panelLightFill, _textPrimary, textSecondary, accent);
+            _screen.Build(panelFill, _textPrimary, textSecondary, accent);
 
             _screen.AddHeading(_strings.GetRaw("home.title"));
             _screen.AddButton(_strings.GetRaw("home.new_patient_button"), () => NewPatientRequested?.Invoke());
@@ -56,8 +56,8 @@ namespace CogniVision.Session.UI
             BuildCrashedSessionSection();
             BuildPatientList();
 
-            _screen.AddButton(_strings.GetRaw("home.settings_button"), () => SettingsRequested?.Invoke());
-            _screen.AddButton(_strings.GetRaw("home.logout_button"), () => LogoutRequested?.Invoke());
+            _screen.AddSecondaryButton(_strings.GetRaw("home.settings_button"), () => SettingsRequested?.Invoke());
+            _screen.AddSecondaryButton(_strings.GetRaw("home.logout_button"), () => LogoutRequested?.Invoke());
         }
 
         private void BuildCrashedSessionSection()
@@ -96,10 +96,10 @@ namespace CogniVision.Session.UI
             {
                 string lastSession = p.LastSessionStartedAt.HasValue
                     ? DateTimeOffset.FromUnixTimeMilliseconds(p.LastSessionStartedAt.Value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                    : "-"; // allow-literal: "no session yet" placeholder dash, not user-facing copy text on its own
-                string label = $"{p.PatientId} - {p.SessionCount} sessions - {lastSession}"; // allow-literal: composed from the patient's own code (shown to the clinician by design, SPEC 13.4) and already-computed counts, not a literal itself
+                    : _strings.GetRaw("home.no_session_yet");
+                string sessionCountText = _strings.Render("home.session_count", new System.Collections.Generic.Dictionary<string, object> { ["count"] = p.SessionCount });
                 string patientId = p.PatientId; // captured per-iteration for the closure below
-                _screen.AddButton(label, () => PatientSelected?.Invoke(patientId));
+                _screen.AddPatientListRow(p.PatientId, sessionCountText, lastSession, () => PatientSelected?.Invoke(patientId));
             }
         }
 
