@@ -135,6 +135,7 @@
     "session_quality.low_frame_rate_label": "Low-frame-rate trials",
     "session_quality.scenery_asteroids_label": "Scenery asteroids shown",
     "session_quality.galaxy_label": "Galaxy",
+    "session_quality.galaxy_not_recorded": "not recorded",
     "session_quality.compare_button": "Compare with a prior session",
     "session_quality.back_button": "Back",
 
@@ -148,6 +149,8 @@
     "comparison.this_session_heading": "This session",
     "comparison.prior_session_heading": "Prior session",
     "comparison.back_button": "Back",
+    "comparison.no_report_available": "No report available for this session.",
+    "comparison.galaxy_not_recorded": "not recorded",
 
     "export.disclaimer": "For research/screening-support use only; not a substitute for clinical visual-field testing.",
     "export.plaintext_warning_1": "This file will NOT be encrypted. Anyone who gets the file can read these assessment records. You are responsible for storing it safely and deleting it when no longer needed.",
@@ -214,6 +217,7 @@
     "patient_detail.delete_confirm_button": "Confirm delete",
     "patient_detail.delete_cancel_button": "Cancel",
     "patient_detail.reset_progress_button": "Reset game progress",
+    "patient_detail.quality_pending": "pending",
     "patient_detail.back_button": "Back",
 
     "start_session.title": "Start session",

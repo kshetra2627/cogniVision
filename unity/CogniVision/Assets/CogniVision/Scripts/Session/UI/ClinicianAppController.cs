@@ -410,7 +410,9 @@ namespace CogniVision.Session.UI
             // SPEC 13.4 "Scenery asteroids shown" is the count of completed passes, never
             // inferred from stray presses during them.
             int sceneryShown = CountGameplayEvents(sessionId, "scenery_asteroid");
-            string galaxy = GameplaySessionRepository.GetGalaxyId(_conn, sessionId) ?? "-"; // allow-literal: no-data marker, not clinical/diagnostic language
+            // HUMAN_CHECKS bug fix, 2026-12-19: "no '- -' placeholders anywhere" -- a real
+            // word reads correctly as a no-data state, not as unfinished/broken UI.
+            string galaxy = GameplaySessionRepository.GetGalaxyId(_conn, sessionId) ?? _strings.GetRaw("session_quality.galaxy_not_recorded");
 
             var qualityConfig = config.AsObject()["quality"].AsObject();
             var model = SessionQualityViewModel.Build(trials, events, context.EarlyExit, sceneryShown, galaxy,

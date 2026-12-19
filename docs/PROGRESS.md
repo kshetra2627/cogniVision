@@ -67,11 +67,19 @@ to `app_settings.json` live (new `ClinicianContactSettingsService`). Full detail
 EditMode (6 new UI tests + 2 new service tests), 53/53 PlayMode, 128/128 pytest, no drift,
 hardcoding clean.
 
-**Next up: rest of PART B** (no "- -" placeholders anywhere; continue the UI redesign to
-match the reference image (glowing panels, rich space scene, stat tiles, direction bars,
-circular field map, patient flow); then off-screen 1920x1080 screenshots + step-report
-comparison), then full suite + rebuild + commit (once the user says "done testing") + resume
-Step 16 + a fresh 20-December estimate.
+**No "- -" placeholders, done 2026-12-19 (this session), committed, not yet rebuilt:**
+found and fixed the literal cause (`PatientDetailController`'s null `QualityFlag` fallback
+landing next to the row's own `" - "` separator) plus two more bare-dash fallbacks
+(`SessionComparisonController`, `ClinicianAppController.ShowSessionQuality`) replaced with
+real words/sentences. Full detail:
+`docs/step_reports/human_checks_part_b_no_double_dash_placeholders_2026-12-19.md`. Suites:
+388/388 EditMode (1 new regression test), 53/53 PlayMode, no drift, hardcoding clean.
+
+**Next up: rest of PART B** (continue the UI redesign to match the reference image
+(glowing panels, rich space scene, stat tiles, direction bars, circular field map, patient
+flow); then off-screen 1920x1080 screenshots + step-report comparison), then full suite +
+rebuild + commit (once the user says "done testing") + resume Step 16 + a fresh 20-December
+estimate.
 
 ## HANDOFF NOTE (2026-12-18, later)
 

@@ -2,6 +2,20 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-19 (later still) — No "- -" placeholders
+
+HUMAN_CHECKS PART B item 6: "no '- -' placeholders anywhere." Found the literal cause --
+`PatientDetailController`'s session row composes several `" - "`-separated fields in one
+string, and a freshly created session's not-yet-computed `QualityFlag` fell back to a bare
+`"-"`, landing right next to the line's own separator and reading as a doubled dash
+("quality - - report ..."). Fixed with a real word (`patient_detail.quality_pending`,
+"pending") instead of a bare-dash fallback; while auditing every other bare-dash no-data
+fallback in the clinician UI, replaced two more in `SessionComparisonController`/
+`ClinicianAppController.ShowSessionQuality` (a missing report, a session with no recorded
+galaxy) with real sentences/words for the same reason, even though neither was literally
+doubled. New `PatientDetailControllerTests.cs` asserts no rendered row ever contains the
+literal substring `"- -"`.
+
 ## 2026-12-19 (later) — Settings redesign: sectioned, Restore, accounts list, editable
 clinician contact
 

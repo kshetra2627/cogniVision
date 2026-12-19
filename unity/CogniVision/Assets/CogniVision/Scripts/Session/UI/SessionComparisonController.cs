@@ -71,7 +71,7 @@ namespace CogniVision.Session.UI
                 _screen.AddRow(_strings.GetRaw("comparison.pick_a_session"), _textPrimary);
                 foreach (var candidate in _candidates)
                 {
-                    string label = $"{_strings.GetRaw("comparison.session_label")} {FormatDate(candidate.StartedAt)} ({candidate.GalaxyId ?? "-"})"; // allow-literal: composed from an already-looked-up label and already-computed date/galaxy, not user-facing copy text on its own
+                    string label = $"{_strings.GetRaw("comparison.session_label")} {FormatDate(candidate.StartedAt)} ({candidate.GalaxyId ?? _strings.GetRaw("comparison.galaxy_not_recorded")})"; // allow-literal: composed from an already-looked-up label and already-computed date/galaxy, not user-facing copy text on its own
                     _screen.AddButton(label, () => BuildComparisonStage(candidate));
                 }
             }
@@ -99,7 +99,10 @@ namespace CogniVision.Session.UI
             string reportJson = SessionReportRepository.GetReportJson(_conn, sessionId);
             if (reportJson == null)
             {
-                _screen.AddRowTo(cardRt, "-", _textSecondary); // allow-literal: no-data marker, not clinical/diagnostic language
+                // HUMAN_CHECKS bug fix, 2026-12-19: "no '- -' placeholders anywhere" -- a
+                // bare "-" placeholder reads as unfinished/broken UI rather than a real
+                // no-data state; a real sentence says the same thing clearly.
+                _screen.AddRowTo(cardRt, _strings.GetRaw("comparison.no_report_available"), _textSecondary);
                 return;
             }
 
@@ -108,7 +111,7 @@ namespace CogniVision.Session.UI
             var model = ResultsDashboardViewModel.Build(report, null, withinVisitWindow: false, betweenEyeDiffMin,
                 missionCompleted: true, missionStatusKnown: true, reportFailed: false);
 
-            string galaxy = GameplaySessionRepository.GetGalaxyId(_conn, sessionId) ?? "-"; // allow-literal: no-data marker, not clinical/diagnostic language
+            string galaxy = GameplaySessionRepository.GetGalaxyId(_conn, sessionId) ?? _strings.GetRaw("comparison.galaxy_not_recorded");
             _screen.AddRowTo(cardRt, $"{_strings.GetRaw("session_quality.galaxy_label")}: {galaxy}", _textSecondary); // allow-literal: "label: value" composition, not user-facing copy text on its own
             _screen.AddRowTo(cardRt, FormatPercentLabel(_strings.GetRaw("dashboard.trial_stats_detection_rate_label"), model.TrialStats.OverallDetectionRate), _textPrimary);
             _screen.AddRowTo(cardRt, FormatMsLabel(_strings.GetRaw("dashboard.trial_stats_mean_rt_label"), model.TrialStats.MeanRtMs), _textPrimary);

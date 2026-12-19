@@ -95,7 +95,12 @@ namespace CogniVision.Session.UI
             foreach (var s in sessions)
             {
                 string date = DateTimeOffset.FromUnixTimeMilliseconds(s.StartedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                string line = $"{date} - {s.Mode} - {s.Eye} - {s.Status} - quality {s.QualityFlag ?? "-"} - report {s.ReportStatus}"; // allow-literal: composed from already-computed session fields, not a literal itself
+                // HUMAN_CHECKS bug fix, 2026-12-19: "no '- -' placeholders anywhere" -- a
+                // bare "-" next to this line's own " - " field separators read as a doubled
+                // dash ("quality - - report ...") when QualityFlag was null (session not yet
+                // analyzed). A real word reads correctly next to the separator either way.
+                string qualityText = s.QualityFlag ?? _strings.GetRaw("patient_detail.quality_pending");
+                string line = $"{date} - {s.Mode} - {s.Eye} - {s.Status} - quality {qualityText} - report {s.ReportStatus}"; // allow-literal: composed from already-computed session fields, not a literal itself
                 _screen.AddRow(line, _textPrimary);
                 // BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): this button only existed
                 // when report_status == "ok", so a session whose report failed had NO way

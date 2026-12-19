@@ -126,6 +126,7 @@ namespace CogniVision.Generated
         public const string SESSION_QUALITY_LOW_FRAME_RATE_LABEL = "session_quality.low_frame_rate_label";
         public const string SESSION_QUALITY_SCENERY_ASTEROIDS_LABEL = "session_quality.scenery_asteroids_label";
         public const string SESSION_QUALITY_GALAXY_LABEL = "session_quality.galaxy_label";
+        public const string SESSION_QUALITY_GALAXY_NOT_RECORDED = "session_quality.galaxy_not_recorded";
         public const string SESSION_QUALITY_COMPARE_BUTTON = "session_quality.compare_button";
         public const string SESSION_QUALITY_BACK_BUTTON = "session_quality.back_button";
         public const string DASHBOARD_VIEW_QUALITY_BUTTON = "dashboard.view_quality_button";
@@ -137,6 +138,8 @@ namespace CogniVision.Generated
         public const string COMPARISON_THIS_SESSION_HEADING = "comparison.this_session_heading";
         public const string COMPARISON_PRIOR_SESSION_HEADING = "comparison.prior_session_heading";
         public const string COMPARISON_BACK_BUTTON = "comparison.back_button";
+        public const string COMPARISON_NO_REPORT_AVAILABLE = "comparison.no_report_available";
+        public const string COMPARISON_GALAXY_NOT_RECORDED = "comparison.galaxy_not_recorded";
         public const string EXPORT_DISCLAIMER = "export.disclaimer";
         public const string EXPORT_PLAINTEXT_WARNING_1 = "export.plaintext_warning_1";
         public const string EXPORT_PLAINTEXT_WARNING_2 = "export.plaintext_warning_2";
@@ -197,6 +200,7 @@ namespace CogniVision.Generated
         public const string PATIENT_DETAIL_DELETE_CONFIRM_BUTTON = "patient_detail.delete_confirm_button";
         public const string PATIENT_DETAIL_DELETE_CANCEL_BUTTON = "patient_detail.delete_cancel_button";
         public const string PATIENT_DETAIL_RESET_PROGRESS_BUTTON = "patient_detail.reset_progress_button";
+        public const string PATIENT_DETAIL_QUALITY_PENDING = "patient_detail.quality_pending";
         public const string PATIENT_DETAIL_BACK_BUTTON = "patient_detail.back_button";
         public const string START_SESSION_TITLE = "start_session.title";
         public const string START_SESSION_EYE_LABEL = "start_session.eye_label";

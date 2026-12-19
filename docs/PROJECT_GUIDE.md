@@ -171,6 +171,13 @@ plaintext export, and an admin-editable clinician contact (new
 unwired before this. Full detail:
 `docs/step_reports/human_checks_part_b_settings_redesign_2026-12-19.md`. Also committed,
 not yet rebuilt, same reason.
+
+**No "- -" placeholders, 2026-12-19 (same session):** the literal cause was
+`PatientDetailController`'s null-`QualityFlag` fallback landing next to the session row's
+own `" - "` field separator; fixed there and in two other bare-dash fallbacks
+(`SessionComparisonController`, `ClinicianAppController.ShowSessionQuality`). Full detail:
+`docs/step_reports/human_checks_part_b_no_double_dash_placeholders_2026-12-19.md`. Also
+committed, not yet rebuilt, same reason.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
