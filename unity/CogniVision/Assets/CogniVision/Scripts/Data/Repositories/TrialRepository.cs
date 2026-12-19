@@ -80,6 +80,32 @@ namespace CogniVision.Data.Repositories
             return (long)cmd.ExecuteScalar();
         }
 
+        /// <summary>SPEC 16.4/16.3: "Python analysis fails... dashboard shows live counts
+        /// from Trial rows." Only the fields that feed that live-counts computation
+        /// (CogniVision.Analysis.ReportStatistics.ComputeReportCore, in the Session layer
+        /// that can see both this assembly and Analysis) -- every other TrialRecord field
+        /// stays at its default, since this is a read path, not a write one.</summary>
+        public static List<TrialRecord> ListForLiveStats(SqliteConnection connection, string sessionId)
+        {
+            var result = new List<TrialRecord>();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT region, trial_validity, response_validity, detected, reaction_time_ms FROM Trial WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(new TrialRecord
+                {
+                    Region = reader.GetString(0),
+                    TrialValidity = reader.GetString(1),
+                    ResponseValidity = reader.GetString(2),
+                    Detected = reader.GetInt64(3) == 1, // allow-literal: SQLite stores the detected CHECK(0,1) column as an integer, not a tunable value
+                    ReactionTimeMs = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4), // allow-literal: SELECT column ordinal, not a tunable value
+                });
+            }
+            return result;
+        }
+
         /// <summary>SPEC 16.4 crash recovery: ended_at is the time of the last committed
         /// row. Returns null if no trial was committed before the crash.</summary>
         public static long? FindLastCommittedTimestamp(SqliteConnection connection, string sessionId)

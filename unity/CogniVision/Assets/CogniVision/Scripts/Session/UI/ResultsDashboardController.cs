@@ -128,15 +128,45 @@ namespace CogniVision.Session.UI
             if (card.ShowLaptopLimitationSentence) _screen.AddRowTo(cardRt, _strings.GetRaw("screening.laptop_limitation"), _textSecondary, fontSize: 12f); // allow-literal: laptop-limitation sentence is deliberately small text, a visual-design choice
         }
 
+        /// <summary>User request, 2026-12-18 (reference image): "stat tiles (total trials,
+        /// detected, missed, detection rate)". "Valid trials" is this view-model's own name
+        /// for the headline trial count (invalid trials are deliberately excluded from every
+        /// Assessment Report statistic, SPEC 16) -- the tile keeps that exact number and
+        /// label, just in tile form, rather than inventing a separate "total including
+        /// invalid" count nothing here computes. Late responses and reaction times stay as
+        /// plain rows below: real numbers, just not reference-image "headline" ones.</summary>
         private void AddTrialStats(ResultsDashboardViewModel.TrialStats stats)
         {
-            _screen.AddRow(FormatCount(_strings.GetRaw("dashboard.trial_stats_valid_label"), stats.ValidTrials), _textPrimary);
-            _screen.AddRow(FormatCount(_strings.GetRaw("dashboard.trial_stats_detected_label"), stats.DetectedTrials), _textPrimary);
-            _screen.AddRow(FormatCount(_strings.GetRaw("dashboard.trial_stats_missed_label"), stats.MissedTrials), _textPrimary);
+            AddStatTilesRow(
+                (_strings.GetRaw("dashboard.trial_stats_valid_label"), stats.ValidTrials.ToString(CultureInfo.InvariantCulture)),
+                (_strings.GetRaw("dashboard.trial_stats_detected_label"), stats.DetectedTrials.ToString(CultureInfo.InvariantCulture)),
+                (_strings.GetRaw("dashboard.trial_stats_missed_label"), stats.MissedTrials.ToString(CultureInfo.InvariantCulture)),
+                (_strings.GetRaw("dashboard.trial_stats_detection_rate_label"), FormatPercent(stats.OverallDetectionRate)));
+
             _screen.AddRow(FormatCount(_strings.GetRaw("dashboard.trial_stats_late_label"), stats.LateTrials), _textPrimary);
-            _screen.AddRow(FormatPercentLabel(_strings.GetRaw("dashboard.trial_stats_detection_rate_label"), stats.OverallDetectionRate), _textPrimary);
             _screen.AddRow(FormatMsLabel(_strings.GetRaw("dashboard.trial_stats_mean_rt_label"), stats.MeanRtMs), _textPrimary);
             _screen.AddRow(FormatMsLabel(_strings.GetRaw("dashboard.trial_stats_median_rt_label"), stats.MedianRtMs), _textPrimary);
+        }
+
+        private void AddStatTilesRow(params (string label, string value)[] tiles)
+        {
+            var rowObject = new GameObject("StatTilesRow", typeof(RectTransform));
+            rowObject.transform.SetParent(_screen.Content, false);
+            rowObject.AddComponent<LayoutElement>().minHeight = 72f; // allow-literal: stat-tile row height, a layout choice, not a SPEC value
+            var layout = rowObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 8f; // allow-literal: gap between stat tiles, a layout choice, not a SPEC value
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
+
+            foreach (var (label, value) in tiles)
+            {
+                var cardRt = _screen.AddCard(_bandColors.None); // allow-literal: neutral tile background (no band meaning for a plain trial count), not a SPEC color choice
+                cardRt.SetParent(rowObject.transform, false);
+                _screen.AddRowTo(cardRt, value, _textPrimary, fontSize: 28f, bold: true);
+                _screen.AddRowTo(cardRt, label, _textSecondary, fontSize: 12f);
+            }
         }
 
         private void AddDirectionBars(List<ResultsDashboardViewModel.DirectionBar> bars)

@@ -147,6 +147,14 @@ namespace CogniVision.Tests.PlayMode
                 waited += Time.deltaTime;
             }
             Assert.That(raised, Is.True, "GameplayShouldStart must fire once the real countdown elapses");
+
+            // BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): the Countdown overlay never
+            // used to hide itself once this fired -- "GET READY 0" stayed on screen,
+            // bouncing, over the fixation area for the rest of the session.
+            var countdownScreen = _flow.transform.Find("CountdownScreen");
+            Assert.That(countdownScreen, Is.Not.Null, "expected a CountdownScreen child GameObject to exist.");
+            Assert.That(countdownScreen.gameObject.activeSelf, Is.False,
+                "the countdown overlay must be gone once gameplay actually starts -- nothing may cover the fixation area during a trial.");
         }
 
         [UnityTest]

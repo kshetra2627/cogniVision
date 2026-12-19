@@ -25,6 +25,50 @@ It is fully offline — no analytics, crash reporting, or other telemetry leaves
 2. Output: `Builds\Windows\CogniVision.exe` (plus `CogniVision_Data\`, `UnityPlayer.dll`, etc.
    in the same folder — copy the whole folder to move the build).
 
+## Setting up the analysis environment (needed for real Results)
+
+SPEC §2.4: "Python executable and script paths come from config" (`analysis.python_path`,
+`analysis.script_path` in `assessment_laptop.json`) — this is deliberately a per-machine
+setting, not hardcoded, because a real clinic deployment chooses its own Python location.
+For this repo/machine, the shipped default already points at the dedicated venv this repo
+keeps at `analysis/.venv`:
+
+1. One-time setup (already done in this repo; repeat only on a machine that doesn't have
+   it yet):
+   ```
+   cd analysis
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+   (`sqlcipher3`/`sqlcipher3-binary`, `cryptography`, `matplotlib`, `pytest` — SPEC §2.2.)
+2. `assessment_laptop.json`'s `analysis` block is `{"python_path":
+   "../../analysis/.venv/Scripts/python.exe", "script_path": "../../analysis/analyze.py",
+   "timeout_s": 60}` — both paths are relative to `Builds\Windows\` (where the real `.exe`'s
+   own working directory is when double-clicked), two levels up to the repo root, then into
+   `analysis\`. **If `analyze.py` ever fails with "file not found" instead of a real Python
+   error, this is almost certainly a machine/working-directory mismatch, not a code bug** --
+   confirm `analysis/.venv/Scripts/python.exe` actually exists at that relative path from
+   wherever the real `.exe` is being run from.
+3. **Existing installs on this machine already have the OLD config (bare `"python"`, which
+   silently failed if the system PATH's own `python` lacks `sqlcipher3`/`cryptography`/
+   `matplotlib`) copied into `<data_dir>/config/assessment_laptop.json` and admin-approved
+   --SPEC §17.8's config-integrity system only copies the shipped default into `<data_dir>`
+   when that file does not already exist there, so this fix does not retroactively reach an
+   existing install.** A brand-new install (no existing `<data_dir>`) gets the fixed default
+   automatically. To get the fix on an existing install: either start over with a fresh
+   install (delete that Windows account/profile's `%AppData%\LocalLow\CogniVision Team\
+   CogniVision\` data, or use a different Windows account per §22.1's own clean-install
+   checklist), or manually edit `<data_dir>/config/assessment_laptop.json`'s `analysis`
+   block to the same values above and re-approve it the next time Settings/System Check
+   detects the change (the app's own config-tamper/approval flow, SPEC §17.8) -- never edit
+   it and expect the app to just accept it silently.
+4. Even when analysis genuinely cannot run at all (venv missing, Python crashes, or
+   `[!] Analysis engine available` shows as a warning on System Check), SPEC §16.3/§16.4
+   still requires the Results Dashboard to open and show live counts computed directly from
+   Trial rows in C# (no Python involved) -- `LiveResultsFallback.cs`, wired into every
+   session's "View results" button regardless of `report_status`. Retry re-runs the real
+   Python analysis from the same button.
+
 ## How to run it
 
 Double-click `CogniVision.exe`. First launch on a machine creates its data folder at

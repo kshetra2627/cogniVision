@@ -13,7 +13,9 @@
 
     "patient.button.start": "START",
     "patient.button.continue": "CONTINUE",
+    "patient.welcome.brand": "CogniVision",
     "patient.welcome.title": "SPACE ESCAPE",
+    "patient.welcome.tagline": "See · Detect · Explore",
     "patient.galaxy_selection.locked_hint": "Finish the previous mission to unlock",
     "patient.galaxy_selection.change_ship": "Change ship",
     "patient.briefing.controls_reminder": "Look at the centre. Press SPACE when you see a space rock.",

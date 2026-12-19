@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using CogniVision.Core.Strings;
 using CogniVision.Core.Json;
 using CogniVision.Input;
@@ -27,8 +28,9 @@ namespace CogniVision.Session.UI
     ///
     /// Visual-polish items deliberately deferred within this step, tracked in DECISIONS.md
     /// (same honest-deferral pattern as SpatialPanel's background blur): Instructions' three
-    /// steps are text-only for now (section 14.1's icon asset pipeline does not exist yet);
-    /// the galaxy-card arc layout (section 14.2's focus-push/scale/arc math) is implemented
+    /// steps now each show a small procedurally-drawn icon (2026-12-18, see
+    /// ProceduralUiTextures.BuildCrosshairIcon's own doc comment) rather than a bare number
+    /// prefix; the galaxy-card arc layout (section 14.2's focus-push/scale/arc math) is implemented
     /// for the general case but only ever renders a single centered card right now, because
     /// the catalog has exactly one galaxy until Step 16/18 add more.
     ///
@@ -67,6 +69,7 @@ namespace CogniVision.Session.UI
         private double _calibrationSuccessDisplayMs;
         private float _countdownTimer;
         private int _countdownValueShown;
+        private bool _gameplayStartInvoked;
         private float _calibrationSuccessTimer;
         private bool _calibrationArmed;
 
@@ -190,6 +193,14 @@ namespace CogniVision.Session.UI
             }
         }
 
+        /// <summary>BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): this never used to hide
+        /// the Countdown screen or stop re-firing once it reached zero -- "GET READY 0"
+        /// stayed on screen, bouncing, for the rest of the session, and GameplayShouldStart
+        /// fired every single frame from then on (harmless only because
+        /// ProductionSessionController unsubscribes after the first call). The scenery "rock
+        /// over GET READY" report was the same bug's downstream symptom: gameplay (and
+        /// Scenery Director) had genuinely already started underneath the stuck overlay,
+        /// which was simply never told to get out of the way.</summary>
         private void UpdateCountdown()
         {
             _countdownTimer += Time.deltaTime;
@@ -199,8 +210,10 @@ namespace CogniVision.Session.UI
                 _countdownValueShown = remaining;
                 SetCountdownNumber(remaining);
             }
-            if (remaining < 0)
+            if (remaining < 0 && !_gameplayStartInvoked)
             {
+                _gameplayStartInvoked = true;
+                HideAll();
                 GameplayShouldStart?.Invoke();
             }
         }
@@ -238,8 +251,13 @@ namespace CogniVision.Session.UI
 
         private void BuildWelcomeScreen()
         {
+            // User request, 2026-12-18 (reference image): "Welcome (CogniVision / SPACE
+            // ESCAPE title, tagline, START)" -- the brand line and tagline are new; the
+            // title and button already matched.
             var (root, panel) = CreateScreen("WelcomeScreen", widthM: 1.0, heightM: 0.6); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddHeading(panel.Content, _strings.GetRaw("patient.welcome.title"), TextAlignmentOptions.Center, 0f, 1f, 0.45f, 1f);
+            AddBodyText(panel.Content, _strings.GetRaw("patient.welcome.brand"), TextAlignmentOptions.Center, 0f, 1f, 0.85f, 1f, _textSecondary);
+            AddHeading(panel.Content, _strings.GetRaw("patient.welcome.title"), TextAlignmentOptions.Center, 0f, 1f, 0.55f, 0.85f);
+            AddBodyText(panel.Content, _strings.GetRaw("patient.welcome.tagline"), TextAlignmentOptions.Center, 0f, 1f, 0.35f, 0.5f, _textSecondary);
             AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.GalaxySelection));
             _screenRoots[State.Welcome] = root;
         }
@@ -264,14 +282,43 @@ namespace CogniVision.Session.UI
             _screenRoots[State.MissionBriefing] = root;
         }
 
+        /// <summary>User request, 2026-12-18 (reference image): "How to play (3 drawn icon
+        /// steps: look at the centre, see an asteroid, press the button)" -- each step now
+        /// shows a small procedurally-drawn icon beside its text instead of a bare number
+        /// prefix (CLAUDE.md: drawn icons only, never emoji).</summary>
         private void BuildInstructionsScreen()
         {
             var (root, panel) = CreateScreen("InstructionsScreen", widthM: 1.2, heightM: 0.7); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddBodyText(panel.Content, "1. " + _strings.GetRaw("patient.instructions.step1"), TextAlignmentOptions.Center, 0f, 1f, 0.75f, 0.92f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
-            AddBodyText(panel.Content, "2. " + _strings.GetRaw("patient.instructions.step2"), TextAlignmentOptions.Center, 0f, 1f, 0.58f, 0.75f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
-            AddBodyText(panel.Content, "3. " + _strings.GetRaw("patient.instructions.step3"), TextAlignmentOptions.Center, 0f, 1f, 0.41f, 0.58f, _textPrimary); // allow-literal: step-number prefix, not a SPEC-tunable value
+            AddIconedStep(panel.Content, ProceduralUiTextures.BuildCrosshairIcon(), _rimColor, _strings.GetRaw("patient.instructions.step1"), 0.75f, 0.92f);
+            AddIconedStep(panel.Content, ProceduralUiTextures.BuildDonutWedgeFill(0f, 360f, 0f, 0.9f), _textSecondary, _strings.GetRaw("patient.instructions.step2"), 0.58f, 0.75f);
+            AddIconedStep(panel.Content, ProceduralUiTextures.BuildRoundedRectFill(0.4f), _rimColor, _strings.GetRaw("patient.instructions.step3"), 0.41f, 0.58f);
             AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.Calibration));
             _screenRoots[State.Instructions] = root;
+        }
+
+        private void AddIconedStep(RectTransform parent, Texture2D iconTexture, Color iconColor, string text, float anchorMinY, float anchorMaxY)
+        {
+            var rowObject = new GameObject("IconedStep", typeof(RectTransform));
+            rowObject.transform.SetParent(parent, false);
+            var rowRt = (RectTransform)rowObject.transform;
+            rowRt.anchorMin = new Vector2(0.1f, anchorMinY); // allow-literal: row side margin as a fraction of panel width, a layout choice, not a SPEC value
+            rowRt.anchorMax = new Vector2(0.9f, anchorMaxY); // allow-literal: row side margin as a fraction of panel width, a layout choice, not a SPEC value
+            rowRt.offsetMin = Vector2.zero;
+            rowRt.offsetMax = Vector2.zero;
+
+            var iconObject = new GameObject("Icon", typeof(RectTransform));
+            iconObject.transform.SetParent(rowObject.transform, false);
+            var iconRt = (RectTransform)iconObject.transform;
+            iconRt.anchorMin = new Vector2(0f, 0.1f); // allow-literal: icon column proportions within the row, a layout choice, not a SPEC value
+            iconRt.anchorMax = new Vector2(0.18f, 0.9f); // allow-literal: icon column proportions within the row, a layout choice, not a SPEC value
+            iconRt.offsetMin = Vector2.zero;
+            iconRt.offsetMax = Vector2.zero;
+            var iconImage = iconObject.AddComponent<Image>();
+            iconImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(iconTexture, 0f); // allow-literal: no 9-slice border needed, this icon is never stretched beyond its own aspect ratio
+            iconImage.color = iconColor;
+            iconImage.raycastTarget = false;
+
+            AddText(rowObject.transform as RectTransform, "Label", text, TextAlignmentOptions.MidlineLeft, 0.24f, 1f, 0f, 1f, _textPrimary, (float)_bodyFontPx);
         }
 
         private void BuildCalibrationScreen()
@@ -421,6 +468,7 @@ namespace CogniVision.Session.UI
             {
                 _countdownTimer = 0f;
                 _countdownValueShown = _countdownSeconds;
+                _gameplayStartInvoked = false;
                 SetCountdownNumber(_countdownSeconds);
             }
         }

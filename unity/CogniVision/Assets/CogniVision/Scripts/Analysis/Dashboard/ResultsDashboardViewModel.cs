@@ -198,7 +198,11 @@ namespace CogniVision.Analysis.Dashboard
             return model;
         }
 
-        private static QualityBadge ParseQuality(string flag)
+        /// <summary>Public: also used by LiveResultsFallback.cs (SPEC 16.3/16.4 "Python
+        /// analysis fails... dashboard shows live counts from Trial rows"), which builds a
+        /// Model directly from Session/Trial rows instead of a report_json, and needs the
+        /// exact same flag-to-badge mapping, never a second implementation.</summary>
+        public static QualityBadge ParseQuality(string flag)
         {
             switch (flag)
             {

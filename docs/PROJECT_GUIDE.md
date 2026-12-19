@@ -144,6 +144,15 @@ Settings > Graphics > Always Included Shaders, automatically, every build; new E
 regression test checks this directly (the real root cause is invisible to any PlayMode
 test, since the Editor never strips shaders). Full detail: `docs/DECISIONS.md` 2026-12-18
 (third entry), `docs/step_reports/human_checks_fix_shader_stripping_2026-12-18.md`.
+
+**A real full session on the built player surfaced four more bugs 2026-12-19:** the
+Countdown overlay never hid itself (stayed bouncing over every trial); "report failed"
+sessions had no way to open anything (fixed with the SPEC-required C# live-counts
+fallback, `LiveResultsFallback.cs`, when analysis can't run); and every text field's typed
+text was invisible (white on white, from a stale pre-redesign fill color). Full detail:
+`docs/DECISIONS.md` 2026-12-19, `docs/step_reports/
+human_checks_fix_countdown_report_fields_2026-12-19.md`. Committed but not yet rebuilt --
+the user was actively testing the previous build.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

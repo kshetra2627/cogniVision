@@ -415,21 +415,31 @@ namespace CogniVision.Session.UI
         /// SPEC 17.1/17.5 never asks for anything fancier than that.</summary>
         public TMP_InputField AddTextField(string placeholder, bool isPassword = false)
         {
+            // BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): the field kept a hardcoded
+            // Color.white fill from before the dark-theme redesign, while the typed text
+            // inside it used _textPrimary -- white, under the dark theme -- making every
+            // field's own typed text invisible (white on white). The fill is now a dark
+            // translucent tint consistent with every other dark panel/card in this theme,
+            // so white text reads correctly again. Also adds a persistent label above the
+            // field (user request, 2026-12-19: "add a visible label above every field") --
+            // the placeholder text doubles as that label, so no call site needs to change.
+            AddRow(placeholder, _textSecondary, fontSize: 12f);
+
             var fieldObject = new GameObject("TextField", typeof(RectTransform));
             fieldObject.transform.SetParent(Content, false);
             fieldObject.AddComponent<LayoutElement>().minHeight = 40f; // allow-literal: text field row height, a layout choice, not a SPEC value
 
             var background = fieldObject.AddComponent<Image>();
-            background.color = Color.white;
+            background.color = new Color(0f, 0f, 0f, 0.3f); // allow-literal: dark translucent field fill, consistent with every other dark panel/card in this theme, a visual-design choice not a SPEC value
             background.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.2f), 0.2f); // allow-literal: corner-radius fraction, matches CogniButton's own rounding convention, not a SPEC value
             background.type = Image.Type.Sliced;
 
-            // HUMAN_CHECKS bug fix, 2026-12-17: a borderless pure-white field on the panel's
-            // own near-white fill read as an unbounded, "unfinished"-looking box with no
-            // visible edge. A thin border (text-secondary at low alpha, not a new invented
-            // color) gives the field a clear boundary, the same purpose panel-light.border
-            // serves for SpatialPanel -- not threaded through here since every
-            // ClinicianScrollScreen caller would need a new Build() parameter for one color.
+            // HUMAN_CHECKS bug fix, 2026-12-17: a borderless field read as an unbounded,
+            // "unfinished"-looking box with no visible edge. A thin border (text-secondary
+            // at low alpha, not a new invented color) gives the field a clear boundary, the
+            // same purpose panel-light.border serves for SpatialPanel -- not threaded
+            // through here since every ClinicianScrollScreen caller would need a new
+            // Build() parameter for one color.
             var borderObject = new GameObject("Border", typeof(RectTransform));
             borderObject.transform.SetParent(fieldObject.transform, false);
             var borderRt = (RectTransform)borderObject.transform;

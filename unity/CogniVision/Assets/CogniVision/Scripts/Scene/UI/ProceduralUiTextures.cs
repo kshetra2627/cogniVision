@@ -194,6 +194,37 @@ namespace CogniVision.Scene.UI
             return tex;
         }
 
+        /// <summary>User request, 2026-12-18 (reference image): "How to play (3 drawn icon
+        /// steps: look at the centre, see an asteroid, press the button)". A ring with a
+        /// thin cross through its center -- the same fixation-target shape
+        /// FixationTarget.cs draws during a real session, reduced to a simple flat icon
+        /// here (CLAUDE.md: drawn icons only, never emoji or imported art).</summary>
+        public static Texture2D BuildCrosshairIcon()
+        {
+            var tex = NewTexture();
+            float half = TextureSize / 2f;
+            float ringInnerPx = half * 0.62f; // allow-literal: icon ring proportions, a visual-design choice, not a SPEC value
+            float ringOuterPx = half * 0.82f; // allow-literal: icon ring proportions, a visual-design choice, not a SPEC value
+            float armHalfLengthPx = half * 0.4f; // allow-literal: icon cross-arm length, a visual-design choice, not a SPEC value
+            float armHalfThicknessPx = 1.5f; // allow-literal: icon cross-arm thickness, a visual-design choice, not a SPEC value
+
+            for (int y = 0; y < TextureSize; y++)
+            {
+                for (int x = 0; x < TextureSize; x++)
+                {
+                    float px = x + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
+                    float py = y + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
+                    float r = Mathf.Sqrt(px * px + py * py);
+                    bool onRing = r >= ringInnerPx && r <= ringOuterPx;
+                    bool onCross = (Mathf.Abs(px) <= armHalfThicknessPx && Mathf.Abs(py) <= armHalfLengthPx) ||
+                                   (Mathf.Abs(py) <= armHalfThicknessPx && Mathf.Abs(px) <= armHalfLengthPx);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, (onRing || onCross) ? 1f : 0f));
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
         public static Sprite ToNineSlicedSprite(Texture2D texture, float borderFraction)
         {
             float border = texture.width * Mathf.Clamp01(borderFraction);

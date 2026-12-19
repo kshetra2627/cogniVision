@@ -2,6 +2,66 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-19 — BLOCKING BUGS found by a real full right-eye assessment run
+
+User's HUMAN_CHECKS report, build after the shader-stripping fix: "GET READY 0" never
+disappeared and stayed bouncing over the fixation area for the whole session; a scenery
+rock rendered on top of it during the countdown; the completed session showed "report
+failed" with no way to open it; typed text in every field was invisible (white on white).
+
+**1/2. The Countdown overlay never hid itself, and re-invoked GameplayShouldStart every
+single frame forever.** `PatientFlowController.UpdateCountdown()` called
+`GameplayShouldStart?.Invoke()` once `remaining < 0` but never called `HideAll()` and never
+guarded against calling it again next frame (harmless only because
+`ProductionSessionController` unsubscribes after the first call). The scenery "rock over
+GET READY" report was this SAME bug's downstream symptom, not a second bug: gameplay (and
+Scenery Director) had genuinely already started underneath the stuck overlay, which was
+simply never told to get out of the way. Fixed with a `_gameplayStartInvoked` guard +
+`HideAll()`; new assertion in the existing
+`PatientFlowControllerTests.Countdown_RaisesGameplayShouldStart_AfterRealSeconds` test
+confirms the Countdown screen GameObject is inactive once gameplay starts. Confirmed
+failing (52/53) with the fix disabled, passing (53/53) restored.
+
+**3. "Report failed", and sessions were plain text lines with no way to open anything.**
+Three compounding problems, all fixed together:
+   - `analysis.python_path` was `"python"` (a bare PATH lookup) and `analysis.script_path`
+     was `"../analysis/analyze.py"` (one `..` short for the real working directory, which
+     is `Builds\Windows\` when the shipped `.exe` is double-clicked, not the repo root) --
+     SPEC §2.4's own example config literally has these exact values, meant for whatever
+     dev/Editor context that example was written for, not this machine's real build. Fixed
+     to `"../../analysis/.venv/Scripts/python.exe"` / `"../../analysis/analyze.py"`,
+     matching this repo's layout, documented in `docs/DEMO_GUIDE.md`. **Does not reach an
+     existing install's already-approved `<data_dir>/config/assessment_laptop.json`** --
+     flagged to the user in DEMO_GUIDE.md, since SPEC §17.8's config-integrity system only
+     copies the shipped default into a fresh `<data_dir>`, never overwrites an existing one.
+   - `ClinicianAppController.ShowResultsForSession` parsed `report_json` unconditionally,
+     which is `null` whenever `report_status != "ok"` -- clicking a failed session's
+     non-existent "View results" button (see next point) would have thrown. SPEC §16.3/
+     §16.4: "dashboard shows live counts from Trial rows" when analysis fails -- new
+     `LiveResultsFallback.cs` (in `CogniVision.Session`, the same Data+Analysis-bridging
+     layer `ExportVisitScreeningAugmenter`/`MissionUnlockService` already use) builds a real
+     `ResultsDashboardViewModel.Model` straight from `TrialRepository.ListForLiveStats` via
+     `ReportStatistics.ComputeReportCore` -- the exact same pure-C# statistics engine
+     `analyze.py`'s own `metrics.py` mirrors byte-for-byte (SPEC §23.1) -- never a second,
+     divergent computation. Screening result cards are deliberately left out of this
+     fallback (they need the full report's own provenance, which a live-counts fallback has
+     no business inventing); Report shows `Failed` with Retry instead, exactly as SPEC
+     already specifies. New `LiveResultsFallbackTests.cs` proves real counts from real Trial
+     rows, with no `report_json` involved at all.
+   - `PatientDetailController` only ever rendered a "View results" button when
+     `report_status == "ok"` -- every other session was a plain, unclickable text line.
+     Fixed: the button always exists now; `ShowResultsForSession` itself branches on
+     `report_status` internally.
+
+**4. Typed text was white on a white field, in every text field on every clinician
+screen.** `ClinicianScrollScreen.AddTextField`'s field background kept a hardcoded
+`Color.white` fill from before the 2026-12-18 dark-theme redesign, while the typed text
+inside it already used `_textPrimary` -- white, under the new theme. Fixed: the field fill
+is now a dark translucent tint consistent with every other dark panel/card in the theme.
+Also added, per the same report ("add a visible label above every field"): every
+`AddTextField` call now renders its placeholder text as a persistent small label row above
+the field, not just as the in-field placeholder hint -- no call site needed to change.
+
 ## 2026-12-18 (later) — BLOCKING BUG: live session blank in the real built player
 
 User's HUMAN_CHECKS report on build `f47eeb0`: after START SESSION, the real built `.exe`

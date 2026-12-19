@@ -91,11 +91,15 @@ namespace CogniVision.Session.UI
                 string date = DateTimeOffset.FromUnixTimeMilliseconds(s.StartedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 string line = $"{date} - {s.Mode} - {s.Eye} - {s.Status} - quality {s.QualityFlag ?? "-"} - report {s.ReportStatus}"; // allow-literal: composed from already-computed session fields, not a literal itself
                 _screen.AddRow(line, _textPrimary);
-                if (s.ReportStatus == "ok")
-                {
-                    string sessionId = s.SessionId;
-                    _screen.AddButton(_strings.GetRaw("patient_detail.view_results_button"), () => ViewResultsRequested?.Invoke(sessionId));
-                }
+                // BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): this button only existed
+                // when report_status == "ok", so a session whose report failed had NO way
+                // to open anything at all ("sessions are plain text lines that cannot be
+                // opened") -- SPEC 16.3/16.4 says the dashboard must still show live counts
+                // from Trial rows when analysis fails, which needs this button to exist
+                // regardless of report_status (ShowResultsForSession itself now branches on
+                // report_status internally, via LiveResultsFallback.cs).
+                string sessionId = s.SessionId;
+                _screen.AddButton(_strings.GetRaw("patient_detail.view_results_button"), () => ViewResultsRequested?.Invoke(sessionId));
             }
 
             BuildReassignSection(sessions);

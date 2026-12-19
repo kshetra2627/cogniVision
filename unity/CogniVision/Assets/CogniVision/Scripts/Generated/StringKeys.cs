@@ -12,7 +12,9 @@ namespace CogniVision.Generated
         public const string SCREENING_THRESHOLDS_PROVISIONAL = "screening.thresholds_provisional";
         public const string PATIENT_BUTTON_START = "patient.button.start";
         public const string PATIENT_BUTTON_CONTINUE = "patient.button.continue";
+        public const string PATIENT_WELCOME_BRAND = "patient.welcome.brand";
         public const string PATIENT_WELCOME_TITLE = "patient.welcome.title";
+        public const string PATIENT_WELCOME_TAGLINE = "patient.welcome.tagline";
         public const string PATIENT_GALAXY_SELECTION_LOCKED_HINT = "patient.galaxy_selection.locked_hint";
         public const string PATIENT_GALAXY_SELECTION_CHANGE_SHIP = "patient.galaxy_selection.change_ship";
         public const string PATIENT_BRIEFING_CONTROLS_REMINDER = "patient.briefing.controls_reminder";

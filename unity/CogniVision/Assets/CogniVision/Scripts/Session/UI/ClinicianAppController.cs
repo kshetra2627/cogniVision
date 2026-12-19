@@ -321,9 +321,33 @@ namespace CogniVision.Session.UI
             };
         }
 
+        /// <summary>BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): used to parse reportJson
+        /// unconditionally, which is null whenever report_status != "ok" (analyze.py failed
+        /// or never ran) -- clicking a session whose report failed did nothing/crashed,
+        /// which is why sessions had no working "View results" at all. SPEC 16.3/16.4:
+        /// "dashboard shows live counts from Trial rows" when analysis fails -- now actually
+        /// built, via LiveResultsFallback, instead of nothing.</summary>
         private void ShowResultsForSession(string sessionId)
         {
             string reportJson = SessionReportRepository.GetReportJson(_conn, sessionId);
+            if (reportJson == null)
+            {
+                string mode = SessionRepository.GetContextForQuality(_conn, sessionId)?.Mode;
+                if (mode == "training")
+                {
+                    // SPEC 19.3: the Training Report is its own, simpler structure (no
+                    // screening/live-trial-stats concept of its own) -- when it failed to
+                    // build, Session Quality (which never depends on report_status at all)
+                    // is the one real thing still reachable for this session.
+                    ShowSessionQuality(sessionId);
+                }
+                else
+                {
+                    ShowResultsDashboardLiveFallback(sessionId);
+                }
+                return;
+            }
+
             var report = JsonValue.Parse(reportJson);
             bool isTraining = report.TryGet("mode", out var modeField) && modeField.Kind == JsonKind.String && modeField.AsString() == "training";
 
@@ -335,6 +359,32 @@ namespace CogniVision.Session.UI
             {
                 ShowResultsDashboard(report);
             }
+        }
+
+        private void ShowResultsDashboardLiveFallback(string sessionId)
+        {
+            var model = LiveResultsFallback.BuildModel(_conn, sessionId);
+            if (model == null) return; // the session itself does not exist -- nothing to show
+
+            var controller = NewScreenObject("ResultsDashboard").AddComponent<ResultsDashboardController>();
+            controller.Build(_strings, _designTokens, model, missionSummary: null, provenance: null);
+            controller.ViewQualityRequested += () => ShowSessionQuality(sessionId);
+            controller.RetryRequested += () => RetryAnalysis(sessionId);
+        }
+
+        private void RetryAnalysis(string sessionId)
+        {
+            var context = SessionRepository.GetContextForQuality(_conn, sessionId);
+            if (context == null) return;
+            var configRoot = JsonValue.Parse(context.ConfigSnapshot).AsObject()["config"];
+            string pythonExe = configRoot.AsObject()["analysis"].AsObject()["python_path"].AsString();
+            string analyzeScript = configRoot.AsObject()["analysis"].AsObject()["script_path"].AsString();
+            int analysisTimeoutSeconds = (int)configRoot.AsObject()["analysis"].AsObject()["timeout_s"].AsNumber();
+            string dbPath = Path.Combine(_dataDir, "cognivision.db"); // allow-literal: SPEC 4.1 fixed database file name, not a tunable value
+            string keyHex = BitConverter.ToString(_mk).Replace("-", string.Empty).ToLowerInvariant(); // allow-literal: MK-to-hex conversion, SPEC 17.3 "the raw SQLCipher key", not a tunable value
+
+            SessionAnalysisService.RunAndStore(_conn, pythonExe, analyzeScript, sessionId, dbPath, keyHex.ToCharArray(), analysisTimeoutSeconds, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            ShowResultsForSession(sessionId);
         }
 
         private void ShowResultsDashboard(JsonValue report)

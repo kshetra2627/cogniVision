@@ -86,7 +86,7 @@
   },
   "comparison_epsilon": 0.05,
   "failure_handling": { "db_write_max_retries": 3, "db_retry_backoff_ms": 250, "resume_countdown_seconds": 3 },
-  "analysis": { "python_path": "python", "script_path": "../analysis/analyze.py", "timeout_s": 60 },
+  "analysis": { "python_path": "../../analysis/.venv/Scripts/python.exe", "script_path": "../../analysis/analyze.py", "timeout_s": 60 },
   "clinician_ui": { "idle_lock_minutes": 5 },
   "retention": { "review_after_days": 365, "backup_reminder_days": 7 },
   "display_profile_id": "laptop_display_default"

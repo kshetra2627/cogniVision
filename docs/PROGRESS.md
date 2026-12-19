@@ -5,7 +5,49 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
-## HANDOFF NOTE (2026-12-18, later) — read this first in a new session
+## HANDOFF NOTE (2026-12-19) — read this first in a new session
+
+**Demo is TODAY (19 December).** Latest round: user ran a full real right-eye assessment on
+the built player and reported 4 more bugs (PART A, fixed, committed, NOT rebuilt -- see
+below) plus a long PART B list (Settings redesign, Patient detail Reassign button, System
+Check's tick rendering, Home's unfinished-session card, the rest of the UI redesign,
+screenshot comparison) still outstanding. **Standing rule unchanged: do not run
+`tools/run_build.sh` or touch `Builds/` while the user says they are testing** -- the
+previous "fix first then rebuild immediately" instruction was explicitly superseded by a
+more specific "do NOT touch Builds/ until I say done testing" in the same message; code
+fixes are committed, the rebuild itself waits for the user's go-ahead.
+
+**PART A fixes, done 2026-12-19 (this session), committed, not yet rebuilt:**
+1. Countdown overlay ("GET READY 0") never hid itself and kept re-firing
+   `GameplayShouldStart` every frame forever -- fixed with a guard + `HideAll()`
+   (`PatientFlowController.UpdateCountdown`).
+2. The reported "rock over GET READY" was the SAME bug's symptom (gameplay had already
+   started underneath the stuck overlay) -- resolved by fix #1, no separate code path.
+3. "Report failed", sessions unopenable -- fixed the real `analysis.python_path`/
+   `script_path` config values (were `"python"`/one `..` short, now point at this repo's
+   real `analysis/.venv`), added the SPEC-required C# live-counts fallback
+   (`LiveResultsFallback.cs`) for whenever analysis genuinely can't run, and made every
+   session's "View results" button exist regardless of `report_status`
+   (`PatientDetailController`). **Does not retroactively fix an existing install's
+   already-approved config** -- see `docs/DEMO_GUIDE.md`'s new analysis-setup section.
+4. White-on-white text fields (stale `Color.white` fill from before the dark-theme
+   redesign) -- fixed, plus a persistent label above every field.
+
+Full detail: `docs/DECISIONS.md` 2026-12-19, `docs/step_reports/
+human_checks_fix_countdown_report_fields_2026-12-19.md`. Full suite green: 379/379
+EditMode, 53/53 PlayMode, 128/128 pytest, hardcoding clean, no drift. Two of the four fixes
+have their own new regression test, both confirmed failing-before/passing-after.
+
+**Next up: PART B** (Settings scrollable/sectioned + Restore + Accounts fields/list +
+folder-picker-or-validated-export-path + danger-style plaintext export + editable clinician
+contact; Patient detail's Reassign behind its own button, no "- -" placeholders; System
+Check's tick-mark rendering (currently "two blue squares"); Home's unfinished-session card
++ pluralization; continue the UI redesign to match the reference image (glowing panels,
+rich space scene, stat tiles, direction bars, circular field map, patient flow); then
+off-screen 1920x1080 screenshots + step-report comparison), then full suite + rebuild +
+commit (once the user says "done testing") + resume Step 16 + a fresh 20-December estimate.
+
+## HANDOFF NOTE (2026-12-18, later)
 
 **PRIORITY CHANGE (2026-12-18): user demos the app 19 December. Step 16 is STASHED**
 (`git stash list` -> "Step 16 WIP: mission unlock service, PlayerProgress, reset-progress
