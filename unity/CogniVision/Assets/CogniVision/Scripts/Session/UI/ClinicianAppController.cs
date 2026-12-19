@@ -478,8 +478,13 @@ namespace CogniVision.Session.UI
 
         private void ShowSettings()
         {
+            string appSettingsFilePath = Path.Combine(_streamingAssetsDir, "config", "app_settings.json"); // allow-literal: same path ClinicianAppController.Start already reads app_settings.json from, not a new tunable value
             var controller = NewScreenObject("Settings").AddComponent<SettingsController>();
-            controller.Build(_strings, _designTokens, _conn, _keystore, _mk, _actorUsername, _role, () => KeystoreFileStore.Save(_appRootDir, _keystore));
+            controller.Build(
+                _strings, _designTokens, _conn, _keystore, _mk, _actorUsername, _role,
+                () => KeystoreFileStore.Save(_appRootDir, _keystore),
+                _appRootDir, _dataDir, appSettingsFilePath, _clinicianContact,
+                updatedContact => _clinicianContact = updatedContact);
             controller.AboutRequested += ShowAbout;
             controller.LogoutRequested += Logout;
             controller.BackRequested += ShowHome;

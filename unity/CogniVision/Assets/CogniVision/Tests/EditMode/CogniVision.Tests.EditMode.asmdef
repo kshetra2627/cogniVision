@@ -16,7 +16,8 @@
         "CogniVision.Scene",
         "CogniVision.Scene.Galaxy",
         "CogniVision.UI.Clinician",
-        "CogniVision.Editor"
+        "CogniVision.Editor",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

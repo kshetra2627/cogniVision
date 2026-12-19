@@ -55,13 +55,23 @@ have their own new regression test, both confirmed failing-before/passing-after.
 Full detail: `docs/step_reports/human_checks_part_b_system_check_home_reassign_2026-12-19.md`.
 Suites re-run after each fix: 379/379 EditMode, 53/53 PlayMode, hardcoding clean.
 
-**Next up: rest of PART B** (Settings scrollable/sectioned + Restore + Accounts fields/list +
-folder-picker-or-validated-export-path + danger-style plaintext export + editable clinician
-contact; no "- -" placeholders anywhere; continue the UI redesign to match the reference image
-(glowing panels, rich space scene, stat tiles, direction bars, circular field map, patient
-flow); then off-screen 1920x1080 screenshots + step-report comparison), then full suite +
-rebuild + commit (once the user says "done testing") + resume Step 16 + a fresh 20-December
-estimate.
+**Settings fully redesigned, done 2026-12-19 (this session), committed, not yet rebuilt:**
+sectioned into Accounts/Backup & restore/Export/Organisation contact (admin)/About; Restore
+wired to the existing Step 15 `BackupRestoreSettingsViewModel`; account creation gained a
+confirm-password field and an admin-access checkbox; a new account list shows every account
+with its own Disable button; Export's destination field is pre-filled and validated;
+"Export (plaintext)" now uses the red danger-button style; a new Organisation contact
+section lets an admin edit the clinician-contact fields shown on Privacy/Terms, writing back
+to `app_settings.json` live (new `ClinicianContactSettingsService`). Full detail:
+`docs/step_reports/human_checks_part_b_settings_redesign_2026-12-19.md`. Suites: 387/387
+EditMode (6 new UI tests + 2 new service tests), 53/53 PlayMode, 128/128 pytest, no drift,
+hardcoding clean.
+
+**Next up: rest of PART B** (no "- -" placeholders anywhere; continue the UI redesign to
+match the reference image (glowing panels, rich space scene, stat tiles, direction bars,
+circular field map, patient flow); then off-screen 1920x1080 screenshots + step-report
+comparison), then full suite + rebuild + commit (once the user says "done testing") + resume
+Step 16 + a fresh 20-December estimate.
 
 ## HANDOFF NOTE (2026-12-18, later)
 

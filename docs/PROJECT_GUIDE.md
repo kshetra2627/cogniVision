@@ -162,6 +162,15 @@ session" vs "N sessions"); Patient Detail's Reassign fields now hidden behind a 
 session" button, mirroring Delete's existing two-step reveal pattern. Full detail:
 `docs/step_reports/human_checks_part_b_system_check_home_reassign_2026-12-19.md`. Also
 committed, not yet rebuilt, same reason.
+
+**Settings fully redesigned 2026-12-19 (same session):** sectioned into Accounts/Backup &
+restore/Export/Organisation contact (admin)/About; Restore, an account list with disable,
+account-creation role choice/confirm-password, validated export destination, danger-style
+plaintext export, and an admin-editable clinician contact (new
+`ClinicianContactSettingsService`, writing back to `app_settings.json`) were all missing or
+unwired before this. Full detail:
+`docs/step_reports/human_checks_part_b_settings_redesign_2026-12-19.md`. Also committed,
+not yet rebuilt, same reason.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

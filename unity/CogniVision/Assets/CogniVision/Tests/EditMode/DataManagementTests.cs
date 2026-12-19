@@ -674,6 +674,42 @@ namespace CogniVision.Tests.EditMode
             CryptographicZero(mk);
         }
 
+        // ================= Clinician contact settings =================
+
+        private string WriteAppSettingsFixture()
+        {
+            string path = Path.Combine(_scratchDir, $"app_settings_{Guid.NewGuid():N}.json");
+            File.WriteAllText(path, "{\"app_settings_version\":\"1\",\"data_folder_name\":\"data\",\"log_level\":\"info\",\"idle_lock_minutes\":15,\"clinician_contact\":{\"organisation_name\":\"\",\"contact_name\":\"\",\"email\":\"\",\"phone\":\"\"}}", Encoding.UTF8);
+            return path;
+        }
+
+        [Test]
+        public void UpdateClinicianContact_AdminRole_WritesFieldsAndPreservesOtherKeys()
+        {
+            string path = WriteAppSettingsFixture();
+
+            var contact = ClinicianContactSettingsService.UpdateClinicianContact(
+                _conn, path, "Example Eye Clinic", "Dr. Example", "clinic@example.test", "555-0100", Role.Admin, Actor, 15000);
+
+            Assert.That(contact.OrganisationName, Is.EqualTo("Example Eye Clinic"));
+
+            string rewritten = File.ReadAllText(path);
+            var parsed = JsonValue.Parse(rewritten);
+            Assert.That(parsed.AsObject()["clinician_contact"].AsObject()["organisation_name"].AsString(), Is.EqualTo("Example Eye Clinic"));
+            Assert.That(parsed.AsObject()["clinician_contact"].AsObject()["email"].AsString(), Is.EqualTo("clinic@example.test"));
+            Assert.That(parsed.AsObject()["idle_lock_minutes"].AsNumber(), Is.EqualTo(15));
+            Assert.That(parsed.AsObject()["log_level"].AsString(), Is.EqualTo("info"));
+        }
+
+        [Test]
+        public void UpdateClinicianContact_ClinicianRole_Denied()
+        {
+            string path = WriteAppSettingsFixture();
+            Assert.Throws<AuthorizationDeniedException>(() =>
+                ClinicianContactSettingsService.UpdateClinicianContact(
+                    _conn, path, "Example Eye Clinic", "Dr. Example", "clinic@example.test", "555-0100", Role.Clinician, Actor, 15000));
+        }
+
         // ================= Helpers =================
 
         private static string ReadZipEntryText(ZipArchive zip, string entryName)

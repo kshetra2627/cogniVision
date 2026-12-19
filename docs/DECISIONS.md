@@ -2,6 +2,58 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-19 (later) — Settings redesign: sectioned, Restore, accounts list, editable
+clinician contact
+
+HUMAN_CHECKS PART B item 5: Settings had grown into one flat list ("too long, Back cut
+off") missing several SPEC 17.5/17.7 pieces entirely (Restore, an account list with
+disable, a role choice and confirm-password field on account creation, a validated export
+destination, danger styling on plaintext export, and any way to edit the clinician contact
+shown on Privacy/Terms). Re-sectioned `SettingsController.cs` into Accounts, Backup &
+restore, Export, Organisation contact (admin only), About/Logout/Back, each under its own
+`AddHeading`.
+
+**Restore and account list/disable used existing Step 15 logic layers, UI-only work.**
+`BackupRestoreSettingsViewModel.RestoreBackup` and `AccountsSettingsViewModel`/
+`AccountManagementService.DisableAccount` already existed (Step 15's `SettingsViewModels.cs`)
+with no UI ever wired to them -- this step only adds the fields/buttons. New account
+creation's role choice is a single "Grant admin access" checkbox (SPEC 17.5's only two
+roles, Clinician/Admin), not a two-option radio group -- a checkbox answers the one yes/no
+question this needs without a new widget.
+
+**Export destination: no native folder-picker, so "validated path" means a sensible
+pre-filled default plus a friendly blank-path check.** Unity's standalone Player has no
+built-in folder-picker dialog without a third-party plugin (not something to add mid-demo
+week without the user choosing it first). `destinationField` is pre-filled with
+`<persistentDataPath>/Exports`; both export buttons now check `ValidateDestination` (non-
+blank) before calling the service, instead of letting a blank path reach
+`Directory.CreateDirectory` and surface a raw exception.
+
+**Clinician contact is now admin-editable, writing back to the same `app_settings.json`
+ClinicianAppController already reads it from at every launch.** SPEC 14.6 says the contact
+"is set in `app_settings.json`, never hardcoded" but never says it must be edit-once; the
+file is **not** one of SPEC 17.8's data-dir-copied, hash-tracked protected config files
+(`ClinicianAppController.Start` reads it directly from StreamingAssets every launch, unlike
+`assessment_laptop.json`/`design_tokens.json` etc., which go through
+`ProtectedConfigLoader`'s `<data_dir>/config/` copy) -- so no `ConfigIntegrity`
+re-approval step is involved. New `ClinicianContactSettingsService.UpdateClinicianContact`
+(gated through `Authorization`'s existing `ApproveConfigFile` action -- the closest named
+SPEC 17.5 action to "editing a settings file"; there is no more specific one for this field
+group) parses the file, replaces only the `clinician_contact` object, and rewrites it in
+place, preserving every other key byte-for-byte-equivalent. The edit takes effect in the
+current session immediately (`SettingsController`'s `onClinicianContactChanged` callback
+updates `ClinicianAppController._clinicianContact` in memory, so a freshly opened Privacy/
+Terms screen reflects it without a restart) and persists across restarts since the file on
+disk is the one `Start()` reads next time.
+
+New `ClinicianContactSettingsService` tests (admin succeeds and preserves other keys;
+clinician denied) in `DataManagementTests.cs`, and a new `SettingsControllerTests.cs`
+exercising the real UI: per-role section visibility, account creation honoring the chosen
+role and rejecting a password mismatch, disabling a second admin through its own button,
+and the contact-save round-trip actually rewriting the file. `CogniVision.Tests.EditMode`'s
+`.asmdef` needed `Unity.TextMeshPro` added to its references -- the new UI test is the
+first EditMode test to touch `TMP_InputField`/`TextMeshProUGUI` directly.
+
 ## 2026-12-19 — BLOCKING BUGS found by a real full right-eye assessment run
 
 User's HUMAN_CHECKS report, build after the shader-stripping fix: "GET READY 0" never
