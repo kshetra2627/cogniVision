@@ -42,6 +42,12 @@ namespace CogniVision.Session.UI
         /// left silently "armed" from an earlier click.</summary>
         private bool _deleteConfirmationRevealed;
 
+        /// <summary>User request, 2026-12-19: "hide the Reassign boxes behind a 'Reassign
+        /// session' button, like Delete." Same two-step reveal pattern as
+        /// _deleteConfirmationRevealed above -- resets naturally because this whole
+        /// controller is a fresh instance every time Patient detail is shown.</summary>
+        private bool _reassignRevealed;
+
         public void Build(StringTable strings, JsonValue designTokens, SqliteConnection connection, string patientId, Role role, string actor)
         {
             _strings = strings;
@@ -118,6 +124,17 @@ namespace CogniVision.Session.UI
             if (sessions.Count == 0) return;
             string sessionToReassign = sessions[0].SessionId; // allow-literal: simplest first real implementation reassigns the most recent session; a per-row picker is future polish, not a SPEC requirement
 
+            if (!_reassignRevealed)
+            {
+                _screen.AddButton(_strings.GetRaw("patient_detail.reassign_session_button"), () =>
+                {
+                    _reassignRevealed = true;
+                    Rebuild();
+                });
+                return;
+            }
+
+            _screen.AddRow(_strings.GetRaw("patient_detail.reassign_prompt"), _textSecondary);
             var targetField = _screen.AddTextField(_strings.GetRaw("patient_detail.reassign_target_placeholder"));
             var confirmField = _screen.AddTextField(_strings.GetRaw("patient_detail.reassign_confirm_placeholder"));
             var errorText = _screen.AddRow(string.Empty, _bandLower);
@@ -134,6 +151,11 @@ namespace CogniVision.Session.UI
                 {
                     errorText.text = e.Message; // allow-literal: already-fixed, generic exception message (SPEC 17.6), not composed here
                 }
+            });
+            _screen.AddSecondaryButton(_strings.GetRaw("patient_detail.reassign_cancel_button"), () =>
+            {
+                _reassignRevealed = false;
+                Rebuild();
             });
         }
 

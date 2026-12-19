@@ -526,7 +526,10 @@ namespace CogniVision.Session.UI
             // BLOCKING BUG found 2026-12-18 (HUMAN_CHECKS): Toggle.graphic (the checkmark
             // Unity shows/hides based on isOn) was never assigned, so no toggle in this
             // codebase ever visibly showed a tick -- clicking changed isOn correctly (the
-            // value itself worked), but nothing on screen ever reflected it.
+            // value itself worked), but nothing on screen ever reflected it. This specific
+            // toggle is always used for a mutually-exclusive radio pair (StartSessionController's
+            // eye/mode choice, the only AddToggleRow caller) -- a filled dot, not a tick mark
+            // or a square, is the conventional radio-button "selected" indicator.
             var checkmarkObject = new GameObject("Checkmark", typeof(RectTransform));
             checkmarkObject.transform.SetParent(toggleObject.transform, false);
             var checkmarkRt = (RectTransform)checkmarkObject.transform;
@@ -536,8 +539,7 @@ namespace CogniVision.Session.UI
             checkmarkRt.offsetMax = Vector2.zero;
             var checkmarkImage = checkmarkObject.AddComponent<Image>();
             checkmarkImage.color = _accentSolid;
-            checkmarkImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.2f), 0.2f); // allow-literal: corner-radius fraction, a visual-design choice, not a SPEC value
-            checkmarkImage.type = Image.Type.Sliced;
+            checkmarkImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildDonutWedgeFill(0f, 360f, 0f, 1f), 0f); // allow-literal: a full disc, the conventional radio-button "selected" dot shape, not a SPEC value
             checkmarkImage.raycastTarget = false;
 
             var toggle = toggleObject.AddComponent<Toggle>();

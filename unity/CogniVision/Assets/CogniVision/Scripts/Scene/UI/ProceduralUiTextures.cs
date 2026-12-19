@@ -225,6 +225,48 @@ namespace CogniVision.Scene.UI
             return tex;
         }
 
+        /// <summary>BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): "the tick shows as two
+        /// blue squares, not a tick mark" -- SystemCheckController's confirmation checkboxes
+        /// used a plain filled Image as their Toggle.graphic, which is a solid block, not a
+        /// checkmark shape. A real two-stroke tick (short stroke down-right, long stroke
+        /// up-right, the standard checkmark silhouette), drawn as a distance-to-line-segment
+        /// mask so both strokes anti-alias cleanly.</summary>
+        public static Texture2D BuildCheckmarkIcon()
+        {
+            var tex = NewTexture();
+            float size = TextureSize;
+            // allow-literal: checkmark vertex positions as fractions of the texture, a
+            // visual-design choice (the standard checkmark silhouette proportions), not a
+            // SPEC value.
+            Vector2 p1 = new Vector2(0.16f, 0.52f) * size;
+            Vector2 p2 = new Vector2(0.40f, 0.76f) * size;
+            Vector2 p3 = new Vector2(0.84f, 0.22f) * size;
+            float strokeHalfWidthPx = 3f; // allow-literal: checkmark stroke thickness, a visual-design choice, not a SPEC value
+
+            for (int y = 0; y < TextureSize; y++)
+            {
+                for (int x = 0; x < TextureSize; x++)
+                {
+                    var point = new Vector2(x + 0.5f, y + 0.5f); // allow-literal: pixel-center sampling offset, not a tunable value
+                    float distance = Mathf.Min(
+                        DistanceToSegment(point, p1, p2),
+                        DistanceToSegment(point, p2, p3));
+                    float alpha = Mathf.Clamp01(1f - (distance - strokeHalfWidthPx)); // allow-literal: 1px-scale smoothstep edge, an anti-aliasing constant, not a tunable value
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(point - a, ab) / Vector2.Dot(ab, ab));
+            Vector2 closest = a + t * ab;
+            return Vector2.Distance(point, closest);
+        }
+
         public static Sprite ToNineSlicedSprite(Texture2D texture, float borderFraction)
         {
             float border = texture.width * Mathf.Clamp01(borderFraction);

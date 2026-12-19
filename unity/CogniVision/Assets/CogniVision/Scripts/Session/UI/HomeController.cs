@@ -68,8 +68,13 @@ namespace CogniVision.Session.UI
             _screen.AddHeading(_strings.GetRaw("home.crashed_sessions_title"));
             foreach (var row in running)
             {
+                // BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): "the unfinished-session
+                // card must show the patient code and date" -- it previously showed only a
+                // bare trial count, with no way to tell which patient or session this even
+                // was.
                 string sessionId = row.SessionId; // captured per-iteration for the closures below
-                _screen.AddRow($"{(int)row.PlannedTrialCount} planned trials", _textPrimary); // allow-literal: a count only, not identifying; no dedicated string-table key for this diagnostic line yet, see DECISIONS.md
+                string startedDate = DateTimeOffset.FromUnixTimeMilliseconds(row.StartedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                _screen.AddRow($"{row.PatientId} - {startedDate} - {(int)row.PlannedTrialCount} planned trials", _textPrimary); // allow-literal: composed from already-computed session fields, not a literal itself
                 _screen.AddButton(_strings.GetRaw("home.mark_incomplete_button"), () =>
                 {
                     CrashRecoveryService.MarkIncomplete(_conn, sessionId, Guid.NewGuid().ToString(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -97,7 +102,12 @@ namespace CogniVision.Session.UI
                 string lastSession = p.LastSessionStartedAt.HasValue
                     ? DateTimeOffset.FromUnixTimeMilliseconds(p.LastSessionStartedAt.Value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                     : _strings.GetRaw("home.no_session_yet");
-                string sessionCountText = _strings.Render("home.session_count", new System.Collections.Generic.Dictionary<string, object> { ["count"] = p.SessionCount });
+                // BLOCKING BUG found 2026-12-19 (HUMAN_CHECKS): "'1 sessions' should be '1
+                // session'" -- the string table has no pluralization support of its own,
+                // so the singular/plural choice is made here, the same way any other
+                // binary wording choice in this codebase is.
+                string sessionCountKey = p.SessionCount == 1 ? "home.session_count_singular" : "home.session_count";
+                string sessionCountText = _strings.Render(sessionCountKey, new System.Collections.Generic.Dictionary<string, object> { ["count"] = p.SessionCount });
                 string patientId = p.PatientId; // captured per-iteration for the closure below
                 _screen.AddPatientListRow(p.PatientId, sessionCountText, lastSession, () => PatientSelected?.Invoke(patientId));
             }

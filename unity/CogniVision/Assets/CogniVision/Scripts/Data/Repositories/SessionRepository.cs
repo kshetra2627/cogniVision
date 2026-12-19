@@ -9,6 +9,7 @@ namespace CogniVision.Data.Repositories
         public string SessionId;
         public string PatientId;
         public int PlannedTrialCount;
+        public long StartedAt;
     }
 
     /// <summary>SPEC 13.4 Patient detail screen: "session list (date, eye, platform, mode,
@@ -208,7 +209,7 @@ WHERE session_id = $session_id;";
         {
             var rows = new List<RunningSessionRow>();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "SELECT session_id, patient_id, planned_trial_count FROM Session WHERE status = 'running';";
+            cmd.CommandText = "SELECT session_id, patient_id, planned_trial_count, started_at FROM Session WHERE status = 'running';";
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
@@ -217,6 +218,7 @@ WHERE session_id = $session_id;";
                     SessionId = reader.GetString(0),
                     PatientId = reader.GetString(1),
                     PlannedTrialCount = reader.GetInt32(2),
+                    StartedAt = reader.GetInt64(3), // allow-literal: SELECT column ordinal, not a tunable value
                 });
             }
             return rows;

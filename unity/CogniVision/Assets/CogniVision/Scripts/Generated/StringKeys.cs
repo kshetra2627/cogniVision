@@ -167,6 +167,7 @@ namespace CogniVision.Generated
         public const string HOME_NO_PATIENTS_MESSAGE = "home.no_patients_message";
         public const string HOME_NO_SESSION_YET = "home.no_session_yet";
         public const string HOME_SESSION_COUNT = "home.session_count";
+        public const string HOME_SESSION_COUNT_SINGULAR = "home.session_count_singular";
         public const string HOME_BACKUP_REMINDER = "home.backup_reminder";
         public const string HOME_NO_BACKUP_YET = "home.no_backup_yet";
         public const string HOME_CRASHED_SESSIONS_TITLE = "home.crashed_sessions_title";
@@ -183,7 +184,10 @@ namespace CogniVision.Generated
         public const string PATIENT_DETAIL_NO_SESSIONS_MESSAGE = "patient_detail.no_sessions_message";
         public const string PATIENT_DETAIL_START_SESSION_BUTTON = "patient_detail.start_session_button";
         public const string PATIENT_DETAIL_VIEW_RESULTS_BUTTON = "patient_detail.view_results_button";
+        public const string PATIENT_DETAIL_REASSIGN_SESSION_BUTTON = "patient_detail.reassign_session_button";
+        public const string PATIENT_DETAIL_REASSIGN_PROMPT = "patient_detail.reassign_prompt";
         public const string PATIENT_DETAIL_REASSIGN_BUTTON = "patient_detail.reassign_button";
+        public const string PATIENT_DETAIL_REASSIGN_CANCEL_BUTTON = "patient_detail.reassign_cancel_button";
         public const string PATIENT_DETAIL_REASSIGN_TARGET_PLACEHOLDER = "patient_detail.reassign_target_placeholder";
         public const string PATIENT_DETAIL_REASSIGN_CONFIRM_PLACEHOLDER = "patient_detail.reassign_confirm_placeholder";
         public const string PATIENT_DETAIL_DANGER_ZONE_TITLE = "patient_detail.danger_zone_title";

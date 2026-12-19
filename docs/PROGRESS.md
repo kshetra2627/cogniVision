@@ -38,14 +38,30 @@ human_checks_fix_countdown_report_fields_2026-12-19.md`. Full suite green: 379/3
 EditMode, 53/53 PlayMode, 128/128 pytest, hardcoding clean, no drift. Two of the four fixes
 have their own new regression test, both confirmed failing-before/passing-after.
 
-**Next up: PART B** (Settings scrollable/sectioned + Restore + Accounts fields/list +
+**PART B progress, done 2026-12-19 (this session), committed, not yet rebuilt:**
+- System Check's tick-mark rendering fixed -- `ProceduralUiTextures.BuildCheckmarkIcon()` draws
+  a real two-stroke tick (SDF-based, no imported art); `SystemCheckController`'s checkmark
+  `Image` now uses it instead of a plain filled square. `ClinicianScrollScreen.AddToggleRow`'s
+  checkmark (Start Session's Left/Right, Assessment/Training radio pairs) now uses a filled-disc
+  sprite instead, since those are radio choices, not checkboxes.
+- Home's unfinished-session card now shows patient code and date (`SessionRepository`'s
+  `RunningSessionRow` gained `StartedAt`), and "1 sessions" now correctly reads "1 session"
+  (new `home.session_count_singular` string key, chosen when `SessionCount == 1`).
+- Patient Detail's Reassign fields are now hidden behind a "Reassign session" button, mirroring
+  Delete's existing two-step reveal pattern (new `_reassignRevealed` field, new
+  `patient_detail.reassign_session_button`/`reassign_prompt`/`reassign_cancel_button` string
+  keys).
+
+Full detail: `docs/step_reports/human_checks_part_b_system_check_home_reassign_2026-12-19.md`.
+Suites re-run after each fix: 379/379 EditMode, 53/53 PlayMode, hardcoding clean.
+
+**Next up: rest of PART B** (Settings scrollable/sectioned + Restore + Accounts fields/list +
 folder-picker-or-validated-export-path + danger-style plaintext export + editable clinician
-contact; Patient detail's Reassign behind its own button, no "- -" placeholders; System
-Check's tick-mark rendering (currently "two blue squares"); Home's unfinished-session card
-+ pluralization; continue the UI redesign to match the reference image (glowing panels,
-rich space scene, stat tiles, direction bars, circular field map, patient flow); then
-off-screen 1920x1080 screenshots + step-report comparison), then full suite + rebuild +
-commit (once the user says "done testing") + resume Step 16 + a fresh 20-December estimate.
+contact; no "- -" placeholders anywhere; continue the UI redesign to match the reference image
+(glowing panels, rich space scene, stat tiles, direction bars, circular field map, patient
+flow); then off-screen 1920x1080 screenshots + step-report comparison), then full suite +
+rebuild + commit (once the user says "done testing") + resume Step 16 + a fresh 20-December
+estimate.
 
 ## HANDOFF NOTE (2026-12-18, later)
 

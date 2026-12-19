@@ -303,14 +303,19 @@ namespace CogniVision.Session.UI
             // BLOCKING BUG found 2026-12-18 (HUMAN_CHECKS): Toggle.graphic (the checkmark
             // Unity shows/hides based on isOn) was never assigned, so clicking this
             // confirmation changed its value correctly but never showed a tick.
+            // BLOCKING BUG found 2026-12-19: that checkmark Image had no sprite, i.e. was a
+            // plain filled rectangle -- "the tick shows as two blue squares, not a tick
+            // mark." Now uses a real drawn checkmark shape (ProceduralUiTextures.
+            // BuildCheckmarkIcon).
             var checkmarkObject = new GameObject("Checkmark", typeof(RectTransform));
             checkmarkObject.transform.SetParent(toggleObject.transform, false);
             var checkmarkRt = (RectTransform)checkmarkObject.transform;
-            checkmarkRt.anchorMin = new Vector2(0.2f, 0.2f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
-            checkmarkRt.anchorMax = new Vector2(0.8f, 0.8f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
+            checkmarkRt.anchorMin = new Vector2(0.1f, 0.1f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
+            checkmarkRt.anchorMax = new Vector2(0.9f, 0.9f); // allow-literal: checkmark inset fraction within the checkbox, a visual-design choice, not a SPEC value
             checkmarkRt.offsetMin = Vector2.zero;
             checkmarkRt.offsetMax = Vector2.zero;
             var checkmarkImage = checkmarkObject.AddComponent<Image>();
+            checkmarkImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildCheckmarkIcon(), 0f); // allow-literal: no 9-slice border needed, this icon is never stretched beyond its own aspect ratio
             checkmarkImage.color = _accentSolid;
             checkmarkImage.raycastTarget = false;
 

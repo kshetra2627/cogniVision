@@ -153,6 +153,15 @@ text was invisible (white on white, from a stale pre-redesign fill color). Full 
 `docs/DECISIONS.md` 2026-12-19, `docs/step_reports/
 human_checks_fix_countdown_report_fields_2026-12-19.md`. Committed but not yet rebuilt --
 the user was actively testing the previous build.
+
+**Three more Part B items fixed 2026-12-19 (same session):** System Check's tick-mark
+rendering (was two blue squares, now a real two-stroke tick via a new
+`ProceduralUiTextures.BuildCheckmarkIcon()`); Home's unfinished-session card (now shows
+patient code and date, not just a bare trial count) and session-count pluralization ("1
+session" vs "N sessions"); Patient Detail's Reassign fields now hidden behind a "Reassign
+session" button, mirroring Delete's existing two-step reveal pattern. Full detail:
+`docs/step_reports/human_checks_part_b_system_check_home_reassign_2026-12-19.md`. Also
+committed, not yet rebuilt, same reason.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
