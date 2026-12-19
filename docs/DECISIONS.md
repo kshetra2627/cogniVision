@@ -2,6 +2,30 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-19 (later still, again) — UI redesign screenshot batch; patient-flow gap flagged
+
+HUMAN_CHECKS PART B items 9/10. New `UiRedesignScreenshotCapture.cs` captures Home, Patient
+detail, Settings and Start session at 1920x1080 into `docs/screenshots/ui_redesign/`
+(`SystemCheckController` excluded -- it builds its own `ScreenSpaceOverlay` canvas, and
+`ClinicianScrollScreen`'s own doc comment already records that such canvases render blank
+under this codebase's manual camera-to-RenderTexture screenshot technique). Full comparison
+against `docs/ui_reference/cognivision_reference.png` in
+`docs/step_reports/human_checks_part_b_ui_redesign_screenshots_2026-12-19.md`.
+
+**Decision: full visual parity with the reference image is not the right bar, and is
+partly impossible under this project's own rules.** CLAUDE.md section 14.2 deliberately
+splits clinician screens ("flat minimal bento grid") from patient screens ("spatial-style
+glass panels") -- the reference image's illustrated look is itself closest to the patient-
+screen target, and clinician screens matching it closely would be a CLAUDE.md violation,
+not a win. Separately, the reference's painted rocket/planet/nebula artwork is the kind of
+asset section 14.6 forbids reproducing ("no AI-generated images," "drawn icons only") --
+closing the remaining gap on patient-facing flow screens (Welcome/Instructions/Calibration/
+Countdown) means building a richer **procedural** scene for them (more detailed geometric
+planets, layered starfield, a procedurally-drawn rocket shape), not copying the reference's
+art style. That is flagged as a real, open follow-on task, not silently dropped -- but it is
+a sizeable standalone visual-design effort, not something to rush inside this bug-fix
+session alongside everything else in HUMAN_CHECKS PART B.
+
 ## 2026-12-19 (later still) — No "- -" placeholders
 
 HUMAN_CHECKS PART B item 6: "no '- -' placeholders anywhere." Found the literal cause --

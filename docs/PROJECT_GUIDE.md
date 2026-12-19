@@ -178,6 +178,15 @@ own `" - "` field separator; fixed there and in two other bare-dash fallbacks
 (`SessionComparisonController`, `ClinicianAppController.ShowSessionQuality`). Full detail:
 `docs/step_reports/human_checks_part_b_no_double_dash_placeholders_2026-12-19.md`. Also
 committed, not yet rebuilt, same reason.
+
+**UI redesign screenshot batch + reference comparison, 2026-12-19 (same session):** new
+`UiRedesignScreenshotCapture.cs` renders Home/Patient detail/Settings/Start session at
+1920x1080; compared against `docs/ui_reference/cognivision_reference.png`. Clinician
+screens and the Results Dashboard already match their own correct art-direction target
+(CLAUDE.md 14.2); patient-facing flow screens (Welcome/Instructions/Calibration/Countdown)
+still have a real, flagged gap that needs a richer procedural scene, not a quick fix. Full
+detail: `docs/step_reports/human_checks_part_b_ui_redesign_screenshots_2026-12-19.md`. Also
+committed, not yet rebuilt, same reason.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

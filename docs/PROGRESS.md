@@ -75,11 +75,25 @@ real words/sentences. Full detail:
 `docs/step_reports/human_checks_part_b_no_double_dash_placeholders_2026-12-19.md`. Suites:
 388/388 EditMode (1 new regression test), 53/53 PlayMode, no drift, hardcoding clean.
 
-**Next up: rest of PART B** (continue the UI redesign to match the reference image
-(glowing panels, rich space scene, stat tiles, direction bars, circular field map, patient
-flow); then off-screen 1920x1080 screenshots + step-report comparison), then full suite +
-rebuild + commit (once the user says "done testing") + resume Step 16 + a fresh 20-December
-estimate.
+**UI redesign screenshot batch + comparison, done 2026-12-19 (this session), committed, not
+yet rebuilt:** new `UiRedesignScreenshotCapture.cs` (PlayMode) captures Home/Patient detail/
+Settings/Start session at 1920x1080 into `docs/screenshots/ui_redesign/`, confirming this
+session's fixes render correctly. Compared all clinician + patient-flow screens against
+`docs/ui_reference/cognivision_reference.png`: **clinician screens and the Results Dashboard
+already match their own correct art-direction target** (CLAUDE.md 14.2's "flat minimal
+bento grid" vs the reference's illustrated look, which is the patient-screen target, not
+the clinician one). **Patient-facing flow screens (Welcome/Instructions/Calibration/
+Countdown) still show a real gap** -- plain dark cards vs. the reference's richer scene --
+and closing it properly means building a richer *procedural* scene (CLAUDE.md 14.6 forbids
+copying the reference's painted-illustration style directly), which is a sizeable follow-on
+design task, not completed this session. Full detail:
+`docs/step_reports/human_checks_part_b_ui_redesign_screenshots_2026-12-19.md`. Suites:
+57/57 PlayMode (4 new screenshot captures), no drift, hardcoding clean.
+
+**PART B status: items 5, 6, 7, 8 fully done; item 9 (patient-flow visual redesign) flagged
+as a remaining, separate task; item 10 (screenshots + comparison) done for the screens this
+session touched.** Next: full suite + rebuild + commit (once the user says "done testing")
++ resume Step 16 (restore its stash) + a fresh 20-December estimate.
 
 ## HANDOFF NOTE (2026-12-18, later)
 
