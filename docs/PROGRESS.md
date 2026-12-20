@@ -38,11 +38,16 @@ report, since it implied the previous countdown fix might not actually have work
 
 Full detail: `docs/step_reports/human_checks_part_a_countdown_asteroids_patientflow_2026-12-20.md`.
 Suites: 388/388 EditMode, 59/59 PlayMode (6 new), 128/128 pytest, no drift, hardcoding clean.
-**Next: rebuild (now authorized), commit, tell the user, then PART B (Patient flow screen
-order test already covers item 6; item 7 full-stop + flat START button; item 8 UI redesign
-continuation now explicitly allowed to use procedural art fully, including richer planets/
-nebula/rocket; item 9 re-render every screen incl. patient flow + comparison), then resume
-Step 16.**
+Committed as `1244a2b`. **Rebuilt successfully 2026-12-20 20:38 IST** (`tools/run_build.sh`:
+0 errors, 0 warnings, `CogniVision.Session.dll`/`CogniVision.Input.dll` etc. all freshly
+compiled with today's fixes) -- this is the first real rebuild since `f1374ac`; every commit
+from `59d2108` through `1244a2b` is now actually in the shipped Player, not source-only.
+**Next: PART B** (Patient flow screen-order test already covers item 6; item 7 full-stop +
+flat START button; item 8 UI redesign continuation now explicitly allowed to use procedural
+art fully, including richer planets/nebula/rocket, on patient AND clinician screens; item 9
+re-render every screen incl. patient flow + comparison; update CLAUDE.md's art direction per
+the user's own instruction), then full suite + rebuild + commit + resume Step 16 + a fresh
+estimate.
 
 ## HANDOFF NOTE (2026-12-19) — read this first in a new session
 
