@@ -48,6 +48,8 @@ namespace CogniVision.Session
         private long _pendingReturnAtMs = -1;
         private SessionEngine.Outcome _pendingOutcome;
         private bool _pendingIsAbort;
+        private SqliteConnection _connection;
+        private string _sessionId;
 
         /// <summary>Test setup only, same null-safety pattern as every other Debug*Override
         /// in this codebase: production never sets this, so it is always the real
@@ -56,9 +58,24 @@ namespace CogniVision.Session
         /// this test process's own real OS window state.</summary>
         public IWindowModeController WindowMode = new RealWindowModeController();
 
+        /// <summary>Test setup only, same null-safety pattern as every other Debug*Override
+        /// in this codebase: production never sets this, so PatientFlowController's own
+        /// response-key listener always uses the real Application.isFocused. Found missing
+        /// entirely while building a real end-to-end PlayMode test for the patient flow
+        /// (HUMAN_CHECKS 2026-12-20): without this, Build() below handed
+        /// PatientFlowController a null override, so its KeyboardResponseInput fell back to
+        /// the real Application.isFocused -- always false in a batch-mode test run -- and
+        /// silently dropped every simulated key press, with no error.</summary>
+        [NonSerialized] public System.Func<bool> DebugIsApplicationFocusedOverride;
+
         public event Action<SessionEngine.Outcome> Completed;
         public event Action Aborted;
         public event Action ClinicianPauseRequested;
+
+        /// <summary>Forwards PatientFlowController's own event of the same name -- see its
+        /// doc comment. The real moment the caller should mark has_seen_tutorial, instead of
+        /// doing so unconditionally the instant Build() returns.</summary>
+        public event Action InstructionsCompleted;
 
         /// <summary>The eye/mode this session actually started with -- lets a test confirm
         /// the real clinician-chosen selection reached here, without needing a second
@@ -160,6 +177,8 @@ namespace CogniVision.Session
                 unityVersion: Application.unityVersion, appVersion: Application.version);
 
             string sessionId = Guid.NewGuid().ToString();
+            _connection = connection;
+            _sessionId = sessionId;
             SessionRepository.Create(
                 connection, sessionId, patientId, mode, eye, "laptop_display", true,
                 nowUtcMs, configSnapshot, "laptop_display_default", actorUsername, mainPhaseTrialCount);
@@ -253,8 +272,10 @@ namespace CogniVision.Session
             var flowObject = new GameObject("PatientFlow");
             flowObject.transform.SetParent(transform, false);
             _patientFlow = flowObject.AddComponent<PatientFlowController>();
+            _patientFlow.DebugIsApplicationFocusedOverride = DebugIsApplicationFocusedOverride; // must be set before Build(); see that field's own doc comment
             _patientFlow.Build(_environment.MainCamera, config, strings, tokensJson, catalog, hasSeenTutorial);
             _patientFlow.GameplayShouldStart += OnFirstGameplayShouldStart;
+            _patientFlow.InstructionsCompleted += () => InstructionsCompleted?.Invoke();
 
             // The live session (user-reported fix, 2026-12-17): targets are placed by visual
             // angle across the whole screen, so the patient-facing flow -- from here, right
@@ -288,8 +309,26 @@ namespace CogniVision.Session
         private void OnEngineCompleted(SessionEngine.Outcome outcome)
         {
             _pendingOutcome = outcome;
-            _patientFlow.ShowMissionComplete(asteroidsFlownPast: 0, newGalaxyUnlockedName: null, newShipUnlockedName: null); // allow-literal: Scenery Director (Step 11) and mission progression (Step 16) are not built yet, so these are honestly zero/none rather than invented numbers, see DECISIONS.md
+            // BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): "the 0 never changes, and
+            // Mission Complete says 'You flew past 0 asteroids' although targets appeared
+            // and I responded" -- this used to pass a hardcoded 0 unconditionally. Scenery
+            // Director (Step 11) has been writing a real GameplayEvent row
+            // (event_type = "scenery_asteroid", outcome = "passed") for every completed
+            // scenery pass since it was built; this was simply never read back. Mission
+            // progression (Step 16) is still not built, so the two unlock names stay
+            // honestly null rather than invented, same as before.
+            int asteroidsFlownPast = CountCompletedSceneryPasses();
+            _patientFlow.ShowMissionComplete(asteroidsFlownPast, newGalaxyUnlockedName: null, newShipUnlockedName: null);
             _pendingReturnAtMs = NowUtcMs() + PostSessionPatientScreenDwellMs;
+        }
+
+        private int CountCompletedSceneryPasses()
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM GameplayEvent WHERE session_id = $session_id AND event_type = $event_type;";
+            cmd.Parameters.AddWithValue("$session_id", _sessionId);
+            cmd.Parameters.AddWithValue("$event_type", "scenery_asteroid"); // allow-literal: SPEC schema_enums.json fixed value, matches SceneryDirector.CompletePass's own insert
+            return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
         private void Update()

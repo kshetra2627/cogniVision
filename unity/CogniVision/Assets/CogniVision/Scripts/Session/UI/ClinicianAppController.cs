@@ -281,10 +281,16 @@ namespace CogniVision.Session.UI
             string dbPath = Path.Combine(_dataDir, "cognivision.db"); // allow-literal: SPEC 4.1 fixed database file name, not a tunable value
             bool hasSeenTutorial = PatientRepository.HasSeenTutorial(_conn, patientId);
             var controller = NewScreenObject("ProductionSession").AddComponent<ProductionSessionController>();
+            controller.DebugIsApplicationFocusedOverride = DebugIsApplicationFocusedOverride; // must be set before Build(); see that field's own doc comment
             _activeSession = controller;
             CvLog.Info(LogMessageId.SessionStarted, (LogParamKey.Mode, selection.Mode), (LogParamKey.Eye, selection.Eye));
+            // BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): has_seen_tutorial used to be
+            // marked unconditionally the instant Build() returned -- before the patient had
+            // even reached Instructions. An aborted or crashed session before that point
+            // would still wrongly skip Instructions on this patient's next real session.
+            // Marked only once the patient actually leaves Instructions for Calibration.
+            if (!hasSeenTutorial) controller.InstructionsCompleted += () => PatientRepository.MarkTutorialSeen(_conn, patientId);
             controller.Build(_conn, _dataDir, _streamingAssetsDir, patientId, selection.Eye, selection.Mode, _actorUsername, _mk, dbPath, _strings, hasSeenTutorial);
-            if (!hasSeenTutorial) PatientRepository.MarkTutorialSeen(_conn, patientId);
 
             controller.Completed += outcome =>
             {

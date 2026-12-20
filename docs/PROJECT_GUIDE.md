@@ -187,6 +187,20 @@ screens and the Results Dashboard already match their own correct art-direction 
 still have a real, flagged gap that needs a richer procedural scene, not a quick fix. Full
 detail: `docs/step_reports/human_checks_part_b_ui_redesign_screenshots_2026-12-19.md`. Also
 committed, not yet rebuilt, same reason.
+
+**New Part A report 2026-12-20, against the real built `.exe`:** re-confirmed several
+2026-12-19 fixes were correct in source but never proven in a real rebuild, and found two
+new real bugs while investigating "only Mission Briefing appears, other patient screens
+skipped" -- the countdown briefly showed "0" (SPEC 13.3 is exactly 3, 2, 1, never 0), and
+`KeyboardResponseInput` could silently fire a spurious press if a new listener is
+constructed while the response key is still physically held down (the real production
+race: the clinician holding the key from System Check's own confirmation at the exact
+moment `BeginProductionSession` constructs `PatientFlowController`'s listener). Also fixed
+Mission Complete's hardcoded "0 asteroids" to count real completed Scenery Director passes,
+and a related `has_seen_tutorial`-marked-too-early bug. New end-to-end
+`ProductionPatientFlowRealInteractionTests.cs` drives the real `ProductionSessionController
+.Build()` through every patient screen to a real trial completion. Full detail:
+`docs/step_reports/human_checks_part_a_countdown_asteroids_patientflow_2026-12-20.md`.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

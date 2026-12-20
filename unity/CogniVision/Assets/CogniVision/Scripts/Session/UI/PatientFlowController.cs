@@ -48,6 +48,14 @@ namespace CogniVision.Session.UI
 
         public event Action GameplayShouldStart;
 
+        /// <summary>Fired once the patient actually leaves Instructions ("How to play") for
+        /// Calibration -- the real moment "has_seen_tutorial" should become true, not merely
+        /// "a session started" (BLOCKING BUG found 2026-12-20, HUMAN_CHECKS: the caller used
+        /// to mark has_seen_tutorial the instant Build() returned, before the patient had
+        /// even reached Instructions -- an aborted or crashed session before this point would
+        /// still wrongly skip Instructions on the patient's next real session).</summary>
+        public event Action InstructionsCompleted;
+
         public State CurrentState { get; private set; }
 
         private Camera _camera;
@@ -166,7 +174,10 @@ namespace CogniVision.Session.UI
                 case State.Welcome: ShowOnly(State.GalaxySelection); break;
                 case State.GalaxySelection: ShowOnly(State.MissionBriefing); break;
                 case State.MissionBriefing: ShowOnly(_hasSeenTutorial ? State.Calibration : State.Instructions); break;
-                case State.Instructions: ShowOnly(State.Calibration); break;
+                case State.Instructions:
+                    InstructionsCompleted?.Invoke();
+                    ShowOnly(State.Calibration);
+                    break;
                 case State.Calibration: ArmCalibrationSuccess(); break;
                 case State.MissionComplete:
                 case State.MissionEndedEarly:
@@ -200,17 +211,23 @@ namespace CogniVision.Session.UI
         /// ProductionSessionController unsubscribes after the first call). The scenery "rock
         /// over GET READY" report was the same bug's downstream symptom: gameplay (and
         /// Scenery Director) had genuinely already started underneath the stuck overlay,
-        /// which was simply never told to get out of the way.</summary>
+        /// which was simply never told to get out of the way.
+        ///
+        /// SECOND BUG found 2026-12-20 (HUMAN_CHECKS, same report): SPEC 13.3 says the
+        /// countdown is exactly "3 -> 2 -> 1", never 0 -- the fix above still displayed "0"
+        /// for a full second before hiding (remaining >= 0 included 0 itself). Now the
+        /// overlay is hidden and gameplay starts the instant the count would reach 0,
+        /// instead of displaying it first.</summary>
         private void UpdateCountdown()
         {
             _countdownTimer += Time.deltaTime;
             int remaining = _countdownSeconds - Mathf.FloorToInt(_countdownTimer);
-            if (remaining != _countdownValueShown && remaining >= 0)
+            if (remaining > 0 && remaining != _countdownValueShown)
             {
                 _countdownValueShown = remaining;
                 SetCountdownNumber(remaining);
             }
-            if (remaining < 0 && !_gameplayStartInvoked)
+            if (remaining <= 0 && !_gameplayStartInvoked)
             {
                 _gameplayStartInvoked = true;
                 HideAll();

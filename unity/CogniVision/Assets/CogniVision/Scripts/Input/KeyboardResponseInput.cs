@@ -48,6 +48,23 @@ namespace CogniVision.Input
             int slash = responseKeyBindingPath.LastIndexOf('/');
             _controlName = slash >= 0 ? responseKeyBindingPath.Substring(slash + 1) : responseKeyBindingPath;
             _isApplicationFocused = isApplicationFocused ?? (() => UnityEngine.Application.isFocused);
+
+            // BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): _wasDown used to default to
+            // false unconditionally. If the response key is still physically held down the
+            // instant a NEW KeyboardResponseInput is constructed -- exactly what happens in
+            // the real app when the clinician is still holding the key down from System
+            // Check's own response-key confirmation at the moment START SESSION's click
+            // handler constructs PatientFlowController's own listener -- the next input
+            // event that merely reports the key as still down (an OS auto-repeat, or any
+            // unrelated keyboard state resync) reads as a brand new rising edge on this
+            // fresh instance, firing ResponseReceived immediately and silently advancing
+            // the patient flow one extra screen before the patient/clinician ever saw it.
+            // Reading the key's real current state at construction time instead makes a
+            // new listener agree with reality from its very first event.
+            if (Keyboard.current != null && Keyboard.current.TryGetChildControl(_controlName) is ButtonControl initialControl)
+            {
+                _wasDown = initialControl.isPressed;
+            }
             InputSystem.onEvent += OnInputEvent;
         }
 

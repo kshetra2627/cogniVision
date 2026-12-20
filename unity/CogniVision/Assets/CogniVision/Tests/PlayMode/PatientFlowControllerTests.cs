@@ -140,11 +140,17 @@ namespace CogniVision.Tests.PlayMode
             }
             Assert.That(_flow.CurrentState, Is.EqualTo(PatientFlowController.State.Countdown));
 
+            var countdownNumberText = _flow.transform.Find("CountdownScreen/PanelCanvas/PanelContent/Number")
+                .GetComponent<TMPro.TextMeshProUGUI>();
             float waited = 0f;
             while (!raised && waited < 10f) // allow-literal: real-time safety cap well above any real countdown_seconds config value, not a SPEC value
             {
                 yield return null;
                 waited += Time.deltaTime;
+                // SECOND BUG found 2026-12-20 (HUMAN_CHECKS): SPEC 13.3 "three-second
+                // countdown 3 -> 2 -> 1" -- "0" must never be displayed at all, not even
+                // briefly before the overlay hides.
+                Assert.That(countdownNumberText.text, Is.Not.EqualTo("0"), "the countdown must never display 0 -- SPEC 13.3 is 3, 2, 1, then gone");
             }
             Assert.That(raised, Is.True, "GameplayShouldStart must fire once the real countdown elapses");
 

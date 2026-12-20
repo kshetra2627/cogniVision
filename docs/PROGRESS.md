@@ -5,6 +5,45 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
+## HANDOFF NOTE (2026-12-20) — read this first in a new session
+
+**User finished testing the pre-Part-B build and reported a fresh Part A list (rebuilds are
+now authorized again).** Several items were already fixed in source from 2026-12-19 onward
+but never proven in a real rebuild (every fix since `f1374ac` was source-only, per the
+standing no-rebuild-while-testing rule) -- this round re-verified those and found two real
+new bugs while investigating "only Mission Briefing appears" (the user's most concerning
+report, since it implied the previous countdown fix might not actually have worked).
+
+**PART A fixes, done 2026-12-20 (this session):**
+1. Countdown still displayed "0" for a full second before hiding (SPEC 13.3 is exactly
+   "3, 2, 1", never 0) -- fixed (`PatientFlowController.UpdateCountdown`).
+2. **Root cause of "only Mission Briefing appears, Welcome/Instructions/Calibration
+   skipped": `KeyboardResponseInput`'s `_wasDown` defaulted to `false` regardless of the
+   response key's real physical state at construction time** -- if the clinician is still
+   physically holding the key down from System Check's own confirmation at the exact moment
+   `PatientFlowController`'s brand-new listener is constructed, the next input event reporting
+   the key as still down reads as a fresh press, silently skipping a screen. Fixed by reading
+   the key's real state at construction. New end-to-end
+   `ProductionPatientFlowRealInteractionTests.cs` drives the real
+   `ProductionSessionController.Build()` through every patient screen to a real trial
+   completion -- closing the exact gap ("every screen must be reachable in the real app, with
+   a test proving it") that let this ship unnoticed.
+3. Secondary fix found en route: `has_seen_tutorial` was marked true the instant `Build()`
+   returned, not when the patient actually finished Instructions -- fixed with a new
+   `InstructionsCompleted` event.
+4. Asteroid count ("You flew past 0 asteroids") was hardcoded 0 -- now counts real completed
+   Scenery Director passes from the database.
+5. Analysis env, live-counts fallback, clickable sessions, white-text fields -- all already
+   fixed 2026-12-19, reconfirmed working, not re-touched.
+
+Full detail: `docs/step_reports/human_checks_part_a_countdown_asteroids_patientflow_2026-12-20.md`.
+Suites: 388/388 EditMode, 59/59 PlayMode (6 new), 128/128 pytest, no drift, hardcoding clean.
+**Next: rebuild (now authorized), commit, tell the user, then PART B (Patient flow screen
+order test already covers item 6; item 7 full-stop + flat START button; item 8 UI redesign
+continuation now explicitly allowed to use procedural art fully, including richer planets/
+nebula/rocket; item 9 re-render every screen incl. patient flow + comparison), then resume
+Step 16.**
+
 ## HANDOFF NOTE (2026-12-19) — read this first in a new session
 
 **Demo is TODAY (19 December).** Latest round: user ran a full real right-eye assessment on

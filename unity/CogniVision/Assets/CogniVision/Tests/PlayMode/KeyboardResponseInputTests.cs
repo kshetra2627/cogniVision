@@ -158,6 +158,50 @@ namespace CogniVision.Tests.PlayMode
             }
         }
 
+        /// <summary>BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): "only the Mission Briefing
+        /// screen appears" -- a new KeyboardResponseInput used to default _wasDown to false
+        /// regardless of the key's real physical state. In the real app, the clinician may
+        /// still be physically holding the response key down from System Check's own
+        /// confirmation at the exact moment START SESSION's click handler constructs
+        /// PatientFlowController's own listener; the next input event that merely reports
+        /// the key as still down then read as a brand-new rising edge on the fresh
+        /// instance, silently advancing the patient flow one extra screen before anyone
+        /// could see it. A listener constructed while the key is already down must not
+        /// fire until a real release-then-press cycle happens.</summary>
+        [Test]
+        public void ConstructedWhileKeyAlreadyDown_DoesNotFireOnNextStillDownEvent()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            KeyboardResponseInput input = null;
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                InputSystem.Update(); // key is now physically down before the listener exists
+
+                int count = 0;
+                input = new KeyboardResponseInput("<Keyboard>/space", isApplicationFocused: () => true);
+                input.ResponseReceived += _ => count++;
+
+                // Any later event that merely reports the key as still down (an OS
+                // auto-repeat, or an unrelated state resync) -- must not look like a fresh
+                // press to a listener that started while the key was already held.
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                InputSystem.Update();
+                Assert.That(count, Is.EqualTo(0), "a listener built while the key is already down must not fire on the next still-down event");
+
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState()); // real release
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space)); // real new press
+                InputSystem.Update();
+                Assert.That(count, Is.EqualTo(1), "a genuine release-then-press cycle must still fire exactly once");
+            }
+            finally
+            {
+                input?.Dispose();
+                InputSystem.RemoveDevice(keyboard);
+            }
+        }
+
         /// <summary>SPEC 7.4 / 0.3: "All other keys are ignored" -- only input.response_key
         /// (here bound to Space) counts.</summary>
         [Test]

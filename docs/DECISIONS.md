@@ -2,6 +2,67 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-20 — Part A re-report: countdown "0", asteroid count, patient-flow skip root cause
+
+User's new HUMAN_CHECKS report was against the real built `.exe` on commit `f1374ac` --
+several of these were already fixed in source from `59d2108` onward but never proven in a
+real rebuild (the standing "no rebuild while testing" rule meant every fix since then was
+source-only). Full detail in `docs/step_reports/
+human_checks_part_a_countdown_asteroids_patientflow_2026-12-20.md`; the two new real root
+causes found this session:
+
+**Countdown still showed "0" for a full second before hiding.** The prior session's fix
+(stuck-forever bug) used `remaining >= 0` to decide when to display the number, which
+includes 0 itself -- SPEC 13.3 says "three-second countdown 3 -> 2 -> 1", never 0. Changed
+to `remaining > 0` for display and `remaining <= 0` for the hide/start trigger, so the
+overlay disappears the instant the count would reach zero rather than showing it first.
+
+**Root cause of "only Mission Briefing appears, Welcome/Instructions/Calibration skipped":
+`KeyboardResponseInput`'s `_wasDown` defaulted to `false` regardless of the key's real
+physical state at construction time.** In the real app, the clinician may still be
+physically holding the response key down from System Check's own confirmation at the exact
+moment `BeginProductionSession`'s click handler constructs `PatientFlowController`'s own
+brand-new listener. The next input event that merely reports the key as still down (an OS
+auto-repeat, or any unrelated keyboard state resync) then reads as a fresh rising edge on
+the new instance -- silently advancing the patient flow one extra screen before anyone could
+see it. This was never caught by any existing test because `PatientFlowControllerTests.cs`
+drives the controller in isolation with a freshly-added `Keyboard` device (never already
+"down" at construction), and `ProductionSessionControllerWindowModeTests.cs` aborts before
+Countdown. Fixed by reading the key's real current state (`Keyboard.current`) at
+construction time instead of assuming `false`. New
+`KeyboardResponseInputTests.ConstructedWhileKeyAlreadyDown_DoesNotFireOnNextStillDownEvent`
+proves it directly; a new end-to-end `ProductionPatientFlowRealInteractionTests.cs` drives
+the real `ProductionSessionController.Build()` -- the exact method the real Main scene's
+`ClinicianAppController` calls -- through every patient screen in order, to a real trial
+completion, closing the gap those two existing tests left (per the user's own rule: "every
+screen you build must be reachable in the real app, with a test proving it").
+
+**`ProductionSessionController` and `ClinicianAppController` both needed a new
+`DebugIsApplicationFocusedOverride` hook, propagated to `PatientFlowController`.** Building
+the real end-to-end test above found this gap directly: `PatientFlowController`'s own
+response-key listener defaults to the real `Application.isFocused` (always false in a
+batch-mode test run) and neither `ProductionSessionController` nor `ClinicianAppController`
+had any way to override it, unlike `SystemCheckController`'s already-existing equivalent
+hook. Same null-safety pattern as every other `Debug*Override` in this codebase: production
+never sets it, so real sessions are unaffected.
+
+**Secondary, related fix found while tracing the above: `has_seen_tutorial` was being
+marked true unconditionally the instant `Build()` returned, before the patient had even
+reached Instructions.** An aborted or crashed session before that point would still wrongly
+skip Instructions on the patient's next real session. New
+`PatientFlowController.InstructionsCompleted` / `ProductionSessionController
+.InstructionsCompleted` events now mark it only once the patient actually leaves
+Instructions for Calibration.
+
+**Asteroid count ("You flew past 0 asteroids").** `ProductionSessionController
+.OnEngineCompleted` passed a hardcoded 0 unconditionally, with a DECISIONS.md note (from
+when Scenery Director did not exist yet) that this was "honestly zero... rather than
+invented." Scenery Director (Step 11) has been writing a real completed-pass GameplayEvent
+row for a while now; this was simply never read back. Fixed to count real completed passes
+for the session, reusing the exact SQL `ClinicianAppController`'s own Session Quality screen
+already uses for "Scenery asteroids shown" (`SELECT COUNT(*) FROM GameplayEvent WHERE
+session_id = ... AND event_type = 'scenery_asteroid'`) rather than inventing a second query.
+
 ## 2026-12-19 (later still, again) — UI redesign screenshot batch; patient-flow gap flagged
 
 HUMAN_CHECKS PART B items 9/10. New `UiRedesignScreenshotCapture.cs` captures Home, Patient
