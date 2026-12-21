@@ -2,6 +2,46 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-21 (later) — Scenery/target color confusion root-caused; brightness item flagged open
+
+HUMAN_CHECKS: "Session Quality showed 49 stray presses, 23 of them at scenery asteroids,
+and I sometimes saw two rocks at once."
+
+**Root cause found: color, not timing.** `SceneryDirectorLiveTests.
+SceneryNeverAppearsDuringAnActiveTrial_AndAtLeastOnePassActuallyCompletes` already proves,
+live, through the real trial loop, that scenery is never visible during an active trial
+window (SPEC 5.3 rule 1) -- this test already existed and already passes, so "two rocks at
+once" is not a timing/overlap bug. The real cause: Lunar Frontier's own scenery categories
+are `["rocky", "cratered"]` (`galaxy_catalog.json`), and `SceneryAsteroidMeshLibrary`'s
+"rocky" base color was `(0.52, 0.46, 0.40)` -- within a few hundredths of
+`TargetAsteroidPlaceholder.BaseColor`'s `(0.55, 0.47, 0.38)` "warm grey-brown" (SPEC 14.1).
+SPEC 5.2 explicitly requires "scenery is cool/dark-toned for that galaxy" as one of several
+target/scenery distinctions that do not rely on brightness alone -- this file's own doc
+comment already claimed that distinctness, but nothing had ever actually measured it.
+Recolored every warm-toned scenery category ("rocky" -> cool slate-blue-grey, "cratered"
+-> cooler dark slate, "volcanic" -> dark saturated near-black red, satisfying "dark-toned"
+while keeping a volcanic character for a future galaxy) and added a quantitative test
+(`SceneryAsteroidMeshLibraryTests.EveryCategory_BaseColorIsClearlyDistinctFromTargetColor`)
+that measures real RGB distance from the target's own fixed color, so a comment can never
+again stand in for an actual check.
+
+**Item 4 (brightness) is flagged, not yet resolved.** "During trials the Moon is now a
+bright white disc with a strong blue glow, and rocks look bright beige." Existing automated
+checks (`LunarFrontierEnvironmentTests.DestinationBody_MeasuredPeakLuminance_
+DoesNotExceedMaxBrightness`, `SceneryBrightnessTests.SceneryAtItsConfiguredMaxBrightness_
+IsRenderedDimmerThanTheDimmestTarget`, and the existing `docs/luminance_report.md`
+background check) all measure within SPEC 11.5/11.8 limits and pass. Notably, the Moon
+luminance test's own comment already documents that the cockpit dashboard's own
+accent-blue "softly glowing" panel (SPEC 14.1) is brighter than the Moon -- by design,
+since the cockpit sits outside the measured assessment field and destination-body region --
+which is a plausible source of a perceived "glow" near the Moon, but nothing found so far
+explains a genuinely brighter-than-measured Moon or "beige" (warm-toned, not grey) rocks in
+the built Player specifically. No blind rendering/color-space change was made without being
+able to verify it visually -- that risks trading a real, reported bug for an unverifiable,
+possibly wrong one. Needs either a fresh screenshot from a real rebuild, or the user's own
+description of exactly where on screen the glow sits relative to the Moon, before a
+targeted fix can be made with confidence.
+
 ## 2026-12-21 — Analysis path resolution, engagement-floor screening rule, fixation overlap
 
 HUMAN_CHECKS report on build 06b8dc4: "every session says Report: Failed in the built app";

@@ -213,8 +213,16 @@ the screening card always compute in C# from live Trial rows when Python fails
 low-contrast stat tiles/screening cards; fixed the environment's Fixation crosshair
 overlapping every patient-menu screen (new `PatientFlowController.StateChanged` event); and
 removed the full stop from "MISSION COMPLETE". Full detail: `docs/step_reports/
-human_checks_part_a_analysis_reliability_fixation_2026-12-21.md`. Still outstanding: item 3
-(scenery confusion), item 4 (brightness in the built Player), Part B items 5-13.
+human_checks_part_a_analysis_reliability_fixation_2026-12-21.md`.
+
+**Item 3 (scenery confusion) also done, 2026-12-21 (same session):** root cause was
+Lunar Frontier's "rocky"/"cratered" scenery colors nearly matching the target's own fixed
+warm color (SPEC 5.2 "cool/dark-toned" violated), not a timing overlap (already proven
+absent by existing `SceneryDirectorLiveTests`). Recolored every warm-toned scenery
+category; new quantitative color-distance test. Full detail: `docs/step_reports/
+human_checks_part_a_scenery_color_confusion_2026-12-21.md`. Still outstanding: item 4
+(brightness in the built Player -- flagged open, existing automated luminance checks all
+pass so nothing confirms the cause yet), Part B items 5-13.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

@@ -24,12 +24,22 @@ namespace CogniVision.Scene
         // glance. Brightness is still fully controlled by scenery_asteroids.max_brightness at
         // placement time (same uniform-color-multiplier convention as targets, SPEC 5.2) --
         // these are base hues only, not final on-screen brightness.
+        // HUMAN_CHECKS bug fix, 2026-12-21: "23 of 49 stray presses were at scenery
+        // asteroids." "rocky" was (0.52, 0.46, 0.40) -- within a few hundredths of
+        // TargetAsteroidPlaceholder.BaseColor's (0.55, 0.47, 0.38) "warm grey-brown" -- an
+        // almost exact color match to the one thing SPEC 5.2 requires scenery to never be
+        // confused with, despite this file's own doc comment above claiming otherwise. This
+        // is the real root cause of the reported stray presses: Lunar Frontier's own
+        // catalog entry uses exactly this "rocky" category (galaxy_catalog.json). Every
+        // warm-toned category is now cool/dark-toned (SPEC 5.2: "scenery is cool/dark-toned
+        // for that galaxy"), verified by direct comparison against BaseColor in
+        // SceneryAsteroidMeshLibraryTests.cs, not just asserted in a comment.
         private static readonly Dictionary<string, Color> CategoryBaseColor = new Dictionary<string, Color>
         {
-            ["rocky"] = new Color(0.52f, 0.46f, 0.40f, 1f), // allow-literal: procedural-art category tint, not a SPEC value
-            ["cratered"] = new Color(0.35f, 0.35f, 0.37f, 1f), // allow-literal: procedural-art category tint, not a SPEC value
+            ["rocky"] = new Color(0.36f, 0.40f, 0.46f, 1f), // allow-literal: procedural-art category tint, not a SPEC value -- cool slate-blue-grey, was a near-match to the target's own warm grey-brown
+            ["cratered"] = new Color(0.28f, 0.31f, 0.37f, 1f), // allow-literal: procedural-art category tint, not a SPEC value -- cool dark slate
             ["icy"] = new Color(0.72f, 0.80f, 0.86f, 1f), // allow-literal: procedural-art category tint, not a SPEC value
-            ["volcanic"] = new Color(0.45f, 0.24f, 0.18f, 1f), // allow-literal: procedural-art category tint, not a SPEC value
+            ["volcanic"] = new Color(0.22f, 0.08f, 0.06f, 1f), // allow-literal: procedural-art category tint, not a SPEC value -- dark, saturated near-black red, satisfying SPEC 5.2's "dark-toned" alternative while keeping a volcanic character
             ["metallic"] = new Color(0.58f, 0.58f, 0.60f, 1f), // allow-literal: procedural-art category tint, not a SPEC value
         };
 

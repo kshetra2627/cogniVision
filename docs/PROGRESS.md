@@ -44,10 +44,19 @@ Suites: 393/393 EditMode, 60/60 PlayMode (new end-to-end production-path test wi
 `analyze.py` subprocess call), 131/131 pytest, no drift, hardcoding clean. Every fix
 regression-proofed (temporarily disabled, confirmed the test failed, restored).
 
-**Still outstanding from this round:** item 3 (scenery confusion -- stray presses at
-scenery, two targets visible at once -- needs investigation of SceneryDirector/trial
-window overlap), item 4 (brightness -- Moon/scenery luminance in the built Player, §11.8
-re-check), and PART B items 5-13 (visual field map redesign to match the reference image,
+**Item 3 (scenery confusion) also done, 2026-12-21 (same session):** root cause was color,
+not timing -- the existing `SceneryDirectorLiveTests` already proves scenery is never
+visible during an active trial window. Lunar Frontier's "rocky"/"cratered" scenery colors
+were within a few hundredths of the target's own fixed warm color (SPEC 5.2 "scenery is
+cool/dark-toned" was violated); recolored every warm-toned category and added a
+quantitative color-distance test so a comment can never again stand in for an actual
+check. Full detail: `docs/step_reports/human_checks_part_a_scenery_color_confusion_2026-12-21.md`.
+
+**Still outstanding from this round:** item 4 (brightness -- flagged open, not guessed at:
+existing automated luminance checks all pass, and nothing found explains "the Moon is now
+a bright white disc with a strong blue glow" in the built Player specifically -- needs a
+fresh screenshot or a precise description of where the glow sits before a confident fix),
+and PART B items 5-13 (visual field map redesign to match the reference image,
 direction-bar "missed/late" labels, per-trial log on Results, discarded-session "View
 results" gating, System Check tick-mark arrows, continued procedural UI redesign on both
 patient and clinician screens, full 1920x1080 screenshot re-render + comparison). After

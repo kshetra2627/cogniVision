@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 using CogniVision.Scene;
 
 namespace CogniVision.Tests.EditMode
@@ -7,6 +8,28 @@ namespace CogniVision.Tests.EditMode
     /// cratered, icy, volcanic, metallic)."</summary>
     public class SceneryAsteroidMeshLibraryTests
     {
+        /// <summary>HUMAN_CHECKS bug fix, 2026-12-21 (DECISIONS.md): "23 of 49 stray
+        /// presses were at scenery asteroids." Root cause: "rocky" scenery's own base color
+        /// was within a few hundredths of TargetAsteroidPlaceholder.BaseColor's warm
+        /// grey-brown -- an almost exact match, despite this library's own doc comment
+        /// claiming distinctness that was never actually checked. SPEC 5.2: "scenery is
+        /// cool/dark-toned for that galaxy" -- this asserts a real, measurable color
+        /// distance from the target's fixed color for every category, not just a comment.</summary>
+        [TestCaseSource(nameof(AllCategories))]
+        public void EveryCategory_BaseColorIsClearlyDistinctFromTargetColor(string category)
+        {
+            Color targetColor = TargetAsteroidPlaceholder.BaseColor;
+            Color sceneryColor = SceneryAsteroidMeshLibrary.GetCategoryColor(category);
+
+            float distance = Mathf.Sqrt(
+                Mathf.Pow(targetColor.r - sceneryColor.r, 2) +
+                Mathf.Pow(targetColor.g - sceneryColor.g, 2) +
+                Mathf.Pow(targetColor.b - sceneryColor.b, 2));
+
+            Assert.That(distance, Is.GreaterThan(0.2f), // allow-literal: minimum RGB-distance margin for "clearly distinct", a test-only threshold, not a SPEC value
+                $"{category}'s base color {sceneryColor} is too close to the target's own fixed color {targetColor} -- a patient could mistake it for a real target.");
+        }
+
         [Test]
         public void HasExactlyTheFiveSpecCategories()
         {
