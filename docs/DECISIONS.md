@@ -2,6 +2,40 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-21 (later still) — Detection map redesign (Part B item 1)
+
+HUMAN_CHECKS: "Visual field map: pixelated, no direction labels, no percentages, a black
+hole in the centre. Redraw it as a clean, high-resolution circular map like the reference:
+8 labelled sectors (UL, U, UR, R, BR, B, BL, L), each with its detection %, colour plus
+text, the fixation cross in the centre, and a legend with colour swatches."
+
+- **Pixelation**: `ProceduralUiTextures.BuildDonutWedgeFill`/`BuildDonutWedgeOuterRing` left
+  the angular wedge edges hard (an explicit, deliberate choice at the time, per the old doc
+  comment -- "the caller already leaves a small gap... which reads as the wedge boundary
+  without extra antialiasing"). At the detection map's real on-screen size (340px) against
+  a 64px baked texture, this read as visibly jagged. Both now anti-alias the angular edge
+  too (the same smoothstep technique already used for the radial edge), and both now bake
+  at a new `HighResTextureSize` (256px, used only by these two, since this is the one
+  procedural widget shown large enough to need it -- every other procedural texture in the
+  file stays at the shared 64px).
+- **Labels and percentages**: each wedge now gets its own region-code label just outside the
+  wheel and its own detection-percentage label inside it, both placed by a simple
+  clockwise-from-top polar-to-Cartesian formula matching `RegionCenterAngleDeg`'s existing
+  convention exactly (so a label always sits on its own wedge's centerline, no separate
+  angle bookkeeping needed).
+- **"Black hole in the centre"**: the donut hole never held anything. Now holds the same
+  procedural crosshair icon Instructions already draws (`ProceduralUiTextures.
+  BuildCrosshairIcon`), reused rather than invented, reading as the deliberate "fixation
+  cross in the centre" the user asked for instead of an unexplained gap.
+- **Legend color swatches**: `ResultsDashboardController.AddLegendRow` was composed plain
+  text ("Higher detection / Mixed detection / Lower detection / No data") with no actual
+  color shown -- a reader had no way to connect a band name to its wedge color without
+  already knowing the convention. Rebuilt as four entries, each a small rounded color
+  swatch plus its label.
+- Both call sites (`ResultsDashboardController`, `SessionComparisonController`'s "two mini
+  detection maps") updated for the new `Draw(...)` signature (adds `textPrimary`/
+  `textSecondary` params for the new labels).
+
 ## 2026-12-21 (later) — Scenery/target color confusion root-caused; brightness item flagged open
 
 HUMAN_CHECKS: "Session Quality showed 49 stray presses, 23 of them at scenery asteroids,

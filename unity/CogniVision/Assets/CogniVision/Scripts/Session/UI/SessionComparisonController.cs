@@ -116,7 +116,7 @@ namespace CogniVision.Session.UI
             _screen.AddRowTo(cardRt, FormatPercentLabel(_strings.GetRaw("dashboard.trial_stats_detection_rate_label"), model.TrialStats.OverallDetectionRate), _textPrimary);
             _screen.AddRowTo(cardRt, FormatMsLabel(_strings.GetRaw("dashboard.trial_stats_mean_rt_label"), model.TrialStats.MeanRtMs), _textPrimary);
 
-            DetectionMapRenderer.Draw(_screen, model.DetectionMap, _bandColors, _textPrimary, 220f); // allow-literal: "two mini detection maps" (SPEC 13.4) -- smaller than the Results Dashboard's own 340px, a layout choice
+            DetectionMapRenderer.Draw(_screen, model.DetectionMap, _bandColors, _textPrimary, _textPrimary, _textSecondary, 220f); // allow-literal: "two mini detection maps" (SPEC 13.4) -- smaller than the Results Dashboard's own 340px, a layout choice
         }
 
         private static string FormatDate(long startedAtUtcMs) =>

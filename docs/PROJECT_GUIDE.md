@@ -222,7 +222,19 @@ absent by existing `SceneryDirectorLiveTests`). Recolored every warm-toned scene
 category; new quantitative color-distance test. Full detail: `docs/step_reports/
 human_checks_part_a_scenery_color_confusion_2026-12-21.md`. Still outstanding: item 4
 (brightness in the built Player -- flagged open, existing automated luminance checks all
-pass so nothing confirms the cause yet), Part B items 5-13.
+pass so nothing confirms the cause yet; user will supply a real in-trial screenshot at
+`docs/screenshots/human/trial_brightness.png` to measure before any fix is attempted).
+
+**Rebuilt successfully at commit `1a87bf8`** (0 errors, 0 warnings) -- Part A is complete
+except item 4 above. **Part B item 1 (visual field map) done 2026-12-21:** fixed the
+detection map's angular-edge pixelation (new antialiasing + a higher-resolution baked
+texture used only for this widget), added a region-code + percentage label per wedge,
+filled the previously-empty center donut hole with a fixation-cross icon, and gave the
+legend real color swatches instead of plain text. Full detail: `docs/step_reports/
+human_checks_part_b_detection_map_redesign_2026-12-21.md`. Still outstanding: Part B items
+2-8 (screening card/stat tile contrast re-check, direction-bar labels, per-trial log,
+discarded-session gating, System Check tick, continued UI redesign, final screenshot
+re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

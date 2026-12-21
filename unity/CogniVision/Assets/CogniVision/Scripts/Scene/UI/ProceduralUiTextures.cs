@@ -11,6 +11,12 @@ namespace CogniVision.Scene.UI
     public static class ProceduralUiTextures
     {
         private const int TextureSize = 64; // allow-literal: baked-texture resolution, a rendering engineering choice, not a SPEC value
+        // HUMAN_CHECKS bug fix, 2026-12-21: the detection map wedge chart is displayed much
+        // larger on screen (340px) than most other procedural textures in this file -- at
+        // the shared 64px TextureSize, even a correctly anti-aliased edge still looked soft/
+        // blocky once stretched that far. Used only by BuildDonutWedgeFill/
+        // BuildDonutWedgeOuterRing below.
+        private const int HighResTextureSize = 256; // allow-literal: baked-texture resolution for the detection map specifically, a rendering engineering choice, not a SPEC value
 
         /// <summary>A filled rounded rectangle: alpha 1 inside the rounded shape, 0 outside,
         /// with a short smoothed edge so the corner does not alias. radiusFraction is the
@@ -60,18 +66,24 @@ namespace CogniVision.Scene.UI
 
         /// <summary>SPEC 13.4 "Detection map": one angular wedge of an 8-wedge radial chart.
         /// angleStart/EndDeg measured clockwise from straight up (0 deg), matching "Upper at
-        /// top" (section 13.4). Soft-edged on its inner/outer radius only -- the angular
-        /// edges are left hard because the caller already leaves a small gap between
-        /// adjacent wedges, which reads as the wedge boundary without extra antialiasing.</summary>
+        /// top" (section 13.4). HUMAN_CHECKS bug fix, 2026-12-21: "pixelated" -- this used
+        /// to leave the angular edges hard (no antialiasing), which read as visibly jagged
+        /// once stretched to the detection map's real on-screen size (340px, vs. this
+        /// texture's much smaller baked resolution). Now anti-aliased on both the radial AND
+        /// angular edges, via the same texel-wide smoothstep technique already used
+        /// elsewhere in this file, using HighResTextureSize (this widget is viewed large
+        /// enough that the shared, smaller TextureSize used for buttons/panels would still
+        /// look soft even with correct antialiasing).</summary>
         public static Texture2D BuildDonutWedgeFill(float angleStartDeg, float angleEndDeg, float innerRadiusFraction, float outerRadiusFraction)
         {
-            var tex = NewTexture();
-            float half = TextureSize / 2f;
-            float aaPx = 1f; // allow-literal: 1-texel radial antialiasing band, not a tunable value
+            var tex = NewTexture(HighResTextureSize);
+            float half = HighResTextureSize / 2f;
+            float aaPx = 1.5f; // allow-literal: antialiasing band width in texels, not a tunable value
+            float angularAaDeg = 0.35f; // allow-literal: angular antialiasing band width in degrees, not a tunable value
 
-            for (int y = 0; y < TextureSize; y++)
+            for (int y = 0; y < HighResTextureSize; y++)
             {
-                for (int x = 0; x < TextureSize; x++)
+                for (int x = 0; x < HighResTextureSize; x++)
                 {
                     float px = x + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
                     float py = y + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
@@ -79,15 +91,29 @@ namespace CogniVision.Scene.UI
                     float angle = Mathf.Atan2(px, py) * Mathf.Rad2Deg;
                     if (angle < 0f) angle += 360f; // allow-literal: full-circle wrap, not a tunable value
 
-                    bool inAngle = IsAngleInRange(angle, angleStartDeg, angleEndDeg);
+                    float angularAlpha = AngularEdgeAlpha(angle, angleStartDeg, angleEndDeg, angularAaDeg);
                     float radialAlpha = Mathf.Clamp01((r - innerRadiusFraction * half) / aaPx) *
                                          Mathf.Clamp01((outerRadiusFraction * half - r) / aaPx);
-                    float alpha = inAngle ? radialAlpha : 0f;
+                    float alpha = angularAlpha * radialAlpha;
                     tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
                 }
             }
             tex.Apply();
             return tex;
+        }
+
+        /// <summary>Smoothstep distance-to-angular-range alpha: 1 well inside [startDeg,
+        /// endDeg], 0 well outside, with a soft transition `aaDeg` wide on each edge --
+        /// handles the 360/0 wrap the same way a hard in-range check would.</summary>
+        private static float AngularEdgeAlpha(float angle, float startDeg, float endDeg, float aaDeg)
+        {
+            float width = Mathf.DeltaAngle(startDeg, endDeg);
+            if (width < 0f) width += 360f;
+            float fromStart = Mathf.DeltaAngle(startDeg, angle);
+            if (fromStart < 0f) fromStart += 360f;
+            float distanceInside = Mathf.Min(fromStart, width - fromStart); // allow-literal: distance to the nearer of the two wedge edges, not a tunable value
+            float signedDistance = fromStart >= 0f && fromStart <= width ? distanceInside : -distanceInside;
+            return Mathf.Clamp01(0.5f + signedDistance / aaDeg);
         }
 
         /// <summary>The same wedge's outer-radius edge only, as a thin stroke -- used to mark
@@ -95,12 +121,14 @@ namespace CogniVision.Scene.UI
         /// outlined").</summary>
         public static Texture2D BuildDonutWedgeOuterRing(float angleStartDeg, float angleEndDeg, float outerRadiusFraction, float strokePx)
         {
-            var tex = NewTexture();
-            float half = TextureSize / 2f;
+            var tex = NewTexture(HighResTextureSize);
+            float half = HighResTextureSize / 2f;
+            float scale = HighResTextureSize / (float)TextureSize; // allow-literal: strokePx is callers' existing convention at the old TextureSize, scaled here rather than touching every call site
+            float angularAaDeg = 0.35f; // allow-literal: angular antialiasing band width in degrees, not a tunable value
 
-            for (int y = 0; y < TextureSize; y++)
+            for (int y = 0; y < HighResTextureSize; y++)
             {
-                for (int x = 0; x < TextureSize; x++)
+                for (int x = 0; x < HighResTextureSize; x++)
                 {
                     float px = x + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
                     float py = y + 0.5f - half; // allow-literal: pixel-center sampling offset, not a tunable value
@@ -108,25 +136,21 @@ namespace CogniVision.Scene.UI
                     float angle = Mathf.Atan2(px, py) * Mathf.Rad2Deg;
                     if (angle < 0f) angle += 360f; // allow-literal: full-circle wrap, not a tunable value
 
-                    bool inAngle = IsAngleInRange(angle, angleStartDeg, angleEndDeg);
+                    float angularAlpha = AngularEdgeAlpha(angle, angleStartDeg, angleEndDeg, angularAaDeg);
                     float outerPx = outerRadiusFraction * half;
-                    float alpha = (inAngle && r <= outerPx && r >= outerPx - strokePx) ? 1f : 0f;
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                    float strokePxScaled = strokePx * scale;
+                    float radialAlpha = Mathf.Clamp01(outerPx - r + 1f) * Mathf.Clamp01(r - (outerPx - strokePxScaled) + 1f); // allow-literal: 1-texel smoothstep band, not a tunable value
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, angularAlpha * radialAlpha));
                 }
             }
             tex.Apply();
             return tex;
         }
 
-        private static bool IsAngleInRange(float angle, float startDeg, float endDeg)
-        {
-            if (startDeg <= endDeg) return angle >= startDeg && angle <= endDeg;
-            return angle >= startDeg || angle <= endDeg; // wraps past 360/0
-        }
 
-        private static Texture2D NewTexture()
+        private static Texture2D NewTexture(int size = TextureSize)
         {
-            return new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false)
+            return new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,

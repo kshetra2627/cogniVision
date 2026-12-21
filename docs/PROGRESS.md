@@ -10,10 +10,8 @@ MODE): build every remaining step in order, without waiting for per-step approva
 **Rebuilt successfully at commit `1a87bf8`** (`WindowsBuildScript: result=Succeeded
 totalErrors=0 totalWarnings=0`), covering every Part A fix below (analysis path
 resolution, engagement-floor screening rule, screening card always showing, stat-tile
-contrast, fixation overlap, "MISSION COMPLETE" period, scenery color confusion). Full
-suite re-confirmed green after the rebuild: 398/398 EditMode, 60/60 PlayMode, 131/131
-pytest, no drift, hardcoding clean. User is now testing this build; rebuilds are
-confirmed allowed (no longer gated behind "done testing").
+contrast, fixation overlap, "MISSION COMPLETE" period, scenery color confusion). User
+confirmed rebuilds are now allowed going forward (no longer gated behind "done testing").
 
 **Item 4 (brightness) stays open on a specific, narrow plan:** once the user saves a real
 in-trial screenshot to `docs/screenshots/human/trial_brightness.png`, measure actual pixel
@@ -22,10 +20,15 @@ Moon/glow are dimmer than the target and whether the glow reduces target contras
 fixation — fix only if that measurement shows a real problem. Do not guess at a rendering
 fix without it.
 
+**PART B item 1 (visual field map) done 2026-12-21, committed:** fixed pixelation (angular
+antialiasing + higher-resolution baked texture), added region-code + percentage labels per
+wedge, added a fixation cross in the center donut hole, and color swatches on the legend.
+Full detail: `docs/step_reports/human_checks_part_b_detection_map_redesign_2026-12-21.md`.
+Suites: 401/401 EditMode (3 new tests), 60/60 PlayMode, no drift, hardcoding clean.
+
 **Next: PART B, in this explicit order (the user's Pro plan ends 2026-12-23 — finish each
 item completely before starting the next, commit after each, so whatever is done is
-complete even if time runs out):** visual field map redesign (clean, high-resolution
-circular map, 8 labelled sectors with % + color + text, fixation cross, legend) → screening
+complete even if time runs out):** ~~visual field map redesign~~ (done) → screening
 card/stat tiles (continue the contrast fix, re-check every surface) → direction-bar labels
 (explain "missed/late" or replace with clear text) → per-trial log on Results (direction,
 seen/not seen, reaction time, phase) → discarded-session gating ("View results" must not

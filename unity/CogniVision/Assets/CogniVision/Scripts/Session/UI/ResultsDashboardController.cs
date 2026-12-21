@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using CogniVision.Analysis;
@@ -197,14 +198,62 @@ namespace CogniVision.Session.UI
         private void AddDetectionMap(List<ResultsDashboardViewModel.DetectionMapWedge> wedges)
         {
             if (wedges == null || wedges.Count == 0) return;
-            DetectionMapRenderer.Draw(_screen, wedges, _bandColors, _textPrimary, 340f); // allow-literal: detection-map container size, a layout choice, not a SPEC value
+            DetectionMapRenderer.Draw(_screen, wedges, _bandColors, _textPrimary, _textPrimary, _textSecondary, 340f); // allow-literal: detection-map container size, a layout choice, not a SPEC value
             AddLegendRow();
         }
 
+        /// <summary>HUMAN_CHECKS redesign, 2026-12-21: "a legend with colour swatches" --
+        /// this was plain "label / label / label" text with no actual color shown next to
+        /// each one, so a reader had no way to connect a band name to its wedge color
+        /// without already knowing the convention.</summary>
         private void AddLegendRow()
         {
-            string legend = $"{_strings.GetRaw("dashboard.legend_higher")} / {_strings.GetRaw("dashboard.legend_mixed")} / {_strings.GetRaw("dashboard.legend_lower")} / {_strings.GetRaw("dashboard.legend_none")}"; // allow-literal: composed from four already-looked-up string-table values joined with slashes, not a literal itself
-            _screen.AddRow(legend, _textSecondary, fontSize: 12f); // allow-literal: legend text is deliberately small, a visual-design choice
+            var rowObject = new GameObject("LegendRow", typeof(RectTransform));
+            rowObject.transform.SetParent(_screen.Content, false);
+            rowObject.AddComponent<LayoutElement>().minHeight = 28f; // allow-literal: legend row height, a layout choice, not a SPEC value
+            var layout = rowObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 16f; // allow-literal: gap between legend entries, a layout choice, not a SPEC value
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = true;
+
+            AddLegendEntry(rowObject.transform, _bandColors.Higher, _strings.GetRaw("dashboard.legend_higher"));
+            AddLegendEntry(rowObject.transform, _bandColors.Mixed, _strings.GetRaw("dashboard.legend_mixed"));
+            AddLegendEntry(rowObject.transform, _bandColors.Lower, _strings.GetRaw("dashboard.legend_lower"));
+            AddLegendEntry(rowObject.transform, _bandColors.None, _strings.GetRaw("dashboard.legend_none"));
+        }
+
+        private void AddLegendEntry(Transform parent, Color swatchColor, string label)
+        {
+            var entryObject = new GameObject("LegendEntry", typeof(RectTransform));
+            entryObject.transform.SetParent(parent, false);
+            var entryLayout = entryObject.AddComponent<HorizontalLayoutGroup>();
+            entryLayout.spacing = 6f; // allow-literal: gap between swatch and label, a layout choice, not a SPEC value
+            entryLayout.childAlignment = TextAnchor.MiddleLeft;
+            entryLayout.childControlWidth = true;
+            entryLayout.childControlHeight = true;
+            entryLayout.childForceExpandWidth = false;
+            entryLayout.childForceExpandHeight = true;
+
+            var swatchObject = new GameObject("Swatch", typeof(RectTransform));
+            swatchObject.transform.SetParent(entryObject.transform, false);
+            swatchObject.AddComponent<LayoutElement>().preferredWidth = 12f; // allow-literal: swatch size, a layout choice, not a SPEC value
+            swatchObject.GetComponent<LayoutElement>().preferredHeight = 12f; // allow-literal: swatch size, a layout choice, not a SPEC value
+            var swatchImage = swatchObject.AddComponent<Image>();
+            swatchImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.3f), 0.3f); // allow-literal: corner-radius fraction, matches other small rounded elements, not a SPEC value
+            swatchImage.color = swatchColor;
+            swatchImage.raycastTarget = false;
+
+            var labelObject = new GameObject("Label", typeof(RectTransform));
+            labelObject.transform.SetParent(entryObject.transform, false);
+            var labelText = labelObject.AddComponent<TextMeshProUGUI>();
+            labelText.text = label; // allow-literal: caller-supplied string-table value, not a literal itself
+            labelText.color = _textSecondary;
+            labelText.fontSize = 12f; // allow-literal: legend label size, a visual-design choice
+            labelText.raycastTarget = false;
+            labelObject.AddComponent<LayoutElement>().preferredWidth = 110f; // allow-literal: legend label column width, a layout choice, not a SPEC value
         }
 
         private void AddMissedPattern(ResultsDashboardViewModel.MissedPattern pattern, List<ResultsDashboardViewModel.DirectionBar> bars)
