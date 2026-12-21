@@ -2,6 +2,84 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-21 — Analysis path resolution, engagement-floor screening rule, fixation overlap
+
+HUMAN_CHECKS report on build 06b8dc4: "every session says Report: Failed in the built app";
+"a person who never responds can't be told apart from total field loss"; "the fixation
+circle overlaps the text (past 67)"; "MISSION COMPLETE." should have no full stop; stat
+tiles unreadable.
+
+**1. Analysis fails in the built Player: root cause was an unresolved relative working
+directory, not the venv itself.** `ProductionSessionController` passed
+`analysis.python_path`/`script_path` (documented, DEMO_GUIDE.md, as relative to
+`Builds/Windows/`) straight through to `Process.Start` with no `WorkingDirectory` set --
+resolution silently depended on whatever directory the Player process happened to have as
+its own current directory, never guaranteed to be the exe's own folder for every way a
+clinician might launch it. The test-only `LiveSessionController` already built absolute
+paths from `repoRoot`, which is exactly why every automated test and manual Editor check
+"worked" while the shipped build did not. Fixed with new `AnalysisPathResolver.
+ResolveAbsolutePath(Application.dataPath, relativeConfigPath)` -- `Application.dataPath` is
+the one thing Unity always sets correctly regardless of launch method, and the same "go up
+two, then the config's own relative path" arithmetic resolves correctly in both the Editor
+(`.../Assets`) and a real build (`.../CogniVision_Data`), since both sit exactly two
+directory levels below their respective repo/app root. `AnalysisProcessLauncher.Run` also
+now catches any launch failure (a bad path used to throw straight out of `Process.Start`,
+uncaught -- `SessionEngine.Complete()` has no try/catch around the call -- so
+`report_status` never even reached "failed" gracefully) and sets an explicit
+`WorkingDirectory` as further defense in depth. New `ProductionPatientFlowRealInteractionTests.
+cs` test deliberately points `Environment.CurrentDirectory` somewhere unrelated before
+driving a real `ProductionSessionController.Build()` through a full session completion,
+proving analysis succeeds independent of process cwd -- "a test that runs the real analysis
+launcher the way the build does."
+
+**2. PROVISIONAL screening rule: near-zero engagement and all-control-trials-missed force
+REPEAT_TEST.** SPEC 18.5 has no rule for this -- a patient who presses nothing at all
+reaches quality_flag = "ok" (no invalid trials, no stray presses) and a genuine 0% overall
+detection rate, which previously fell straight into rule 2(c)'s `overall_rate_min` check and
+came back FURTHER_TESTS_RECOMMENDED -- a clinically-loaded result indistinguishable from
+true profound field loss. Decision: `compute_per_eye_screening`/`ComputePerEyeScreening`
+gain two new rule-1 (REPEAT_TEST, highest priority) checks: overall detection rate at or
+below a new `screening.<platform>.min_engagement_rate` (PROVISIONAL default 0.05, same
+config-driven pattern as every other threshold, schema updated, optional/backward-compatible
+for older config_snapshots) and every control trial missed (control trials are drawn from
+unflagged regions specifically so an attentive patient should detect them easily -- SPEC
+18.2 rule 2). **These defaults need review by the project's faculty guides or an eye doctor
+before any real screening use, same as every other screening.* threshold (SPEC 18.5's own
+existing caveat).** New golden-fixture cases (`testdata/screening_fixture_01.json`): zero
+responses, all control trials missed, and a normal session with control trials all detected
+(proving the new rule does not false-positive), consumed identically by
+`test_screening.py` and `ConfirmationAndScreeningStatisticsTests.cs`.
+
+**3. The screening card now shows even when Python analysis fails (supersedes the
+2026-12-19 decision that deliberately left it out).** Explicit user instruction: "the
+screening result card must ALWAYS show on a completed assessment, computed in C# if Python
+fails, with a note 'Detailed report unavailable'." `LiveResultsFallback.BuildModel` now
+also calls `ReportStatistics.ComputeConfirmationResults`/`ComputePerEyeScreening` over live
+Trial rows (same config-driven thresholds), filling `ScreeningCard.Note` with a fixed
+disclosure sentence the dashboard renders in the band-lower color. While wiring this,
+found and fixed a real latent bug this fallback already had: `TrialRepository.
+ListForLiveStats` never selected `phase`, so the fallback fed confirmation/control trials
+into `ComputeReportCore` together with main-phase trials -- SPEC 18.4 requires main-phase
+statistics to use main-phase trials only. Also fixed: stat tiles and screening cards used
+`band-none` (a light lavender-grey meant for "no data" map wedges) as a card fill with white
+text on top -- genuinely low contrast, not just a stylistic mismatch. Both now use a dark
+translucent tile fill consistent with every other faint card background in this theme.
+
+**4. The environment's Fixation crosshair now hides for every patient-menu screen, shown
+only during Countdown/gameplay.** It was built once and never hidden at all, so it sat
+visible (and, at the screen's exact center, overlapping) through Welcome, Instructions,
+Mission Complete, etc. SPEC 13.4's own split -- "Gameplay | ... central fixation always
+visible" vs. every patient-menu screen being its own spatial-style UI -- means the fixation
+crosshair is a gameplay-only element; Calibration already shows its own separate
+`FixationTarget` instance for its own purpose. `PatientFlowController` gained a
+`StateChanged` event, fired synchronously inside `ShowOnly` (not polled from `Update()`,
+which would lag one frame behind); `ProductionSessionController` shows the environment's
+Fixation only while `CurrentState == Countdown` (which, by construction, covers the actual
+trial sequence too, since nothing calls `ShowOnly` again until Paused/Mission Complete).
+
+**5. "MISSION COMPLETE." loses its full stop** -- explicit instruction, superseding the
+original Step 12 string (which had always included one).
+
 ## 2026-12-20 — Part A re-report: countdown "0", asteroid count, patient-flow skip root cause
 
 User's new HUMAN_CHECKS report was against the real built `.exe` on commit `f1374ac` --

@@ -12,6 +12,7 @@ using CogniVision.Core.Strings;
 using CogniVision.Data;
 using CogniVision.Data.Migrations;
 using CogniVision.Data.Repositories;
+using CogniVision.Scene;
 using CogniVision.Security;
 using CogniVision.Session;
 using CogniVision.Session.UI;
@@ -43,10 +44,21 @@ namespace CogniVision.Tests.PlayMode
         private string _dataDir;
         private SqliteConnection _conn;
         private Keyboard _keyboard;
+        private string _originalCurrentDirectory;
 
         [SetUp]
         public void SetUp()
         {
+            // HUMAN_CHECKS 2026-12-20: "find why analysis fails in the built player" --
+            // the real bug was resolving analysis.python_path/script_path relative to
+            // whatever directory happened to be the Player process's current directory,
+            // never guaranteed to be Builds/Windows/. Deliberately pointing this test
+            // process's own current directory somewhere unrelated proves the fix
+            // (AnalysisPathResolver, anchored at Application.dataPath) is actually
+            // independent of it, not merely untested.
+            _originalCurrentDirectory = Environment.CurrentDirectory;
+            Environment.CurrentDirectory = Path.GetTempPath();
+
             _tempAppRootDir = Path.Combine(Path.GetTempPath(), $"cv_production_patient_flow_test_{Guid.NewGuid():N}");
             Directory.CreateDirectory(_tempAppRootDir);
             _dataDir = Path.Combine(_tempAppRootDir, "data");
@@ -86,6 +98,7 @@ namespace CogniVision.Tests.PlayMode
         [TearDown]
         public void TearDown()
         {
+            Environment.CurrentDirectory = _originalCurrentDirectory;
             InputSystem.RemoveDevice(_keyboard);
             _conn?.Dispose();
             if (_tempAppRootDir != null && Directory.Exists(_tempAppRootDir)) Directory.Delete(_tempAppRootDir, true);
@@ -128,11 +141,15 @@ namespace CogniVision.Tests.PlayMode
 
                 var flow = controller.GetComponentInChildren<PatientFlowController>(includeInactive: true);
                 Assert.That(flow, Is.Not.Null, "ProductionSessionController must build a real PatientFlowController.");
+                var fixation = controller.GetComponentInChildren<FixationTarget>(includeInactive: true);
+                Assert.That(fixation, Is.Not.Null);
 
                 // ---- HUMAN_CHECKS "only Mission Briefing appears" -- every screen must
                 // actually be reached, in SPEC 13.1's order, through the real production
                 // wiring, not skipped. ----
                 Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.Welcome), "the real session must start on Welcome.");
+                Assert.That(fixation.gameObject.activeSelf, Is.False,
+                    "HUMAN_CHECKS: the fixation crosshair must not cover patient-menu screens like Welcome.");
 
                 yield return PressSpaceOneFrame();
                 Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.GalaxySelection));
@@ -155,6 +172,9 @@ namespace CogniVision.Tests.PlayMode
                     waitedCalibration += Time.unscaledDeltaTime;
                 }
                 Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.Countdown));
+                yield return null; // one frame for ProductionSessionController.Update() to sync Fixation visibility
+                Assert.That(fixation.gameObject.activeSelf, Is.True,
+                    "HUMAN_CHECKS: the fixation crosshair must be visible once Countdown/gameplay starts (SPEC 13.4 'central fixation always visible').");
 
                 // ---- HUMAN_CHECKS "GET READY and a 0 stay in the centre for the whole
                 // session" -- the Countdown overlay must be gone, and nothing must cover
@@ -195,24 +215,48 @@ namespace CogniVision.Tests.PlayMode
                 // the screen order, and the asteroid count), and avoids needing to time a
                 // press against the fast config's own exposure window.
                 float waitedCompletion = 0f;
-                while (controller.gameObject.activeInHierarchy && flow.CurrentState != PatientFlowController.State.MissionComplete && waitedCompletion < 20f) // allow-literal: real-time safety cap, not a SPEC value
+                while (controller.gameObject.activeInHierarchy && flow.CurrentState != PatientFlowController.State.MissionComplete && waitedCompletion < 30f) // allow-literal: real-time safety cap -- generous because this now also waits for a real analyze.py subprocess (venv startup + imports), not a SPEC value
                 {
                     yield return null;
                     waitedCompletion += Time.unscaledDeltaTime;
                 }
                 Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.MissionComplete),
                     "the real session must reach Mission Complete after its one configured trial.");
+                yield return null; // one frame for ProductionSessionController.Update() to sync Fixation visibility against the new state
 
                 var missionCompleteRoot = FindScreenRoot(controller, "MissionCompleteScreen");
                 var flewPastText = missionCompleteRoot.transform.Find("PanelCanvas/PanelContent/FlewPast").GetComponent<TMPro.TextMeshProUGUI>();
                 string expected = strings.Render("patient.mission_complete.flew_past", new Dictionary<string, object> { ["count"] = 1 });
                 Assert.That(flewPastText.text, Is.EqualTo(expected),
                     "Mission Complete must show the real completed-scenery-pass count (1), not a hardcoded 0.");
+                Assert.That(fixation.gameObject.activeSelf, Is.False,
+                    "HUMAN_CHECKS: the fixation crosshair must not overlap Mission Complete's own text.");
+
+                // ---- HUMAN_CHECKS 2026-12-20: "every session says Report: Failed in the
+                // built app." SessionEngine.Complete() calls SessionAnalysisService.RunAndStore
+                // synchronously BEFORE Completed fires (so MissionComplete already showing,
+                // above, means the real analyze.py subprocess has already finished) -- this
+                // proves the real production path, with Environment.CurrentDirectory
+                // deliberately pointed somewhere unrelated to simulate "launched a different
+                // way than expected" (SetUp below), still resolves analysis.python_path/
+                // script_path correctly and gets a real report, not report_status = "failed". ----
+                Assert.That(QueryReportStatus(sessionId), Is.EqualTo("ok"),
+                    "analysis must succeed in the real production path (ProductionSessionController.Build()), " +
+                    "with the process's current directory pointed somewhere unrelated to Builds/Windows/ -- " +
+                    "report_status must never be 'failed' just because of where the exe happened to be launched from.");
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(controllerObject);
             }
+        }
+
+        private string QueryReportStatus(string sessionId)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT report_status FROM Session WHERE session_id = $session_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            return (string)cmd.ExecuteScalar();
         }
 
         private string QueryLatestSessionId(string patientId)

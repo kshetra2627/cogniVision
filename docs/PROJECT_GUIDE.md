@@ -201,6 +201,20 @@ and a related `has_seen_tutorial`-marked-too-early bug. New end-to-end
 `ProductionPatientFlowRealInteractionTests.cs` drives the real `ProductionSessionController
 .Build()` through every patient screen to a real trial completion. Full detail:
 `docs/step_reports/human_checks_part_a_countdown_asteroids_patientflow_2026-12-20.md`.
+
+**New Part A report 2026-12-21, against rebuild `06b8dc4`:** root-caused "every session
+says Report: Failed in the built app" to `ProductionSessionController` resolving
+`analysis.python_path`/`script_path` against an unguaranteed process working directory
+instead of `Application.dataPath` (new `AnalysisPathResolver`); added a PROVISIONAL SPEC
+18.5 rule forcing REPEAT_TEST on near-zero engagement or all-control-trials-missed
+(`screening.<platform>.min_engagement_rate`, needs clinical review before real use); made
+the screening card always compute in C# from live Trial rows when Python fails
+(`LiveResultsFallback`, supersedes the 2026-12-19 decision to leave it out); fixed
+low-contrast stat tiles/screening cards; fixed the environment's Fixation crosshair
+overlapping every patient-menu screen (new `PatientFlowController.StateChanged` event); and
+removed the full stop from "MISSION COMPLETE". Full detail: `docs/step_reports/
+human_checks_part_a_analysis_reliability_fixation_2026-12-21.md`. Still outstanding: item 3
+(scenery confusion), item 4 (brightness in the built Player), Part B items 5-13.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

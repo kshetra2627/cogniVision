@@ -88,6 +88,8 @@ def build_report(
             valid_trials_lower=valid_lower,
             overall_rate=core["overall_detection_rate"],
             thresholds=screening_thresholds,
+            control_trials_shown=confirmation_results["control_trials_shown"] if confirmation_results else 0,
+            control_trials_detected=confirmation_results["control_trials_detected"] if confirmation_results else 0,
         )
         screening = {
             "result": per_eye["result"],

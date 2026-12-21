@@ -298,7 +298,10 @@ namespace CogniVision.Analysis
             decimal? overallRate,
             decimal hemifieldDiffMin,
             int minTrialsPerHalf,
-            decimal overallRateMin)
+            decimal overallRateMin,
+            int controlTrialsShown = 0,
+            int controlTrialsDetected = 0,
+            decimal minEngagementRate = 0.05m) // allow-literal: PROVISIONAL default, see DECISIONS.md -- mirrors screening.py's own default
         {
             var reasons = new List<string>();
 
@@ -317,6 +320,21 @@ namespace CogniVision.Analysis
 
             if (validTrialsUpper < minTrialsPerHalf) reasons.Add("Not enough valid trials in the upper half to evaluate the hemifield check");
             if (validTrialsLower < minTrialsPerHalf) reasons.Add("Not enough valid trials in the lower half to evaluate the hemifield check");
+
+            // PROVISIONAL rule, HUMAN_CHECKS 2026-12-20 (DECISIONS.md): SPEC 18.5 has no rule
+            // for near-zero engagement. "A person who never responds can't be told apart
+            // from total field loss" -- an overall detection rate at or below
+            // minEngagementRate, or every control trial missed (control trials are drawn
+            // from unflagged regions specifically because an attentive patient should
+            // detect them easily), is too unreliable to call a result either way.
+            if (overallRate.HasValue && overallRate.Value <= minEngagementRate)
+            {
+                reasons.Add($"Almost no responses were detected ({FormatPercent(overallRate.Value)}%); too unreliable to distinguish from a genuine total field loss");
+            }
+            if (controlTrialsShown > 0 && controlTrialsDetected == 0)
+            {
+                reasons.Add("Every control trial (an easy, unflagged region) was missed; the result is not reliable");
+            }
 
             if (reasons.Count > 0) return new PerEyeScreeningResult { Result = "REPEAT_TEST", Reasons = reasons };
 

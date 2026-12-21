@@ -464,9 +464,22 @@ namespace CogniVision.Session.UI
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
             var button = buttonObject.AddComponent<CogniButton>();
-            button.Build(label, _rimColor, Color.white, _font, ButtonCornerRadiusFraction, (float)_bodyFontPx);
+            // HUMAN_CHECKS bug fix, 2026-12-20: "the patient START button still has a
+            // two-tone stripe; make it flat" -- CogniButton's puffy highlight/shadow
+            // overlay (flat: false, the previous default here) is two hard-edged halves,
+            // not a soft gradient, and reads as a jarring two-tone block rather than the
+            // subtle "slightly puffy" look it's meant to approximate. The reference image's
+            // own START button is a plain flat fill with no stripe.
+            button.Build(label, _rimColor, Color.white, _font, ButtonCornerRadiusFraction, (float)_bodyFontPx, flat: true);
             button.Clicked += () => onClick();
         }
+
+        /// <summary>Fired synchronously, in the same call that changes CurrentState -- the
+        /// hosting session controller uses this to show/hide the environment's own Fixation
+        /// crosshair (visible only during Countdown/gameplay, hidden for every patient-menu
+        /// screen) without a one-frame lag a polled Update() check would have (HUMAN_CHECKS
+        /// 2026-12-20: "the fixation circle overlaps the text").</summary>
+        public event Action<State> StateChanged;
 
         private void ShowOnly(State state, bool resetCountdown = false)
         {
@@ -475,6 +488,7 @@ namespace CogniVision.Session.UI
             {
                 kvp.Value.SetActive(kvp.Key == state);
             }
+            StateChanged?.Invoke(state);
             if (state == State.Calibration)
             {
                 _calibrationArmed = false;

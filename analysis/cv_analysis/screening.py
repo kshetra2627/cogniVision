@@ -46,6 +46,8 @@ def compute_per_eye_screening(
     valid_trials_lower: int,
     overall_rate: Optional[Decimal],
     thresholds: ScreeningThresholds,
+    control_trials_shown: int = 0,
+    control_trials_detected: int = 0,
 ) -> dict:
     reasons: List[str] = []
 
@@ -64,6 +66,18 @@ def compute_per_eye_screening(
         reasons.append("Not enough valid trials in the upper half to evaluate the hemifield check")
     if valid_trials_lower < thresholds["min_trials_per_half"]:
         reasons.append("Not enough valid trials in the lower half to evaluate the hemifield check")
+
+    # PROVISIONAL rule, HUMAN_CHECKS 2026-12-20 (DECISIONS.md): SPEC 18.5 has no rule for
+    # near-zero engagement. "A person who never responds can't be told apart from total
+    # field loss" -- an overall detection rate at or below min_engagement_rate (default
+    # 0.05), or every control trial missed (control trials are drawn from unflagged
+    # regions specifically because a patient paying attention should detect them easily),
+    # is too unreliable to call a result either way and must require a repeat instead.
+    min_engagement_rate = thresholds.get("min_engagement_rate", Decimal("0.05"))  # allow-literal: PROVISIONAL default, see DECISIONS.md
+    if overall_rate is not None and overall_rate <= min_engagement_rate:
+        reasons.append(f"Almost no responses were detected ({_pct(overall_rate)}%); too unreliable to distinguish from a genuine total field loss")
+    if control_trials_shown > 0 and control_trials_detected == 0:
+        reasons.append("Every control trial (an easy, unflagged region) was missed; the result is not reliable")
 
     if reasons:
         return {"result": "REPEAT_TEST", "reasons": reasons}

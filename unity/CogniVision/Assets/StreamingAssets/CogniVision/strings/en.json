@@ -27,7 +27,7 @@
     "patient.countdown.get_ready": "GET READY",
     "patient.paused.message": "Taking a short break…",
     "patient.confirmation_phase_start": "A few more targets.",
-    "patient.mission_complete.title": "MISSION COMPLETE.",
+    "patient.mission_complete.title": "MISSION COMPLETE",
     "patient.mission_complete.subtitle": "Well done.",
     "patient.mission_complete.flew_past": "You flew past {count} asteroids.",
     "patient.mission_complete.new_galaxy_unlocked": "New galaxy unlocked: {name}.",

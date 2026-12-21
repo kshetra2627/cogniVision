@@ -72,7 +72,8 @@
       "min_trials_per_half": 12,
       "overall_rate_min": 0.70,
       "between_eye_diff_min": 0.20,
-      "visit_window_hours": 24
+      "visit_window_hours": 24,
+      "min_engagement_rate": 0.05
     }
   },
   "training": {

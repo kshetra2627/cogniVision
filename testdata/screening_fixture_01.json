@@ -5,7 +5,8 @@
     "min_trials_per_half": 12,
     "overall_rate_min": 0.70,
     "between_eye_diff_min": 0.20,
-    "visit_window_hours": 24
+    "visit_window_hours": 24,
+    "min_engagement_rate": 0.05
   },
   "reason_ordering_convention": "Not specified by SPEC.md in words, so fixed here for deterministic parity: reasons are listed rule-by-rule in the order given in SPEC 18.5 (confirmed-region reasons first in canonical region order UL/U/UR/R/BR/B/BL/L, then hemifield-difference, then overall-rate); REPEAT_TEST reasons are listed in the order: invalid quality, then each INCONCLUSIVE region in canonical order, then upper-hemifield-insufficient, then lower-hemifield-insufficient.",
   "region_full_names": {
@@ -189,6 +190,51 @@
           "Overall detection rate below screening threshold (62%)"
         ]
       }
+    },
+    {
+      "case": "repeat_test_near_zero_responses_PROVISIONAL",
+      "description": "HUMAN_CHECKS 2026-12-20 (DECISIONS.md): a patient who presses nothing has a quality_flag of 'ok' (no invalid trials, no stray presses) and would otherwise read as a true 0% detection result, indistinguishable from total field loss -- the provisional min_engagement_rate rule forces REPEAT_TEST instead.",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.0, "lower_rate": 0.0,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.0,
+        "control_trials_shown": 0, "control_trials_detected": 0
+      },
+      "expected": {
+        "result": "REPEAT_TEST",
+        "reasons": ["Almost no responses were detected (0%); too unreliable to distinguish from a genuine total field loss"]
+      }
+    },
+    {
+      "case": "repeat_test_all_control_trials_missed_PROVISIONAL",
+      "description": "HUMAN_CHECKS 2026-12-20 (DECISIONS.md): control trials are drawn from unflagged regions specifically so an attentive patient should detect them easily -- missing every one of them is a strong engagement signal even though the overall rate alone looks fine.",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.82,
+        "control_trials_shown": 4, "control_trials_detected": 0
+      },
+      "expected": {
+        "result": "REPEAT_TEST",
+        "reasons": ["Every control trial (an easy, unflagged region) was missed; the result is not reliable"]
+      }
+    },
+    {
+      "case": "clean_pass_with_control_trials_all_detected_unaffected",
+      "description": "A normal session where every control trial IS detected must not trip the new provisional rule -- same expected result as clean_pass.",
+      "input": {
+        "quality_flag": "ok",
+        "confirmation_statuses": [],
+        "upper_rate": 0.80, "lower_rate": 0.78,
+        "valid_trials_upper": 18, "valid_trials_lower": 18,
+        "overall_rate": 0.82,
+        "control_trials_shown": 4, "control_trials_detected": 4
+      },
+      "expected": { "result": "NO_FURTHER_TESTS_INDICATED", "reasons": [] }
     }
   ],
   "visit_cases": [

@@ -27,6 +27,12 @@ namespace CogniVision.Analysis.Dashboard
             public string Result;
             public List<string> Reasons;
             public bool ShowLaptopLimitationSentence;
+            /// <summary>HUMAN_CHECKS 2026-12-20: non-null only when this card was computed
+            /// in C# from live Trial-row counts (LiveResultsFallback) because Python
+            /// analysis failed -- e.g. "Detailed report unavailable; this screening result
+            /// was computed from live session counts." Null for a normal report_json-derived
+            /// card, which needs no such caveat.</summary>
+            public string Note;
         }
 
         public sealed class DirectionBar

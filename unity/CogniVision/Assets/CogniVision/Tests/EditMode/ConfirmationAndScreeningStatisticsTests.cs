@@ -91,6 +91,7 @@ namespace CogniVision.Tests.EditMode
             decimal hemifieldDiffMin = (decimal)Get(thresholds, "hemifield_diff_min").AsNumber();
             int minTrialsPerHalf = (int)Get(thresholds, "min_trials_per_half").AsNumber();
             decimal overallRateMin = (decimal)Get(thresholds, "overall_rate_min").AsNumber();
+            decimal minEngagementRate = (decimal)Get(thresholds, "min_engagement_rate").AsNumber();
 
             var cases = Get(fixture, "per_eye_cases").AsArray();
             foreach (var testCase in cases)
@@ -114,11 +115,14 @@ namespace CogniVision.Tests.EditMode
                 int validTrialsUpper = (int)Get(input, "valid_trials_upper").AsNumber();
                 int validTrialsLower = (int)Get(input, "valid_trials_lower").AsNumber();
                 decimal? overallRate = AsDecimalOrNull(Get(input, "overall_rate"));
+                int controlTrialsShown = (int)(Get(input, "control_trials_shown")?.AsNumber() ?? 0);
+                int controlTrialsDetected = (int)(Get(input, "control_trials_detected")?.AsNumber() ?? 0);
 
                 var result = ReportStatistics.ComputePerEyeScreening(
                     qualityFlag, confirmationStatuses, upperRate, lowerRate,
                     validTrialsUpper, validTrialsLower, overallRate,
-                    hemifieldDiffMin, minTrialsPerHalf, overallRateMin);
+                    hemifieldDiffMin, minTrialsPerHalf, overallRateMin,
+                    controlTrialsShown, controlTrialsDetected, minEngagementRate);
 
                 var expected = Get(testCase, "expected");
                 Assert.That(result.Result, Is.EqualTo(Get(expected, "result").AsString()), $"case: {caseName}");

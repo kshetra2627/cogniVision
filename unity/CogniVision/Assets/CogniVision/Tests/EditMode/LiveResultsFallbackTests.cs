@@ -54,6 +54,17 @@ namespace CogniVision.Tests.EditMode
             return "{\"config\":" + configText + "}";
         }
 
+        /// <summary>Same real config as RealConfigSnapshot, with min_trials_per_half turned
+        /// down from its real default (12) to 1 -- HUMAN_CHECKS 2026-12-20's screening-card
+        /// tests below need only a handful of trials per hemifield, not 12+, to stay small.</summary>
+        private static string FastScreeningConfigSnapshot()
+        {
+            string real = RealConfigSnapshot();
+            string replaced = real.Replace("\"min_trials_per_half\": 12", "\"min_trials_per_half\": 1");
+            Assert.That(replaced, Is.Not.EqualTo(real), "the substitution must actually have matched the real config's current text");
+            return replaced;
+        }
+
         private TrialRecord NewTrial(string sessionId, long trialId, string region, string trialValidity, string responseValidity, bool detected, long? reactionTimeMs) =>
             new TrialRecord
             {
@@ -113,6 +124,58 @@ namespace CogniVision.Tests.EditMode
         {
             var model = LiveResultsFallback.BuildModel(_conn, "no-such-session");
             Assert.That(model, Is.Null);
+        }
+
+        /// <summary>HUMAN_CHECKS 2026-12-20 item 1b: "the screening result card must ALWAYS
+        /// show on a completed assessment, computed in C# if Python fails, with a note
+        /// 'Detailed report unavailable'." Confirms the fallback now computes a real
+        /// screening card (previously always null, DECISIONS.md "deliberately never
+        /// computes the screening result cards") with the required disclosure note.</summary>
+        [Test]
+        public void BuildModel_NormalSession_IncludesScreeningCardWithFallbackNote()
+        {
+            string patientId = PatientRepository.Create(_conn, Actor, 1000);
+            PatientRepository.RecordConsent(_conn, patientId, "consent-2026-10", Actor, 1000);
+            string sessionId = Guid.NewGuid().ToString();
+            SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", true, 2000, FastScreeningConfigSnapshot(), "laptop_display_default", Actor, 6);
+
+            long trialId = 1;
+            foreach (var region in new[] { "UL", "U", "UR", "BL", "B", "BR" })
+            {
+                TrialRepository.InsertIdempotent(_conn, NewTrial(sessionId, trialId++, region, "valid", "valid", true, 350));
+            }
+
+            var model = LiveResultsFallback.BuildModel(_conn, sessionId);
+
+            Assert.That(model.ThisEyeCard, Is.Not.Null, "a screening card must be computed even when Python never ran");
+            Assert.That(model.ThisEyeCard.Result, Is.EqualTo("NO_FURTHER_TESTS_INDICATED"));
+            Assert.That(model.ThisEyeCard.Note, Does.Contain("Detailed report unavailable"),
+                "the card must disclose it was computed from live counts, not the full analysis report");
+        }
+
+        /// <summary>HUMAN_CHECKS 2026-12-20 item 2 (PROVISIONAL rule, DECISIONS.md): "a
+        /// person who never responds can't be told apart from total field loss" -- proves
+        /// the new rule actually reaches the live screening card end-to-end, not just the
+        /// pure ReportStatistics.ComputePerEyeScreening unit (ConfirmationAndScreeningStatisticsTests.cs).</summary>
+        [Test]
+        public void BuildModel_ZeroResponses_ScreeningCardSaysRepeatTest()
+        {
+            string patientId = PatientRepository.Create(_conn, Actor, 1000);
+            PatientRepository.RecordConsent(_conn, patientId, "consent-2026-10", Actor, 1000);
+            string sessionId = Guid.NewGuid().ToString();
+            SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", true, 2000, FastScreeningConfigSnapshot(), "laptop_display_default", Actor, 6);
+
+            long trialId = 1;
+            foreach (var region in new[] { "UL", "U", "UR", "BL", "B", "BR" })
+            {
+                TrialRepository.InsertIdempotent(_conn, NewTrial(sessionId, trialId++, region, "valid", "none", false, null));
+            }
+
+            var model = LiveResultsFallback.BuildModel(_conn, sessionId);
+
+            Assert.That(model.ThisEyeCard, Is.Not.Null);
+            Assert.That(model.ThisEyeCard.Result, Is.EqualTo("REPEAT_TEST"));
+            Assert.That(model.ThisEyeCard.Reasons, Has.Some.Contains("Almost no responses were detected"));
         }
     }
 }

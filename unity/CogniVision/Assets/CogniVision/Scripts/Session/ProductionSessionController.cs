@@ -190,6 +190,18 @@ namespace CogniVision.Session
             _environment = environmentObject.AddComponent<LunarFrontierEnvironmentBuilder>();
             _environment.Build(config, profileJson, tokensJson, galaxy);
             _environment.Target.gameObject.SetActive(false);
+            // BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): "the fixation circle overlaps
+            // the text (past 67)" on Mission Complete. The environment's own Fixation
+            // (built once here) was never hidden for any patient-menu screen -- SPEC 13.4's
+            // own split is "Gameplay | ... central fixation always visible" vs. every patient
+            // menu screen (Welcome through Mission Complete) being its own spatial-style UI
+            // with no fixation crosshair. Calibration already shows its own separate
+            // FixationTarget instance, so hiding this one there too is correct, not a
+            // regression. Synced every frame in Update() below against PatientFlowController.
+            // CurrentState, which (by construction) stays Countdown for the whole trial
+            // sequence once the countdown screen hides itself and hands off to gameplay --
+            // simpler and more robust than adding a new event for every entry/exit point.
+            _environment.Fixation.gameObject.SetActive(false);
 
             var sceneryConfig = config.AsObject()["scene_limits"].AsObject()["scenery_asteroids"].AsObject();
             double[] sceneryScaleRange = sceneryConfig["size_scale_range"].AsArray().Select(v => v.AsNumber()).ToArray();
@@ -197,8 +209,16 @@ namespace CogniVision.Session
             string responseKeyBindingPath = "<Keyboard>/" + config.AsObject()["input"].AsObject()["response_key"].AsString().ToLowerInvariant(); // allow-literal: Input System binding path syntax, not a tunable value
             string clinicianPauseKeyBindingPath = "<Keyboard>/" + config.AsObject()["input"].AsObject()["clinician_pause_key"].AsString().ToLowerInvariant(); // allow-literal: Input System binding path syntax, not a tunable value
 
-            string pythonExe = config.AsObject()["analysis"].AsObject()["python_path"].AsString();
-            string analyzeScript = config.AsObject()["analysis"].AsObject()["script_path"].AsString();
+            // BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): "every session says Report:
+            // Failed in the built app." These config values are relative to Builds/Windows/
+            // (docs/DEMO_GUIDE.md), but used to be passed straight through to Process.Start
+            // with no WorkingDirectory set -- resolution silently depended on whatever
+            // directory the Player process happened to have as its current directory,
+            // never guaranteed to be the exe's own folder. Resolved from Application.dataPath
+            // instead, which Unity always sets correctly regardless of how the Player was
+            // launched. See AnalysisPathResolver's own doc comment.
+            string pythonExe = CogniVision.Analysis.AnalysisPathResolver.ResolveAbsolutePath(Application.dataPath, config.AsObject()["analysis"].AsObject()["python_path"].AsString());
+            string analyzeScript = CogniVision.Analysis.AnalysisPathResolver.ResolveAbsolutePath(Application.dataPath, config.AsObject()["analysis"].AsObject()["script_path"].AsString());
             string keyHex = BitConverter.ToString(mk).Replace("-", string.Empty).ToLowerInvariant(); // allow-literal: MK-to-hex conversion, SPEC 17.3 "the raw SQLCipher key", not a tunable value
 
             var engineConfig = new SessionEngine.Config
@@ -276,6 +296,9 @@ namespace CogniVision.Session
             _patientFlow.Build(_environment.MainCamera, config, strings, tokensJson, catalog, hasSeenTutorial);
             _patientFlow.GameplayShouldStart += OnFirstGameplayShouldStart;
             _patientFlow.InstructionsCompleted += () => InstructionsCompleted?.Invoke();
+            // See the doc comment where Fixation is first hidden, above -- kept in sync
+            // with PatientFlowController's own state from here on, not by polling.
+            _patientFlow.StateChanged += state => _environment.Fixation.gameObject.SetActive(state == PatientFlowController.State.Countdown);
 
             // The live session (user-reported fix, 2026-12-17): targets are placed by visual
             // angle across the whole screen, so the patient-facing flow -- from here, right

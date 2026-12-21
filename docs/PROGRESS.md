@@ -5,6 +5,55 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
+## HANDOFF NOTE (2026-12-21) — read this first in a new session
+
+**User tested build 06b8dc4 (the rebuild from the 2026-12-20 Part A fixes below) and
+confirmed those fixes worked** ("the full flow ran, Mission Complete shows a real count,
+Results open, and the counts add up correctly"), then reported a fresh, larger PART A/PART B
+list focused on reliability, judgement and design rather than raw crashes. **Standing rule
+unchanged: do not run `tools/run_build.sh` or touch `Builds/` until the user says they are
+testing** -- currently mid-way through this round's fixes, not yet rebuilt.
+
+**PART A fixes done 2026-12-21 (this session), committed, not yet rebuilt:**
+1. **Analysis fails in the built Player** -- root cause: `ProductionSessionController`
+   passed `analysis.python_path`/`script_path` straight through to `Process.Start` with no
+   `WorkingDirectory`, so resolution silently depended on the Player process's own current
+   directory, never guaranteed to be the exe's folder. Fixed with new
+   `AnalysisPathResolver.ResolveAbsolutePath(Application.dataPath, ...)`; `AnalysisProcessLauncher.
+   Run` also now catches a launch failure gracefully instead of throwing uncaught.
+2. **Screening card now always shows, computed in C# when Python fails** --
+   `LiveResultsFallback.BuildModel` computes a real screening card from live Trial rows with
+   a "Detailed report unavailable" note (supersedes the 2026-12-19 decision that deliberately
+   left this out). Fixed a related latent bug: the fallback was mixing confirmation/control
+   trials into main-phase statistics (`phase` was missing from its own query).
+3. **PROVISIONAL reliability rule**: near-zero overall detection rate or every control
+   trial missed now forces REPEAT_TEST (SPEC 18.5 had no rule for this), in both
+   `screening.py` and `ReportStatistics.ComputePerEyeScreening`, with new golden-fixture
+   cases. New `screening.<platform>.min_engagement_rate` config threshold (PROVISIONAL
+   default 0.05) -- **needs review by the project's faculty guides or an eye doctor before
+   any real screening use.**
+4. Stat tiles / screening cards had genuinely low-contrast white-on-light-grey text --
+   fixed with a dark tile fill.
+5. The environment's Fixation crosshair overlapped Mission Complete's text (and every other
+   patient-menu screen) -- now hidden except during Countdown/gameplay
+   (`PatientFlowController.StateChanged` event, no polling lag).
+6. "MISSION COMPLETE." loses its full stop, per explicit instruction.
+
+Full detail: `docs/step_reports/human_checks_part_a_analysis_reliability_fixation_2026-12-21.md`.
+Suites: 393/393 EditMode, 60/60 PlayMode (new end-to-end production-path test with a real
+`analyze.py` subprocess call), 131/131 pytest, no drift, hardcoding clean. Every fix
+regression-proofed (temporarily disabled, confirmed the test failed, restored).
+
+**Still outstanding from this round:** item 3 (scenery confusion -- stray presses at
+scenery, two targets visible at once -- needs investigation of SceneryDirector/trial
+window overlap), item 4 (brightness -- Moon/scenery luminance in the built Player, §11.8
+re-check), and PART B items 5-13 (visual field map redesign to match the reference image,
+direction-bar "missed/late" labels, per-trial log on Results, discarded-session "View
+results" gating, System Check tick-mark arrows, continued procedural UI redesign on both
+patient and clinician screens, full 1920x1080 screenshot re-render + comparison). After
+Part B: full suite + rebuild + commit (once the user says "done testing") + resume Step 16
++ a fresh estimate.
+
 ## HANDOFF NOTE (2026-12-20) — read this first in a new session
 
 **User finished testing the pre-Part-B build and reported a fresh Part A list (rebuilds are

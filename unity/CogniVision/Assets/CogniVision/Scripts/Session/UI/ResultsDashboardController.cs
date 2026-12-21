@@ -45,6 +45,7 @@ namespace CogniVision.Session.UI
         private (Color Higher, Color Mixed, Color Lower, Color None) _bandColors;
         private Color _textPrimary;
         private Color _textSecondary;
+        private Color _tileFill;
 
         public void Build(StringTable strings, JsonValue designTokens, ResultsDashboardViewModel.Model model, MissionSummaryViewModel.Model missionSummary, ProvenanceInfo provenance)
         {
@@ -54,6 +55,13 @@ namespace CogniVision.Session.UI
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandColors = DesignTokensLoader.LoadBandColors(designTokens);
+            // HUMAN_CHECKS bug fix, 2026-12-20: "stat tiles: white text on light grey is
+            // unreadable" -- AddStatTilesRow/AddScreeningCard used band-none (a light
+            // lavender-grey, meant for "no data" map wedges/bars) as a card fill with white
+            // text on top. A dark translucent tile, matching every other faint card
+            // background in this dark theme (ClinicianScrollScreen.AddPatientListRow's own
+            // convention), keeps white text readable.
+            _tileFill = new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.15f); // allow-literal: faint dark tile background, a visual-design choice derived from the existing text-secondary token, not a new color
 
             _screen = gameObject.AddComponent<ClinicianScrollScreen>();
             _screen.Build(panelFill, _textPrimary, _textSecondary, accent);
@@ -118,7 +126,7 @@ namespace CogniVision.Session.UI
 
         private void AddScreeningCard(string title, ResultsDashboardViewModel.ScreeningCard card)
         {
-            var cardRt = _screen.AddCard(_bandColors.None);
+            var cardRt = _screen.AddCard(_tileFill);
             _screen.AddRowTo(cardRt, title, _textPrimary, bold: true);
             string resultKey = card.Result == "FURTHER_TESTS_RECOMMENDED" ? "screening.result.further_tests_recommended"
                 : card.Result == "REPEAT_TEST" ? "screening.result.repeat_test" : "screening.result.no_further_tests_indicated";
@@ -126,6 +134,11 @@ namespace CogniVision.Session.UI
             foreach (var reason in card.Reasons) _screen.AddRowTo(cardRt, reason, _textSecondary); // allow-literal: already-composed plain-language reason sentence from ReportStatistics, not a literal itself
             _screen.AddRowTo(cardRt, _strings.GetRaw("screening.thresholds_provisional"), _textSecondary, fontSize: 12f); // allow-literal: provisional-thresholds sentence is deliberately small text, a visual-design choice
             if (card.ShowLaptopLimitationSentence) _screen.AddRowTo(cardRt, _strings.GetRaw("screening.laptop_limitation"), _textSecondary, fontSize: 12f); // allow-literal: laptop-limitation sentence is deliberately small text, a visual-design choice
+            // HUMAN_CHECKS 2026-12-20 item 1b: the screening card is now computed in C#
+            // (LiveResultsFallback) when Python analysis fails -- this note makes that
+            // explicit rather than presenting a live-counts-only result as equivalent to
+            // the full analyze.py report.
+            if (card.Note != null) _screen.AddRowTo(cardRt, card.Note, _bandColors.Lower, fontSize: 12f); // allow-literal: caller-supplied fixed note string, not composed here
         }
 
         /// <summary>User request, 2026-12-18 (reference image): "stat tiles (total trials,
@@ -162,7 +175,7 @@ namespace CogniVision.Session.UI
 
             foreach (var (label, value) in tiles)
             {
-                var cardRt = _screen.AddCard(_bandColors.None); // allow-literal: neutral tile background (no band meaning for a plain trial count), not a SPEC color choice
+                var cardRt = _screen.AddCard(_tileFill); // allow-literal: neutral tile background (no band meaning for a plain trial count), not a SPEC color choice
                 cardRt.SetParent(rowObject.transform, false);
                 _screen.AddRowTo(cardRt, value, _textPrimary, fontSize: 28f, bold: true);
                 _screen.AddRowTo(cardRt, label, _textSecondary, fontSize: 12f);

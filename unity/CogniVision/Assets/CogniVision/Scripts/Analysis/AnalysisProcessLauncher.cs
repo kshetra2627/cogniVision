@@ -26,6 +26,12 @@ namespace CogniVision.Analysis
             var startInfo = new ProcessStartInfo
             {
                 FileName = pythonPath,
+                // BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): defense in depth alongside
+                // the caller now always resolving pythonPath/scriptPath to absolute paths
+                // (AnalysisPathResolver) -- explicitly anchoring the child process's own
+                // working directory to the script's folder means analyze.py's own behavior
+                // never depends on whatever directory happened to launch this process.
+                WorkingDirectory = System.IO.Path.GetDirectoryName(scriptPath),
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -42,44 +48,64 @@ namespace CogniVision.Analysis
             var stdout = new StringBuilder();
             var stderr = new StringBuilder();
 
-            using var process = new Process { StartInfo = startInfo };
-            process.OutputDataReceived += (_, e) => { if (e.Data != null) stdout.Append(e.Data).Append('\n'); };
-            process.ErrorDataReceived += (_, e) => { if (e.Data != null) stderr.Append(e.Data).Append('\n'); };
-
-            process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-
             try
             {
-                // SPEC 2.4/17.6: the key is never put in a managed string; it is written to
-                // stdin from a char[] and the buffer is cleared immediately after.
-                process.StandardInput.Write(keyHexChars);
-                process.StandardInput.Write('\n');
-                process.StandardInput.Close();
+                using var process = new Process { StartInfo = startInfo };
+                process.OutputDataReceived += (_, e) => { if (e.Data != null) stdout.Append(e.Data).Append('\n'); };
+                process.ErrorDataReceived += (_, e) => { if (e.Data != null) stderr.Append(e.Data).Append('\n'); };
+
+                process.Start();
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+
+                try
+                {
+                    // SPEC 2.4/17.6: the key is never put in a managed string; it is written
+                    // to stdin from a char[] and the buffer is cleared immediately after.
+                    process.StandardInput.Write(keyHexChars);
+                    process.StandardInput.Write('\n');
+                    process.StandardInput.Close();
+                }
+                finally
+                {
+                    Array.Clear(keyHexChars, 0, keyHexChars.Length);
+                }
+
+                bool exited = process.WaitForExit(timeoutSeconds * UnitConstants.MillisecondsPerSecond);
+                if (!exited)
+                {
+                    // Process.Kill(bool entireProcessTree) is not available under Unity's
+                    // scripting runtime; analyze.py does not itself spawn child processes, so
+                    // killing the single process is sufficient.
+                    try { process.Kill(); } catch { /* best effort */ }
+                    process.WaitForExit();
+                }
+
+                return new AnalysisProcessResult
+                {
+                    ExitCode = process.ExitCode,
+                    Stdout = stdout.ToString(),
+                    Stderr = stderr.ToString(),
+                    TimedOut = !exited,
+                };
             }
-            finally
+            catch (Exception e)
             {
+                // BLOCKING BUG found 2026-12-20 (HUMAN_CHECKS): a bad pythonPath/scriptPath
+                // (e.g. still pointing nowhere real) used to throw straight out of
+                // Process.Start, uncaught -- SessionAnalysisService.RunAndStore never got a
+                // chance to mark report_status = "failed" at all, let alone gracefully.
+                // SPEC 2.4's own "treats it as failure" intent is honored for every way
+                // launching the analysis process can fail, not only a clean non-zero exit.
                 Array.Clear(keyHexChars, 0, keyHexChars.Length);
+                return new AnalysisProcessResult
+                {
+                    ExitCode = -1, // allow-literal: no real process ever ran to produce an exit code; -1 is never a valid Python exit code, so it never aliases a real one
+                    Stdout = stdout.ToString(),
+                    Stderr = e.Message, // allow-literal: already-fixed, generic exception message, not composed here
+                    TimedOut = false,
+                };
             }
-
-            bool exited = process.WaitForExit(timeoutSeconds * UnitConstants.MillisecondsPerSecond);
-            if (!exited)
-            {
-                // Process.Kill(bool entireProcessTree) is not available under Unity's
-                // scripting runtime; analyze.py does not itself spawn child processes, so
-                // killing the single process is sufficient.
-                try { process.Kill(); } catch { /* best effort */ }
-                process.WaitForExit();
-            }
-
-            return new AnalysisProcessResult
-            {
-                ExitCode = process.ExitCode,
-                Stdout = stdout.ToString(),
-                Stderr = stderr.ToString(),
-                TimedOut = !exited,
-            };
         }
     }
 }

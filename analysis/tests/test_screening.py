@@ -28,6 +28,7 @@ THRESHOLDS = {
     "min_trials_per_half": FIXTURE["thresholds"]["min_trials_per_half"],
     "overall_rate_min": Decimal(str(FIXTURE["thresholds"]["overall_rate_min"])),
     "between_eye_diff_min": Decimal(str(FIXTURE["thresholds"]["between_eye_diff_min"])),
+    "min_engagement_rate": Decimal(str(FIXTURE["thresholds"]["min_engagement_rate"])),
 }
 
 
@@ -53,6 +54,8 @@ def test_per_eye_screening_golden_fixture(case):
         valid_trials_lower=inputs["valid_trials_lower"],
         overall_rate=_decimal_or_none(inputs["overall_rate"]),
         thresholds=THRESHOLDS,
+        control_trials_shown=inputs.get("control_trials_shown", 0),
+        control_trials_detected=inputs.get("control_trials_detected", 0),
     )
     assert result["result"] == case["expected"]["result"]
     assert result["reasons"] == case["expected"]["reasons"]

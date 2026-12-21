@@ -89,7 +89,11 @@ namespace CogniVision.Data.Repositories
         {
             var result = new List<TrialRecord>();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "SELECT region, trial_validity, response_validity, detected, reaction_time_ms FROM Trial WHERE session_id = $session_id;";
+            // HUMAN_CHECKS bug fix, 2026-12-20: phase was missing entirely, so
+            // LiveResultsFallback could not tell main-phase trials from confirmation/control
+            // trials and was feeding every one of them into ComputeReportCore together --
+            // SPEC 18.4 requires main-phase statistics to use main-phase trials only.
+            cmd.CommandText = "SELECT region, trial_validity, response_validity, detected, reaction_time_ms, phase FROM Trial WHERE session_id = $session_id;";
             cmd.Parameters.AddWithValue("$session_id", sessionId);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -101,6 +105,7 @@ namespace CogniVision.Data.Repositories
                     ResponseValidity = reader.GetString(2),
                     Detected = reader.GetInt64(3) == 1, // allow-literal: SQLite stores the detected CHECK(0,1) column as an integer, not a tunable value
                     ReactionTimeMs = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4), // allow-literal: SELECT column ordinal, not a tunable value
+                    Phase = reader.GetString(5), // allow-literal: SELECT column ordinal, not a tunable value
                 });
             }
             return result;

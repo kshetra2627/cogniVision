@@ -74,6 +74,20 @@ namespace CogniVision.Tests.PlayMode
             Assert.That(_flow.CurrentState, Is.EqualTo(PatientFlowController.State.Welcome));
         }
 
+        /// <summary>HUMAN_CHECKS bug fix, 2026-12-20: "the patient START button still has a
+        /// two-tone stripe; make it flat." CogniButton's puffy overlay (flat: false) adds
+        /// "Highlight"/"InnerShadow" child objects -- their absence is the direct proof a
+        /// patient-screen button is flat.</summary>
+        [UnityTest]
+        public IEnumerator WelcomeStartButton_IsFlat_NoHighlightOrShadowOverlay()
+        {
+            yield return null;
+            var startButton = _flow.transform.Find("WelcomeScreen/PanelCanvas/PanelContent/StartButton");
+            Assert.That(startButton, Is.Not.Null);
+            Assert.That(startButton.Find("Highlight"), Is.Null, "a patient-screen button must be flat, no puffy highlight overlay");
+            Assert.That(startButton.Find("InnerShadow"), Is.Null, "a patient-screen button must be flat, no puffy shadow overlay");
+        }
+
         [UnityTest]
         public IEnumerator SpacePress_AdvancesThroughWelcomeGalaxySelectionBriefingToInstructions()
         {
