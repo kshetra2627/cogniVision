@@ -2,6 +2,17 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-21 (later still, again) — Screening card/stat tile contrast, Part B item 2
+
+HUMAN_CHECKS "re-check every surface" for the stat-tile contrast fix already applied to
+the Results Dashboard: `SessionComparisonController`'s own "This session"/"Prior session"
+cards had the exact same bug (`band-none`, a light lavender-grey, as a card fill with white
+text on top) and were missed in the earlier pass. Fixed the same way (a dark translucent
+tile fill). Grepped every remaining `bandColors.None` use in the codebase afterward to
+confirm no other surface still has it as a text-card background (the other two uses are
+legitimate: the detection map's own "no data" wedge color, and the legend swatch for "No
+data" -- both are supposed to render that color, not hide text behind it).
+
 ## 2026-12-21 (later still) — Detection map redesign (Part B item 1)
 
 HUMAN_CHECKS: "Visual field map: pixelated, no direction labels, no percentages, a black

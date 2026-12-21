@@ -26,10 +26,15 @@ wedge, added a fixation cross in the center donut hole, and color swatches on th
 Full detail: `docs/step_reports/human_checks_part_b_detection_map_redesign_2026-12-21.md`.
 Suites: 401/401 EditMode (3 new tests), 60/60 PlayMode, no drift, hardcoding clean.
 
+**PART B item 2 (screening card/stat tiles) done 2026-12-21, committed:** found one more
+surface with the same low-contrast bug (`SessionComparisonController`'s own session cards),
+fixed it the same way, and grepped every remaining `bandColors.None` use to confirm no
+other surface still has it as a text-card background.
+
 **Next: PART B, in this explicit order (the user's Pro plan ends 2026-12-23 — finish each
 item completely before starting the next, commit after each, so whatever is done is
-complete even if time runs out):** ~~visual field map redesign~~ (done) → screening
-card/stat tiles (continue the contrast fix, re-check every surface) → direction-bar labels
+complete even if time runs out):** ~~visual field map redesign~~ (done) → ~~screening
+card/stat tiles~~ (done) → direction-bar labels
 (explain "missed/late" or replace with clear text) → per-trial log on Results (direction,
 seen/not seen, reaction time, phase) → discarded-session gating ("View results" must not
 appear on discarded/incomplete sessions) → System Check tick (currently shows "^" arrows,

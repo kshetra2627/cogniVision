@@ -33,6 +33,7 @@ namespace CogniVision.Session.UI
         private ClinicianScrollScreen _screen;
         private StringTable _strings;
         private (Color Higher, Color Mixed, Color Lower, Color None) _bandColors;
+        private Color _tileFill;
         private Color _textPrimary;
         private Color _textSecondary;
         private SqliteConnection _conn;
@@ -47,6 +48,10 @@ namespace CogniVision.Session.UI
             _textSecondary = DesignTokensLoader.LoadTextSecondaryColor(designTokens);
             var accent = DesignTokensLoader.LoadAccentBlueSolidColor(designTokens);
             _bandColors = DesignTokensLoader.LoadBandColors(designTokens);
+            // HUMAN_CHECKS bug fix, 2026-12-21: same low-contrast bug fixed on the Results
+            // Dashboard's stat tiles/screening card -- band-none (a light lavender-grey, meant
+            // for "no data" map wedges/bars) with white text on top is genuinely hard to read.
+            _tileFill = new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.15f); // allow-literal: faint dark tile background, a visual-design choice derived from the existing text-secondary token, not a new color
             _conn = conn;
             _sessionId = sessionId;
             _candidates = candidates;
@@ -93,7 +98,7 @@ namespace CogniVision.Session.UI
 
         private void AddSessionSection(string heading, string sessionId)
         {
-            var cardRt = _screen.AddCard(_bandColors.None);
+            var cardRt = _screen.AddCard(_tileFill);
             _screen.AddRowTo(cardRt, heading, _textPrimary, bold: true);
 
             string reportJson = SessionReportRepository.GetReportJson(_conn, sessionId);

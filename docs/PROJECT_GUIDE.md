@@ -231,10 +231,11 @@ detection map's angular-edge pixelation (new antialiasing + a higher-resolution 
 texture used only for this widget), added a region-code + percentage label per wedge,
 filled the previously-empty center donut hole with a fixation-cross icon, and gave the
 legend real color swatches instead of plain text. Full detail: `docs/step_reports/
-human_checks_part_b_detection_map_redesign_2026-12-21.md`. Still outstanding: Part B items
-2-8 (screening card/stat tile contrast re-check, direction-bar labels, per-trial log,
-discarded-session gating, System Check tick, continued UI redesign, final screenshot
-re-render).
+human_checks_part_b_detection_map_redesign_2026-12-21.md`. **Part B item 2 (screening
+card/stat tiles) also done:** found and fixed one more surface with the same low-contrast
+bug (`SessionComparisonController`'s own session cards). Still outstanding: Part B items
+3-8 (direction-bar labels, per-trial log, discarded-session gating, System Check tick,
+continued UI redesign, final screenshot re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
