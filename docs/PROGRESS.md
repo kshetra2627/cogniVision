@@ -5,6 +5,35 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
+## HANDOFF NOTE (2026-12-21, later) — read this first in a new session
+
+**Rebuilt successfully at commit `1a87bf8`** (`WindowsBuildScript: result=Succeeded
+totalErrors=0 totalWarnings=0`), covering every Part A fix below (analysis path
+resolution, engagement-floor screening rule, screening card always showing, stat-tile
+contrast, fixation overlap, "MISSION COMPLETE" period, scenery color confusion). Full
+suite re-confirmed green after the rebuild: 398/398 EditMode, 60/60 PlayMode, 131/131
+pytest, no drift, hardcoding clean. User is now testing this build; rebuilds are
+confirmed allowed (no longer gated behind "done testing").
+
+**Item 4 (brightness) stays open on a specific, narrow plan:** once the user saves a real
+in-trial screenshot to `docs/screenshots/human/trial_brightness.png`, measure actual pixel
+values there (Moon, the blue glow near center, background, target) and report whether the
+Moon/glow are dimmer than the target and whether the glow reduces target contrast near
+fixation — fix only if that measurement shows a real problem. Do not guess at a rendering
+fix without it.
+
+**Next: PART B, in this explicit order (the user's Pro plan ends 2026-12-23 — finish each
+item completely before starting the next, commit after each, so whatever is done is
+complete even if time runs out):** visual field map redesign (clean, high-resolution
+circular map, 8 labelled sectors with % + color + text, fixation cross, legend) → screening
+card/stat tiles (continue the contrast fix, re-check every surface) → direction-bar labels
+(explain "missed/late" or replace with clear text) → per-trial log on Results (direction,
+seen/not seen, reaction time, phase) → discarded-session gating ("View results" must not
+appear on discarded/incomplete sessions) → System Check tick (currently shows "^" arrows,
+needs one checkbox per line with a real tick) → continued UI redesign (procedural art only,
+match the reference image as closely as procedural art allows, both patient and clinician
+screens) → final 1920x1080 screenshot re-render + comparison.
+
 ## HANDOFF NOTE (2026-12-21) — read this first in a new session
 
 **User tested build 06b8dc4 (the rebuild from the 2026-12-20 Part A fixes below) and
