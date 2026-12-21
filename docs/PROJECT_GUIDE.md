@@ -233,9 +233,11 @@ filled the previously-empty center donut hole with a fixation-cross icon, and ga
 legend real color swatches instead of plain text. Full detail: `docs/step_reports/
 human_checks_part_b_detection_map_redesign_2026-12-21.md`. **Part B item 2 (screening
 card/stat tiles) also done:** found and fixed one more surface with the same low-contrast
-bug (`SessionComparisonController`'s own session cards). Still outstanding: Part B items
-3-8 (direction-bar labels, per-trial log, discarded-session gating, System Check tick,
-continued UI redesign, final screenshot re-render).
+bug (`SessionComparisonController`'s own session cards). **Part B item 3 (direction-bar
+labels) also done:** added the "Direction-wise performance" heading and a one-line
+"Counts at right: missed / late" explainer. Still outstanding: Part B items 4-8 (per-trial
+log, discarded-session gating, System Check tick, continued UI redesign, final screenshot
+re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

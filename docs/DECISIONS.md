@@ -2,6 +2,17 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-21 (later still, again) — Direction-bar count labels, Part B item 3
+
+HUMAN_CHECKS: "Direction bars: explain '5/0', '4/1' (e.g. 'missed / late') or replace them
+with clear text." Kept the compact per-bar count (SPEC 13.4's own wording: "a small
+'missed / late' count" -- spelling it out per-row, e.g. "5 missed, 1 late", does not fit
+the bar row's existing narrow count column without wrapping or widening every row) and
+instead added a section heading ("Direction-wise performance", SPEC 13.4's own name for
+this section, previously missing entirely) plus a one-line explainer directly under it
+("Counts at right: missed / late") so the convention is stated once, clearly, rather than
+guessed at on every row.
+
 ## 2026-12-21 (later still, again) — Screening card/stat tile contrast, Part B item 2
 
 HUMAN_CHECKS "re-check every surface" for the stat-tile contrast fix already applied to

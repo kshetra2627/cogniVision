@@ -111,6 +111,8 @@
     "dashboard.trial_stats_detection_rate_label": "Detection rate",
     "dashboard.trial_stats_mean_rt_label": "Mean reaction time",
     "dashboard.trial_stats_median_rt_label": "Median reaction time",
+    "dashboard.direction_bars_title": "Direction-wise performance",
+    "dashboard.direction_bars_count_explainer": "Counts at right: missed / late",
     "dashboard.report_pending_retry": "Report generation pending. Retry.",
     "dashboard.retry_button": "Retry",
     "dashboard.export_button": "Export",

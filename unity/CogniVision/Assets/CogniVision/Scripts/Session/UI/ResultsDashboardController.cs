@@ -183,9 +183,16 @@ namespace CogniVision.Session.UI
             }
         }
 
+        /// <summary>HUMAN_CHECKS bug fix, 2026-12-21: "explain '5/0', '4/1' (e.g. 'missed /
+        /// late') or replace them with clear text." The compact "missed/late" count at each
+        /// bar's right edge (kept compact -- SPEC 13.4's own wording, "a small 'missed /
+        /// late' count") previously had no section heading or explanation at all, so a
+        /// reader had no way to know what the two numbers meant without guessing.</summary>
         private void AddDirectionBars(List<ResultsDashboardViewModel.DirectionBar> bars)
         {
             if (bars == null) return;
+            _screen.AddRow(_strings.GetRaw("dashboard.direction_bars_title"), _textPrimary, bold: true);
+            _screen.AddRow(_strings.GetRaw("dashboard.direction_bars_count_explainer"), _textSecondary, fontSize: 12f);
             foreach (var bar in bars)
             {
                 float? fraction = bar.DetectionRate.HasValue ? (float)bar.DetectionRate.Value : (float?)null;

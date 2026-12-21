@@ -31,13 +31,17 @@ surface with the same low-contrast bug (`SessionComparisonController`'s own sess
 fixed it the same way, and grepped every remaining `bandColors.None` use to confirm no
 other surface still has it as a text-card background.
 
+**PART B item 3 (direction-bar labels) done 2026-12-21, committed:** added the
+"Direction-wise performance" section heading (previously missing entirely) and a one-line
+"Counts at right: missed / late" explainer, rather than spelling out every row (which would
+not fit the existing narrow count column).
+
 **Next: PART B, in this explicit order (the user's Pro plan ends 2026-12-23 — finish each
 item completely before starting the next, commit after each, so whatever is done is
 complete even if time runs out):** ~~visual field map redesign~~ (done) → ~~screening
-card/stat tiles~~ (done) → direction-bar labels
-(explain "missed/late" or replace with clear text) → per-trial log on Results (direction,
-seen/not seen, reaction time, phase) → discarded-session gating ("View results" must not
-appear on discarded/incomplete sessions) → System Check tick (currently shows "^" arrows,
+card/stat tiles~~ (done) → ~~direction-bar labels~~ (done) → per-trial log on Results
+(direction, seen/not seen, reaction time, phase) → discarded-session gating ("View results"
+must not appear on discarded/incomplete sessions) → System Check tick (currently shows "^" arrows,
 needs one checkbox per line with a real tick) → continued UI redesign (procedural art only,
 match the reference image as closely as procedural art allows, both patient and clinician
 screens) → final 1920x1080 screenshot re-render + comparison.
