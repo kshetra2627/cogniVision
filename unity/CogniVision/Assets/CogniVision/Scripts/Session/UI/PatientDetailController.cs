@@ -109,8 +109,29 @@ namespace CogniVision.Session.UI
                 // from Trial rows when analysis fails, which needs this button to exist
                 // regardless of report_status (ShowResultsForSession itself now branches on
                 // report_status internally, via LiveResultsFallback.cs).
+                //
+                // HUMAN_CHECKS bug fix, 2026-12-21: "'View results' must not appear on
+                // discarded or incomplete sessions; show their status instead." The above
+                // fix made the button report_status-independent, which went too far the
+                // other way -- a discarded/incomplete/still-running session has no
+                // meaningful trial data to show at all (discarded is explicitly deleted
+                // from view, SPEC 16.4; incomplete/running sessions are still mid-flight).
                 string sessionId = s.SessionId;
-                _screen.AddButton(_strings.GetRaw("patient_detail.view_results_button"), () => ViewResultsRequested?.Invoke(sessionId));
+                if (s.Status == "complete")
+                {
+                    _screen.AddButton(_strings.GetRaw("patient_detail.view_results_button"), () => ViewResultsRequested?.Invoke(sessionId));
+                }
+                else
+                {
+                    string statusKey = s.Status switch
+                    {
+                        "running" => "patient_detail.session_status_running",
+                        "incomplete" => "patient_detail.session_status_incomplete",
+                        "discarded" => "patient_detail.session_status_discarded",
+                        _ => null, // allow-literal: defensive -- schema_enums.json's session_status has exactly these four values, this default is unreachable, not a guessed status
+                    };
+                    if (statusKey != null) _screen.AddRow(_strings.GetRaw(statusKey), _bandLower);
+                }
             }
 
             BuildReassignSection(sessions);

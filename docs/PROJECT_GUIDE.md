@@ -237,9 +237,11 @@ bug (`SessionComparisonController`'s own session cards). **Part B item 3 (direct
 labels) also done:** added the "Direction-wise performance" heading and a one-line
 "Counts at right: missed / late" explainer. **Part B item 4 (per-trial log) also done:** a
 new "Per-trial log" section on the Results Dashboard reads directly from Trial rows (the
-report JSON never carried per-trial data) via new `TrialRepository.ListForTrialLog`. Still
-outstanding: Part B items 5-8 (discarded-session gating, System Check tick, continued UI
-redesign, final screenshot re-render).
+report JSON never carried per-trial data) via new `TrialRepository.ListForTrialLog`.
+**Part B item 5 (discarded-session gating) also done:** "View results" now only shows for
+`session_status = "complete"`; other statuses show a real status sentence instead. Still
+outstanding: Part B items 6-8 (System Check tick, continued UI redesign, final screenshot
+re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

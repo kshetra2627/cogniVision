@@ -196,6 +196,9 @@ namespace CogniVision.Generated
         public const string PATIENT_DETAIL_NO_SESSIONS_MESSAGE = "patient_detail.no_sessions_message";
         public const string PATIENT_DETAIL_START_SESSION_BUTTON = "patient_detail.start_session_button";
         public const string PATIENT_DETAIL_VIEW_RESULTS_BUTTON = "patient_detail.view_results_button";
+        public const string PATIENT_DETAIL_SESSION_STATUS_RUNNING = "patient_detail.session_status_running";
+        public const string PATIENT_DETAIL_SESSION_STATUS_INCOMPLETE = "patient_detail.session_status_incomplete";
+        public const string PATIENT_DETAIL_SESSION_STATUS_DISCARDED = "patient_detail.session_status_discarded";
         public const string PATIENT_DETAIL_REASSIGN_SESSION_BUTTON = "patient_detail.reassign_session_button";
         public const string PATIENT_DETAIL_REASSIGN_PROMPT = "patient_detail.reassign_prompt";
         public const string PATIENT_DETAIL_REASSIGN_BUTTON = "patient_detail.reassign_button";

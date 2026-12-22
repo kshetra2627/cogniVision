@@ -2,6 +2,19 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-21 (later still, yet again, more) — Discarded-session gating, Part B item 5
+
+HUMAN_CHECKS: "'View results' must not appear on discarded or incomplete sessions; show
+their status instead." The 2026-12-19 fix for "sessions whose report failed had no way to
+open anything" made the button appear unconditionally (`report_status`-independent), which
+went too far the other way: a `running`/`incomplete`/`discarded` session (SPEC
+`schema_enums.json`'s `session_status` enum) has no meaningful trial data to show at all --
+`discarded` is explicitly "kept, not deleted" (`CrashRecoveryService.Discard`'s own doc
+comment) but is not a session anyone should be viewing results for. The button now only
+renders for `session_status = "complete"`; every other status shows a real status sentence
+instead ("Session in progress. No results yet.", "Marked incomplete. No results to show.",
+"Discarded. No results to show.").
+
 ## 2026-12-21 (later still, yet again) — Per-trial log, Part B item 4
 
 HUMAN_CHECKS: "Add a per-session trial log to the results (each trial: direction, seen or

@@ -42,12 +42,17 @@ per-trial data), shown regardless of whether analysis succeeded. Full detail:
 `docs/step_reports/human_checks_part_b_per_trial_log_2026-12-21.md`. Suites: 402/402
 EditMode (1 new test), 60/60 PlayMode, no drift, hardcoding clean.
 
+**PART B item 5 (discarded-session gating) done 2026-12-21, committed:** "View results"
+only shows for `session_status = "complete"`; running/incomplete/discarded sessions show a
+real status sentence instead. Full detail: `docs/step_reports/
+human_checks_part_b_discarded_session_gating_2026-12-21.md`. Suites: 406/406 EditMode
+(3 new tests), 60/60 PlayMode, no drift, hardcoding clean.
+
 **Next: PART B, in this explicit order (the user's Pro plan ends 2026-12-23 — finish each
 item completely before starting the next, commit after each, so whatever is done is
 complete even if time runs out):** ~~visual field map redesign~~ (done) → ~~screening
 card/stat tiles~~ (done) → ~~direction-bar labels~~ (done) → ~~per-trial log~~ (done) →
-discarded-session gating ("View results" must not appear on discarded/incomplete sessions)
-→ System Check tick (currently shows "^" arrows,
+~~discarded-session gating~~ (done) → System Check tick (currently shows "^" arrows,
 needs one checkbox per line with a real tick) → continued UI redesign (procedural art only,
 match the reference image as closely as procedural art allows, both patient and clinician
 screens) → final 1920x1080 screenshot re-render + comparison.
