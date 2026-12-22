@@ -294,13 +294,39 @@ namespace CogniVision.Session.UI
         /// <summary>A visually distinct card: its own background panel, with `cardFill` as the
         /// background color, holding its own vertically stacked rows. Returns the card's
         /// content transform -- callers add rows to it exactly like AddRow but scoped to
-        /// `parent` instead of the screen's own Content.</summary>
+        /// `parent` instead of the screen's own Content.
+        ///
+        /// HUMAN_CHECKS 2026-12-22 (continued UI redesign, Part B item 7): rounded corners
+        /// and a thin accent-colored rim, matching the reference image's own glowing-panel
+        /// stat tiles/cards -- these used to be a plain flat rectangle with square corners.</summary>
         public RectTransform AddCard(Color cardFill)
         {
             var cardObject = new GameObject("Card", typeof(RectTransform));
             cardObject.transform.SetParent(Content, false);
             var background = cardObject.AddComponent<Image>();
+            background.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.15f), 0.15f); // allow-literal: corner-radius fraction, matches other small rounded elements in this theme, not a SPEC value
+            background.type = Image.Type.Sliced;
             background.color = cardFill;
+
+            var rimObject = new GameObject("CardRim", typeof(RectTransform));
+            rimObject.transform.SetParent(cardObject.transform, false);
+            var rimRt = (RectTransform)rimObject.transform;
+            rimRt.anchorMin = Vector2.zero;
+            rimRt.anchorMax = Vector2.one;
+            rimRt.offsetMin = Vector2.zero;
+            rimRt.offsetMax = Vector2.zero;
+            var rimImage = rimObject.AddComponent<Image>();
+            rimImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectRingMask(0.15f, 1.5f), 0.15f); // allow-literal: matches the fill's own corner-radius fraction; thin 1.5px stroke, a layout choice, not a SPEC value
+            rimImage.type = Image.Type.Sliced;
+            rimImage.color = new Color(_accentSolid.r, _accentSolid.g, _accentSolid.b, 0.5f); // allow-literal: a subtle glow rim, not the full-strength accent color used for the screen's own outer card, a visual-design choice
+            rimImage.raycastTarget = false;
+            // BLOCKING BUG found 2026-12-22, caught before commit: cardObject's own
+            // VerticalLayoutGroup (added below) treats every child as a stacked row unless
+            // told otherwise -- without this, the rim rendered as its own thin row ABOVE the
+            // real content instead of overlaying the whole card, since the layout group
+            // overwrites a managed child's anchors/position every layout pass.
+            rimObject.AddComponent<LayoutElement>().ignoreLayout = true;
+
             var layoutElement = cardObject.AddComponent<LayoutElement>();
             layoutElement.minHeight = 1f; // allow-literal: ContentSizeFitter inside drives the real height, this is just a non-zero floor, not a tunable value
             var cardLayoutGroup = cardObject.AddComponent<VerticalLayoutGroup>();
@@ -354,9 +380,14 @@ namespace CogniVision.Session.UI
             labelText.fontSize = 14f; // allow-literal: bar-row label size, a visual-design choice, not a SPEC value
             labelObject.AddComponent<LayoutElement>().preferredWidth = 110f; // allow-literal: fixed label column width, a layout choice, not a SPEC value
 
+            // HUMAN_CHECKS 2026-12-22 (continued UI redesign, Part B item 7): rounded bar
+            // ends instead of hard rectangular corners, matching the reference image's own
+            // smooth direction-wise performance bars.
             var trackObject = new GameObject("Track", typeof(RectTransform));
             trackObject.transform.SetParent(rowObject.transform, false);
             var trackImage = trackObject.AddComponent<Image>();
+            trackImage.sprite = ProceduralUiTextures.ToNineSlicedSprite(ProceduralUiTextures.BuildRoundedRectFill(0.4f), 0.4f); // allow-literal: rounded (not pill-shaped) bar corner radius, a layout choice, not a SPEC value
+            trackImage.type = Image.Type.Sliced;
             trackImage.color = new Color(_textSecondary.r, _textSecondary.g, _textSecondary.b, 0.2f); // allow-literal: faint track background, a visual-design choice, not a SPEC value
             trackObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
@@ -367,7 +398,10 @@ namespace CogniVision.Session.UI
             fillRt.anchorMax = new Vector2(Mathf.Clamp01(fraction ?? 0f), 1f);
             fillRt.offsetMin = Vector2.zero;
             fillRt.offsetMax = Vector2.zero;
-            fillObject.AddComponent<Image>().color = fraction.HasValue ? barColor : _textSecondary;
+            var fillImage = fillObject.AddComponent<Image>();
+            fillImage.sprite = trackImage.sprite;
+            fillImage.type = Image.Type.Sliced;
+            fillImage.color = fraction.HasValue ? barColor : _textSecondary;
 
             var countObject = new GameObject("Count", typeof(RectTransform));
             countObject.transform.SetParent(rowObject.transform, false);

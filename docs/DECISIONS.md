@@ -44,6 +44,25 @@ this section, previously missing entirely) plus a one-line explainer directly un
 ("Counts at right: missed / late") so the convention is stated once, clearly, rather than
 guessed at on every row.
 
+## 2026-12-22 (later still) — Clinician card/bar polish (Part B item 7, continued)
+
+HUMAN_CHECKS 2026-12-20's reference-image instruction, continued for clinician screens:
+`ClinicianScrollScreen.AddCard` (every stat tile, the screening card, Session Comparison's
+cards) was a plain flat rectangle with square corners; `AddBarRow`'s direction-wise
+performance bars were plain rectangular fills. Both now use the same rounded-rect
+procedural texture already used elsewhere in this theme, and `AddCard` gained a thin
+accent-colored glow rim, matching the reference image's own glowing-panel stat tiles more
+closely.
+
+**Caught before commit:** the rim child, added as a sibling of the card's existing
+`VerticalLayoutGroup`-managed content, rendered as its own thin row stacked ABOVE the real
+content instead of overlaying the whole card -- `VerticalLayoutGroup` overwrites every
+managed child's anchors/position each layout pass unless that child opts out via
+`LayoutElement.ignoreLayout = true`. Found by actually looking at the regenerated
+screenshot before committing (not just trusting the compile), fixed, and now covered by
+`ClinicianScrollScreenCardTests` so the exact same mistake can't silently ship again if
+this is ever refactored.
+
 ## 2026-12-22 (later) — Richer procedural background dressing (Part B item 7, start)
 
 HUMAN_CHECKS: "richer space scene with coloured planets, nebula and glow (cockpit is flat

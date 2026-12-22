@@ -244,9 +244,11 @@ B item 6 (System Check tick) also done:** `BuildCheckmarkIcon`'s middle vertex w
 highest point, not the lowest, drawing a caret ("^") instead of a checkmark. **Part B item
 7 (continued UI redesign) started:** `BackgroundDressing`'s near-grey planets recolored
 (blue ice-giant, rust-orange), nebula now two color layers; Moon/cockpit deliberately
-deferred until the item-4 brightness measurement lands. Still outstanding: the rest of
-item 7 (Moon/cockpit color, clinician-screen richness) and item 8 (final screenshot
-re-render).
+deferred until the item-4 brightness measurement lands. **Also done: clinician card/bar
+polish** -- `ClinicianScrollScreen.AddCard`/`AddBarRow` now have rounded corners and a
+glow rim, matching the reference image's panel style (a real layout bug was caught and
+fixed before committing). Still outstanding: Moon/cockpit color (pending item 4) and item
+8 (final screenshot re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
