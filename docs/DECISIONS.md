@@ -2593,6 +2593,27 @@ done this step — see `docs/step_reports/step_14.md` open questions. The pieces
 unit-tested standalone; the splice into the existing large session controllers needs its own
 careful pass.
 
+**2026-12-22 (later still) — Step12ScreenshotCapture never hid the Fixation crosshair, so
+every regenerated comparison screenshot misrepresented an already-fixed bug.** While
+re-rendering screens for the Part B item 13 reference comparison, `docs/screenshots/step_12/
+patient_mission_complete.png` still showed the fixation crosshair overlapping "You flew past
+54 asteroids." -- the exact bug the user reported (HUMAN_CHECKS 2026-12-20/22: "the fixation
+circle overlaps the text (past 67)") and that `ProductionSessionController.cs` already fixes,
+twice over: it hides `_environment.Fixation` immediately after building the environment
+(before `PatientFlowController.Build()` fires its first, unsubscribed `StateChanged(Welcome)`),
+then keeps it in sync via a `StateChanged` subscription for every state after that.
+`Step12ScreenshotCapture.cs` built `PatientFlowController` standalone for its screenshots and
+did neither, so `Fixation` stayed at its default active state through every patient-menu
+screen the harness captured. Fixed by mirroring both of production's steps in the harness
+(hide immediately post-build, then subscribe). Regression-proofed: temporarily removed the
+immediate hide, confirmed `CapturePatientFlowScreens` failed on the new `Assert.IsFalse`
+("Fixation must be hidden on the Welcome screen" -- caught even before reaching Mission
+Complete, since the bug affects the very first screen captured), restored it, confirmed
+60/60 PlayMode passed again, and visually re-inspected the regenerated screenshot. The
+console-glow dot still faintly visible behind the text in that screenshot is unrelated
+background dressing (not a fixation reticle, no longer overlapping the text in a way that
+reads as a UI element), left as-is.
+
 **§19.2 "not_recorded" exclusion on `TrainingRegionLevel.eye`.** The generated
 `SessionEyeCheck` (from `schema_enums.json`'s existing `session_eye` enum) allows
 `'not_recorded'` because `Session.eye` needed that value for Migration0002's historical

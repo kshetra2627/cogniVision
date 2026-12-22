@@ -67,10 +67,23 @@ namespace CogniVision.Tests.PlayMode
             var environment = environmentObject.AddComponent<Scene.Galaxy.LunarFrontierEnvironmentBuilder>();
             environment.Build(assessmentConfig, displayProfile, designTokens, catalog.Galaxies[0]);
             environment.Target.gameObject.SetActive(false);
+            // HUMAN_CHECKS bug fix, 2026-12-22: "the fixation circle overlaps the text (past
+            // 67)" on Mission Complete. ProductionSessionController hides this same Fixation
+            // crosshair immediately after building the environment, then keeps it in sync via
+            // StateChanged (see its own doc comment) -- the explicit hide here matters because
+            // PatientFlowController.Build() below fires its first StateChanged(Welcome) before
+            // anyone has subscribed to it, same as in production, so the subscription alone is
+            // not enough to hide it for the Welcome screenshot. This screenshot harness built
+            // PatientFlowController standalone and never did either, so Fixation stayed at its
+            // default active state through every patient-menu screen captured here -- a harness
+            // gap that made the regenerated comparison screenshots misrepresent the real,
+            // already-fixed app.
+            environment.Fixation.gameObject.SetActive(false);
 
             var flowObject = new GameObject("PatientFlow");
             var flow = flowObject.AddComponent<PatientFlowController>();
             flow.Build(environment.MainCamera, assessmentConfig, strings, designTokens, catalog, hasSeenTutorial: false);
+            flow.StateChanged += state => environment.Fixation.gameObject.SetActive(state == PatientFlowController.State.Countdown);
 
             string outDir = Path.Combine(RepoRoot, "docs", "screenshots", "step_12");
             Directory.CreateDirectory(outDir);
@@ -78,6 +91,7 @@ namespace CogniVision.Tests.PlayMode
             try
             {
                 yield return null;
+                Assert.IsFalse(environment.Fixation.gameObject.activeSelf, "Fixation must be hidden on the Welcome screen.");
                 CaptureCameraToPng(environment.MainCamera, Path.Combine(outDir, "patient_welcome.png"));
 
                 AdvanceTo(flow, PatientFlowController.State.GalaxySelection);
@@ -94,6 +108,7 @@ namespace CogniVision.Tests.PlayMode
 
                 flow.ShowMissionComplete(asteroidsFlownPast: 54, newGalaxyUnlockedName: null, newShipUnlockedName: null); // allow-literal: representative sample count for this screenshot only, not a SPEC value
                 yield return null;
+                Assert.IsFalse(environment.Fixation.gameObject.activeSelf, "Fixation must be hidden on Mission Complete, not overlapping its text (HUMAN_CHECKS 2026-12-22).");
                 CaptureCameraToPng(environment.MainCamera, Path.Combine(outDir, "patient_mission_complete.png"));
             }
             finally
