@@ -84,6 +84,7 @@ namespace CogniVision.Session.UI
             AddDetectionMap(model.DetectionMap);
             if (model.MissedPattern != null) AddMissedPattern(model.MissedPattern, model.DirectionBars);
             if (model.ShowConfirmationSection) AddConfirmationTable(model.Confirmation);
+            if (model.TrialLog != null && model.TrialLog.Count > 0) AddTrialLog(model.TrialLog);
 
             _screen.AddButton(_strings.GetRaw("dashboard.view_quality_button"), () => ViewQualityRequested?.Invoke());
             _screen.AddButton(_strings.GetRaw("dashboard.export_button"), () => ExportRequested?.Invoke());
@@ -293,6 +294,30 @@ namespace CogniVision.Session.UI
                 {
                     _screen.AddRow($"Confirmed reduced detection in {fullName}", _textSecondary); // allow-literal: mirrors ReportStatistics.ComputePerEyeScreening's own reason-sentence wording exactly (SPEC 18.4), shown here per-region rather than re-deriving a different sentence
                 }
+            }
+        }
+
+        /// <summary>HUMAN_CHECKS 2026-12-21: "Add a per-session trial log to the results
+        /// (each trial: direction, seen or not seen, reaction time, phase), so a clinician
+        /// can check how the result was reached." Plain composed text rows, the same
+        /// convention every other per-item list on this screen already uses (e.g.
+        /// AddConfirmationTable above) -- a real table widget is not needed for up to ~75
+        /// rows (main + confirmation + control) in an already-scrollable screen.</summary>
+        private void AddTrialLog(List<ResultsDashboardViewModel.TrialLogEntry> entries)
+        {
+            _screen.AddRow(_strings.GetRaw("dashboard.trial_log_title"), _textPrimary, bold: true);
+            foreach (var entry in entries)
+            {
+                string seenText = entry.Detected ? _strings.GetRaw("dashboard.trial_log_detected") : _strings.GetRaw("dashboard.trial_log_not_detected");
+                string rtText = entry.ReactionTimeMs.HasValue ? entry.ReactionTimeMs.Value.ToString(CultureInfo.InvariantCulture) + " ms" : _strings.GetRaw("dashboard.trial_log_no_response"); // allow-literal: ms-unit suffix matching FormatMsLabel's own convention, not a tunable value
+                string phaseText = entry.Phase switch
+                {
+                    "confirmation" => _strings.GetRaw("dashboard.trial_log_phase_confirmation"),
+                    "control" => _strings.GetRaw("dashboard.trial_log_phase_control"),
+                    _ => _strings.GetRaw("dashboard.trial_log_phase_main"),
+                };
+                string line = $"{entry.TrialNumber}. {entry.RegionFullName} - {seenText} - {rtText} - {phaseText}"; // allow-literal: composed from already-looked-up region name and already-formatted fields, not a literal itself
+                _screen.AddRow(line, _textSecondary, fontSize: 13f);
             }
         }
 

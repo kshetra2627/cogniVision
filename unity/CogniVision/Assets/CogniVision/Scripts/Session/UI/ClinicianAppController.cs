@@ -371,11 +371,35 @@ namespace CogniVision.Session.UI
         {
             var model = LiveResultsFallback.BuildModel(_conn, sessionId);
             if (model == null) return; // the session itself does not exist -- nothing to show
+            model.TrialLog = BuildTrialLog(sessionId);
 
             var controller = NewScreenObject("ResultsDashboard").AddComponent<ResultsDashboardController>();
             controller.Build(_strings, _designTokens, model, missionSummary: null, provenance: null);
             controller.ViewQualityRequested += () => ShowSessionQuality(sessionId);
             controller.RetryRequested += () => RetryAnalysis(sessionId);
+        }
+
+        /// <summary>HUMAN_CHECKS 2026-12-21: "a per-session trial log (each trial: direction,
+        /// seen or not seen, reaction time, phase), so a clinician can check how the result
+        /// was reached." Reads straight from Trial rows -- report_json never carried a
+        /// per-trial list -- so this is shown regardless of whether analysis succeeded.</summary>
+        private List<ResultsDashboardViewModel.TrialLogEntry> BuildTrialLog(string sessionId)
+        {
+            var rows = TrialRepository.ListForTrialLog(_conn, sessionId);
+            var log = new List<ResultsDashboardViewModel.TrialLogEntry>(rows.Count);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                log.Add(new ResultsDashboardViewModel.TrialLogEntry
+                {
+                    TrialNumber = i + 1, // allow-literal: 1-based display ordinal for a clinician-facing log, not the raw trial_id
+                    RegionFullName = ReportStatistics.RegionFullNames.TryGetValue(row.Region, out var name) ? name : row.Region,
+                    Detected = row.Detected,
+                    ReactionTimeMs = row.ReactionTimeMs.HasValue ? (int?)row.ReactionTimeMs.Value : null,
+                    Phase = row.Phase,
+                });
+            }
+            return log;
         }
 
         private void RetryAnalysis(string sessionId)
@@ -399,6 +423,7 @@ namespace CogniVision.Session.UI
             decimal betweenEyeDiffMin = 0.20m; // allow-literal: PROVISIONAL default until this reads the session's own config_snapshot, see DECISIONS.md
             var model = ResultsDashboardViewModel.Build(report, null, withinVisitWindow: false, betweenEyeDiffMin,
                 missionCompleted: true, missionStatusKnown: true, reportFailed: false);
+            model.TrialLog = BuildTrialLog(sessionId);
 
             var controller = NewScreenObject("ResultsDashboard").AddComponent<ResultsDashboardController>();
             controller.Build(_strings, _designTokens, model, missionSummary: null, provenance: null);

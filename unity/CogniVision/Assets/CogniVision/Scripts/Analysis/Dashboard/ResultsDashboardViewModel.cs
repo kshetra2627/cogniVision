@@ -80,6 +80,21 @@ namespace CogniVision.Analysis.Dashboard
             public int? MedianRtMs;
         }
 
+        /// <summary>HUMAN_CHECKS 2026-12-21: "a per-session trial log (each trial: direction,
+        /// seen or not seen, reaction time, phase), so a clinician can check how the result
+        /// was reached." Populated by the caller (ClinicianAppController), not by this
+        /// view-model's own Build() -- it needs a live database read
+        /// (TrialRepository.ListForTrialLog), which report_json never carries and this
+        /// otherwise-pure, engine-agnostic view-model has no connection to do itself.</summary>
+        public sealed class TrialLogEntry
+        {
+            public int TrialNumber;
+            public string RegionFullName;
+            public bool Detected;
+            public int? ReactionTimeMs;
+            public string Phase;
+        }
+
         public sealed class Model
         {
             public string Eye; // "left" / "right"
@@ -94,6 +109,7 @@ namespace CogniVision.Analysis.Dashboard
             public List<DetectionMapWedge> DetectionMap;
             public MissedPattern MissedPattern; // null if no not-detected trials
             public List<ConfirmationRow> Confirmation; // null if no region was flagged
+            public List<TrialLogEntry> TrialLog; // null until the caller populates it from a live DB read
             public bool ShowLaptopBanner;
             public bool ShowConfirmationSection => Confirmation != null && Confirmation.Count > 0;
         }

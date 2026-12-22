@@ -2,6 +2,24 @@
 
 Every choice SPEC.md does not settle, recorded here with date, section, decision and reason.
 
+## 2026-12-21 (later still, yet again) — Per-trial log, Part B item 4
+
+HUMAN_CHECKS: "Add a per-session trial log to the results (each trial: direction, seen or
+not seen, reaction time, phase), so a clinician can check how the result was reached."
+
+`SessionReport.report_json` never carried a per-trial list at all (only aggregated region/
+detection-map/confirmation stats, SPEC 16.2) -- this reads straight from `Trial` rows via a
+new `TrialRepository.ListForTrialLog` (ordered by `trial_id`), the same "read live, not from
+the report" pattern `LiveResultsFallback` already established, so the log shows regardless
+of whether Python analysis succeeded. Populated by `ClinicianAppController` (which has the
+real DB connection) after building the view-model, not by `ResultsDashboardViewModel.Build`
+itself (a pure, engine-agnostic function with no DB access of its own) -- the model's new
+`TrialLog` field stays null until the caller sets it, matching the existing `VisitCard`
+pattern. Rendered as plain composed rows (`ResultsDashboardController.AddTrialLog`), the
+same convention the confirmation table already uses, rather than a new table widget -- a
+session can have up to ~75 trials (main + confirmation + control), which an already-
+scrollable screen handles fine as a list.
+
 ## 2026-12-21 (later still, again) — Direction-bar count labels, Part B item 3
 
 HUMAN_CHECKS: "Direction bars: explain '5/0', '4/1' (e.g. 'missed / late') or replace them

@@ -103,6 +103,16 @@ namespace CogniVision.Tests.PlayMode
 
             var model = ResultsDashboardViewModel.Build(SampleReport(), null, withinVisitWindow: false, betweenEyeDiffMin: 0.15m,
                 missionCompleted: true, missionStatusKnown: true, reportFailed: false);
+            // HUMAN_CHECKS 2026-12-21: "a per-session trial log" -- normally populated by
+            // ClinicianAppController from a live DB read (TrialRepository.ListForTrialLog),
+            // not by this pure view-model's own Build(); a representative sample here lets
+            // this screenshot actually show the new section.
+            model.TrialLog = new List<ResultsDashboardViewModel.TrialLogEntry>
+            {
+                new ResultsDashboardViewModel.TrialLogEntry { TrialNumber = 1, RegionFullName = "Upper-left", Detected = true, ReactionTimeMs = 420, Phase = "main" },
+                new ResultsDashboardViewModel.TrialLogEntry { TrialNumber = 2, RegionFullName = "Upper", Detected = false, ReactionTimeMs = null, Phase = "main" },
+                new ResultsDashboardViewModel.TrialLogEntry { TrialNumber = 3, RegionFullName = "Right", Detected = true, ReactionTimeMs = 610, Phase = "confirmation" },
+            };
             var missionSummary = MissionSummaryViewModel.Build("lunar_frontier", true, true, "explorer",
                 new List<string> { "New galaxy unlocked: Crystal Expanse.", "New ship: Explorer." }, sceneryAsteroidsShown: 12, missionEventsShown: 3);
             var provenance = new ResultsDashboardController.ProvenanceInfo

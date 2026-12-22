@@ -235,9 +235,11 @@ human_checks_part_b_detection_map_redesign_2026-12-21.md`. **Part B item 2 (scre
 card/stat tiles) also done:** found and fixed one more surface with the same low-contrast
 bug (`SessionComparisonController`'s own session cards). **Part B item 3 (direction-bar
 labels) also done:** added the "Direction-wise performance" heading and a one-line
-"Counts at right: missed / late" explainer. Still outstanding: Part B items 4-8 (per-trial
-log, discarded-session gating, System Check tick, continued UI redesign, final screenshot
-re-render).
+"Counts at right: missed / late" explainer. **Part B item 4 (per-trial log) also done:** a
+new "Per-trial log" section on the Results Dashboard reads directly from Trial rows (the
+report JSON never carried per-trial data) via new `TrialRepository.ListForTrialLog`. Still
+outstanding: Part B items 5-8 (discarded-session gating, System Check tick, continued UI
+redesign, final screenshot re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

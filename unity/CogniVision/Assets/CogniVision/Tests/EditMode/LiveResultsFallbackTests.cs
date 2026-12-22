@@ -177,5 +177,37 @@ namespace CogniVision.Tests.EditMode
             Assert.That(model.ThisEyeCard.Result, Is.EqualTo("REPEAT_TEST"));
             Assert.That(model.ThisEyeCard.Reasons, Has.Some.Contains("Almost no responses were detected"));
         }
+
+        /// <summary>HUMAN_CHECKS 2026-12-21: "a per-session trial log (each trial: direction,
+        /// seen or not seen, reaction time, phase), so a clinician can check how the result
+        /// was reached." Proves TrialRepository.ListForTrialLog -- the new query
+        /// ClinicianAppController.BuildTrialLog reads from -- returns every trial in the
+        /// order they actually ran, with the right fields, regardless of phase.</summary>
+        [Test]
+        public void ListForTrialLog_ReturnsEveryTrialInOrder_WithCorrectFields()
+        {
+            string patientId = PatientRepository.Create(_conn, Actor, 1000);
+            PatientRepository.RecordConsent(_conn, patientId, "consent-2026-10", Actor, 1000);
+            string sessionId = Guid.NewGuid().ToString();
+            SessionRepository.Create(_conn, sessionId, patientId, "assessment", "left", "laptop_display", true, 2000, RealConfigSnapshot(), "laptop_display_default", Actor, 3);
+
+            TrialRepository.InsertIdempotent(_conn, NewTrial(sessionId, 1, "U", "valid", "valid", true, 350));
+            TrialRepository.InsertIdempotent(_conn, NewTrial(sessionId, 2, "L", "valid", "none", false, null));
+            var confirmationTrial = NewTrial(sessionId, 3, "R", "valid", "late", false, null);
+            confirmationTrial.Phase = "confirmation";
+            TrialRepository.InsertIdempotent(_conn, confirmationTrial);
+
+            var rows = TrialRepository.ListForTrialLog(_conn, sessionId);
+
+            Assert.That(rows.Count, Is.EqualTo(3));
+            Assert.That(rows[0].TrialId, Is.EqualTo(1));
+            Assert.That(rows[0].Region, Is.EqualTo("U"));
+            Assert.That(rows[0].Detected, Is.True);
+            Assert.That(rows[0].ReactionTimeMs, Is.EqualTo(350));
+            Assert.That(rows[0].Phase, Is.EqualTo("main"));
+            Assert.That(rows[1].Detected, Is.False);
+            Assert.That(rows[1].ReactionTimeMs, Is.Null);
+            Assert.That(rows[2].Phase, Is.EqualTo("confirmation"), "a confirmation-phase trial must report its real phase, not be silently treated as main");
+        }
     }
 }

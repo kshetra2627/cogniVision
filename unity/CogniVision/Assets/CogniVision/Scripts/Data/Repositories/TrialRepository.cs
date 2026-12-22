@@ -111,6 +111,43 @@ namespace CogniVision.Data.Repositories
             return result;
         }
 
+        public sealed class TrialLogRow
+        {
+            public long TrialId;
+            public string Region;
+            public bool Detected;
+            public long? ReactionTimeMs;
+            public string Phase;
+        }
+
+        /// <summary>HUMAN_CHECKS 2026-12-21: "a per-session trial log (each trial: direction,
+        /// seen or not seen, reaction time, phase), so a clinician can check how the result
+        /// was reached." Ordered by trial_id so the log reads in the order trials actually
+        /// ran -- SessionReport.report_json never carried a per-trial list at all (only
+        /// aggregated region/detection-map stats), so this reads straight from Trial rows
+        /// regardless of whether analysis succeeded, the same pattern LiveResultsFallback
+        /// already uses for live counts.</summary>
+        public static List<TrialLogRow> ListForTrialLog(SqliteConnection connection, string sessionId)
+        {
+            var result = new List<TrialLogRow>();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT trial_id, region, detected, reaction_time_ms, phase FROM Trial WHERE session_id = $session_id ORDER BY trial_id;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(new TrialLogRow
+                {
+                    TrialId = reader.GetInt64(0),
+                    Region = reader.GetString(1),
+                    Detected = reader.GetInt64(2) == 1, // allow-literal: SQLite stores the detected CHECK(0,1) column as an integer, not a tunable value
+                    ReactionTimeMs = reader.IsDBNull(3) ? (long?)null : reader.GetInt64(3), // allow-literal: SELECT column ordinal, not a tunable value
+                    Phase = reader.GetString(4), // allow-literal: SELECT column ordinal, not a tunable value
+                });
+            }
+            return result;
+        }
+
         /// <summary>SPEC 16.4 crash recovery: ended_at is the time of the last committed
         /// row. Returns null if no trial was committed before the crash.</summary>
         public static long? FindLastCommittedTimestamp(SqliteConnection connection, string sessionId)

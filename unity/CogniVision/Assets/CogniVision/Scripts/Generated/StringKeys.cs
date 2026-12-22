@@ -106,6 +106,13 @@ namespace CogniVision.Generated
         public const string DASHBOARD_TRIAL_STATS_MEDIAN_RT_LABEL = "dashboard.trial_stats_median_rt_label";
         public const string DASHBOARD_DIRECTION_BARS_TITLE = "dashboard.direction_bars_title";
         public const string DASHBOARD_DIRECTION_BARS_COUNT_EXPLAINER = "dashboard.direction_bars_count_explainer";
+        public const string DASHBOARD_TRIAL_LOG_TITLE = "dashboard.trial_log_title";
+        public const string DASHBOARD_TRIAL_LOG_DETECTED = "dashboard.trial_log_detected";
+        public const string DASHBOARD_TRIAL_LOG_NOT_DETECTED = "dashboard.trial_log_not_detected";
+        public const string DASHBOARD_TRIAL_LOG_NO_RESPONSE = "dashboard.trial_log_no_response";
+        public const string DASHBOARD_TRIAL_LOG_PHASE_MAIN = "dashboard.trial_log_phase_main";
+        public const string DASHBOARD_TRIAL_LOG_PHASE_CONFIRMATION = "dashboard.trial_log_phase_confirmation";
+        public const string DASHBOARD_TRIAL_LOG_PHASE_CONTROL = "dashboard.trial_log_phase_control";
         public const string DASHBOARD_REPORT_PENDING_RETRY = "dashboard.report_pending_retry";
         public const string DASHBOARD_RETRY_BUTTON = "dashboard.retry_button";
         public const string DASHBOARD_EXPORT_BUTTON = "dashboard.export_button";
