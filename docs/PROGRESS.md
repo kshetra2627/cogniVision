@@ -5,6 +5,23 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
+## HANDOFF NOTE (2026-12-22, later) — read this first in a new session
+
+**Rebuilt successfully at commit `3e6103e`** (`WindowsBuildScript: result=Succeeded
+totalErrors=0 totalWarnings=0`), covering all of Part B items 1-7(start) below in addition
+to the Part A fixes already covered by the previous rebuild. Full suite re-confirmed green:
+408/408 EditMode, 60/60 PlayMode, 131/131 pytest. User is now testing this build and will
+take the real in-trial screenshot for item 4 while clinician-screen redesign work
+continues in parallel (user's explicit instruction: "don't wait for the screenshot").
+
+**User's Claude plan ends 2026-12-23 at 12:00.** By then, regardless of what state the
+remaining work is in: run the full suites, make a final rebuild, update this file and
+`docs/PROJECT_GUIDE.md`, and write `docs/NEXT_STEPS.md` for whoever continues (every
+unfinished item -- rest of the redesign, Step 16, Step 18 x3 galaxies, Step 17, rest of
+Step 20, the §22.1 checklist, the Part C second-computer checks, VR -- each with SPEC
+sections, files involved, how to test it, and known PROVISIONAL decisions for the mentor).
+Commit, never push.
+
 ## HANDOFF NOTE (2026-12-21, later) — read this first in a new session
 
 **Rebuilt successfully at commit `1a87bf8`** (`WindowsBuildScript: result=Succeeded
