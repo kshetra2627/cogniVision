@@ -35,7 +35,7 @@ namespace CogniVision.Session
     /// needs, already resolved by the caller.</summary>
     public sealed class SessionEngine : IDisposable
     {
-        public enum Phase { Trial, InterTrial, Paused, Complete }
+        public enum Phase { Trial, InterTrial, Paused, Complete, ConfirmationTransition }
 
         public sealed class Config
         {
@@ -80,6 +80,7 @@ namespace CogniVision.Session
             public int ConfirmationTrialsPerRegion;
             public int ConfirmationControlTrialsTotal;
             public int ConfirmationMaxExtraTrials;
+            public long ConfirmationTransitionDisplayMs;
 
             // Training (SPEC 19, training only)
             public TrainingConfig TrainingConfig;
@@ -128,6 +129,7 @@ namespace CogniVision.Session
             public bool IsTraining;
             public AnalysisOutcome AssessmentOutcome; // meaningful only when !IsTraining
             public string ErrorMessage;
+            public string SessionId;
         }
 
         private readonly Config _cfg;
@@ -153,6 +155,7 @@ namespace CogniVision.Session
         private readonly Dictionary<string, int> _mainPhaseNotDetectedByRegion = new Dictionary<string, int>();
         private Dictionary<string, string> _extraPhaseByRegion;
         private bool _confirmationPhaseChecked;
+        private long _confirmationTransitionReadyAtMs;
 
         private int _focusLossCount;
         private int _strayPressCount;
@@ -167,6 +170,23 @@ namespace CogniVision.Session
         /// the password -- this engine never checks a password itself (that is
         /// Authorization's job, already built, Step 5).</summary>
         public event Action ClinicianPauseRequested;
+
+        /// <summary>SPEC 18.2 step 5 / SPEC 13.2 "Confirmation phase start": fired once,
+        /// right after confirmation/control trials are actually added, before the first one
+        /// starts -- the owner shows PatientFlowController.ShowConfirmationPhaseStart() here.
+        /// HUMAN_CHECKS 2026-12-22: this screen (and HideConfirmationPhaseStart below) already
+        /// existed on PatientFlowController but were never wired to anything, so the required
+        /// transition message never appeared and confirmation/control trials started with no
+        /// warning at all, immediately after what looked like the end of the session -- the
+        /// likely real explanation for "every confirmation and control trial missed" despite a
+        /// normal main-phase detection rate.</summary>
+        public event Action ConfirmationPhaseStarting;
+
+        /// <summary>Fired the moment the first confirmation trial actually starts (after the
+        /// transition display dwell) -- the owner calls
+        /// PatientFlowController.HideConfirmationPhaseStart() here, the same way Countdown
+        /// hides itself when ordinary gameplay begins.</summary>
+        public event Action ConfirmationPhaseEnded;
 
         public bool IsComplete => _phase == Phase.Complete;
         public bool IsPaused => _phase == Phase.Paused;
@@ -287,6 +307,14 @@ namespace CogniVision.Session
                     break; // resumes via HandleApplicationFocus(true) or ResumeAfterClinicianAuthenticated()
 
                 case Phase.Complete:
+                    break;
+
+                case Phase.ConfirmationTransition:
+                    if (now >= _confirmationTransitionReadyAtMs)
+                    {
+                        ConfirmationPhaseEnded?.Invoke();
+                        StartTrial();
+                    }
                     break;
             }
         }
@@ -475,6 +503,18 @@ namespace CogniVision.Session
             {
                 _confirmationPhaseChecked = true;
                 TryAddConfirmationPhase();
+                if (ConfirmationPhaseAdded)
+                {
+                    // SPEC 18.2 step 5: show the transition message BEFORE the first
+                    // confirmation/control trial starts, not concurrently with it -- the
+                    // owner's ConfirmationPhaseStarting handler shows the screen; Tick()'s
+                    // ConfirmationTransition case starts the actual trial once the dwell
+                    // elapses, exactly as StartTrial() already does for every other trial.
+                    _confirmationTransitionReadyAtMs = NowMs() + _cfg.ConfirmationTransitionDisplayMs;
+                    _phase = Phase.ConfirmationTransition;
+                    ConfirmationPhaseStarting?.Invoke();
+                    return;
+                }
             }
 
             if (_trialIndex >= _stimuli.Count) CompleteSession();
@@ -613,7 +653,7 @@ namespace CogniVision.Session
                 TrainingSessionReportService.BuildAndStore(
                     _cfg.Connection, _cfg.SessionId, _cfg.PatientId, _cfg.Eye, _cfg.Platform,
                     _cfg.TrainingBuffer, qualityFlag, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-                Completed?.Invoke(new Outcome { IsTraining = true });
+                Completed?.Invoke(new Outcome { IsTraining = true, SessionId = _cfg.SessionId });
                 return;
             }
 
@@ -621,7 +661,7 @@ namespace CogniVision.Session
                 _cfg.Connection, _cfg.PythonExe, _cfg.AnalyzeScript, _cfg.SessionId, _cfg.DbPath, _cfg.KeyHexChars,
                 timeoutSeconds: _cfg.AnalysisTimeoutSeconds, nowUtcMs: DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
-            Completed?.Invoke(new Outcome { IsTraining = false, AssessmentOutcome = result.Outcome, ErrorMessage = result.ErrorMessage });
+            Completed?.Invoke(new Outcome { IsTraining = false, AssessmentOutcome = result.Outcome, ErrorMessage = result.ErrorMessage, SessionId = _cfg.SessionId });
         }
 
         public void Dispose()

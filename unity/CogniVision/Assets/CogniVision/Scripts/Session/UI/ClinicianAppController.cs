@@ -295,7 +295,27 @@ namespace CogniVision.Session.UI
             controller.Completed += outcome =>
             {
                 _activeSession = null;
-                CvLog.Info(outcome.IsTraining || outcome.AssessmentOutcome == AnalysisOutcome.Success ? LogMessageId.SessionCompleted : LogMessageId.SessionAnalysisFailed);
+                if (outcome.IsTraining || outcome.AssessmentOutcome == AnalysisOutcome.Success)
+                {
+                    CvLog.Info(LogMessageId.SessionCompleted, (LogParamKey.SessionId, outcome.SessionId));
+                }
+                else
+                {
+                    // HUMAN_CHECKS 2026-12-22: "'Report: Failed' still appears in the built
+                    // app ... investigate in the BUILT player (check Player.log)" -- this
+                    // call existed but logged at Info level, which SPEC 17.6's own "release
+                    // builds log warnings and errors only" rule (enforced in CvLog.Write)
+                    // silently drops in the real shipped build, and it carried zero
+                    // parameters even though LogParamKey.Reason exists for exactly this.
+                    // app.log was empty after a real analysis failure for both reasons at
+                    // once -- Warn survives release filtering, and Reason carries
+                    // SessionAnalysisService's own diagnostic text (exit code + stderr, or
+                    // the invalid-envelope reason), never patient data, so the next real
+                    // failure is actually diagnosable from the built app alone.
+                    CvLog.Warn(LogMessageId.SessionAnalysisFailed,
+                        (LogParamKey.SessionId, outcome.SessionId),
+                        (LogParamKey.Reason, SanitizeForLog(outcome.ErrorMessage)));
+                }
                 ShowPatientDetail(patientId);
             };
             controller.Aborted += () =>
@@ -305,6 +325,18 @@ namespace CogniVision.Session.UI
                 ShowPatientDetail(patientId);
             };
             controller.ClinicianPauseRequested += ShowClinicianPauseOverlay;
+        }
+
+        private const int MaxLogReasonLength = 300; // allow-literal: PROVISIONAL log-line length cap so a long stderr tail never breaks app.log's one-line-per-entry format, SPEC does not state one, see DECISIONS.md
+
+        /// <summary>CvLog.Write's "key=value ..." line format has no escaping (CvLog.cs's own
+        /// doc comment), so a raw multi-line stderr string would corrupt app.log's one-entry-
+        /// per-line shape -- collapse newlines and cap the length before logging.</summary>
+        private static string SanitizeForLog(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return string.Empty;
+            string oneLine = message.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' '); // allow-literal: newline collapse for a one-line log format, not a tunable value
+            return oneLine.Length > MaxLogReasonLength ? oneLine.Substring(0, MaxLogReasonLength) : oneLine;
         }
 
         private void ShowClinicianPauseOverlay()

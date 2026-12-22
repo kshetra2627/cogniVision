@@ -2621,3 +2621,64 @@ backfill (pre-existing rows). `TrainingRegionLevel` has no such historical rows 
 table), and a training session always has a real eye (SPEC §19.1's per-eye System Check,
 same as assessment), so Migration0003 adds an explicit `AND eye != 'not_recorded'` clause on
 top of the generated check rather than defining a new enum.
+
+**2026-12-22 (new report) — item 1: "every confirmation and control trial was missed" despite
+a normal 58% main-phase detection rate.** Investigated whether confirmation/control targets
+are rendered at the right brightness/position and whether responses in that phase are
+classified -- both turned out correct (`SessionEngine.StartTrial()`/`WriteTrial()` use the
+exact same `TargetPlaceholder.Place()`/`TrialClassifier` path for every phase, and
+`ConfirmationScheduler.Plan()`'s stimulus generation uses the same ranges as the main phase).
+The real bug: SPEC §18.2 step 5 requires a short neutral transition message between the main
+phase and the confirmation phase ("A few more targets."), and `PatientFlowController` already
+had the screen built (`ShowConfirmationPhaseStart()`/`HideConfirmationPhaseStart()`, unused)
+-- but nothing in `ProductionSessionController` ever called either. Confirmation/control
+trials started with zero warning, immediately after what looked like the end of the session,
+the most likely real reason the patient stopped responding. Fixed by adding a new
+`SessionEngine.Phase.ConfirmationTransition` (a genuine pause, not just a UI overlay: the
+trial clock does not advance and no exposure window starts until the dwell elapses and
+`StartTrial()` is explicitly called) plus two new events
+(`ConfirmationPhaseStarting`/`ConfirmationPhaseEnded`), wired in
+`ProductionSessionController.StartGameplay()` to show/hide the screen and explicitly
+re-show the Fixation crosshair (HideConfirmationPhaseStart() only hides the screen, it never
+calls ShowOnly(), so it never re-fires StateChanged -- without the explicit re-show, Fixation
+would stay hidden for the rest of the session, a second real bug caught before it shipped).
+**New PROVISIONAL config:** `confirmation.transition_display_ms` (default 2500 ms) -- SPEC
+names no duration for this message, optional in the schema the same way `min_engagement_rate`
+is, for backward compatibility with existing config snapshots.
+
+Proven with a new real-production-flow PlayMode test
+(`ProductionPatientFlowRealInteractionTests.RealProductionSession_RespondsToEveryConfirmationAndControlTarget_AllCountedDetected`)
+that deliberately leaves exactly one region's main trials unanswered (flagging it), responds
+to every main/confirmation/control target, and asserts every one actually responded to is
+stored `detected = true` with the right `phase` -- including in the per-trial log. Writing
+this test surfaced a second, test-infrastructure-only gap: `ProductionSessionController`
+hardcoded `SessionEngine.Config.IsApplicationFocusedOverride = null` ("production: always the
+real `Application.isFocused`"), silently defeating the already-existing
+`DebugIsApplicationFocusedOverride` test hook for anything downstream of the session engine --
+in batch-mode PlayMode (no real OS window focus), `KeyboardResponseInput`'s own focus gate
+discarded every single simulated key press, main-phase included, with zero error. Fixed by
+threading the override through (still `null` in real production, since the field is only
+ever set by a test) -- this is what made the test above possible at all, and likely explains
+why no earlier automated test in this codebase ever exercised a real detected response
+through the full `ProductionSessionController` path (the existing
+`RealProductionSession_WalksEveryPatientScreenInOrder...` test explicitly avoided pressing
+during its one trial for exactly this reason, per its own comment).
+
+**2026-12-22 (same report) — item 3: "Report: Failed" still appears after the path fix,
+with nothing in Player.log to diagnose it.** Found that `SessionAnalysisService.RunAndStore`'s
+own diagnostic `ErrorMessage` (exit code + stderr tail, or the invalid-envelope reason) was
+computed but never logged or stored anywhere -- `ClinicianAppController.cs` already called
+`CvLog.Info(LogMessageId.SessionAnalysisFailed)` on this exact outcome, but with two
+compounding bugs: (a) `Info` level is silently dropped in a release build by CvLog's own SPEC
+§17.6 "release builds log warnings and errors only" rule, and this app always ships as a
+release build; (b) the call carried zero parameters, even though `LogParamKey.Reason` and
+`LogParamKey.SessionId` already exist in CvLog's allowlist for exactly this. Both explain why
+`<data_dir>/logs/app.log` was completely empty even after a real failed session. Fixed: the
+call now uses `CvLog.Warn` with `SessionId` and a sanitized `Reason` (newlines collapsed,
+capped at `MaxLogReasonLength` = 300 chars, PROVISIONAL, so one long stderr tail can never
+break app.log's one-line-per-entry format). `SessionEngine.Outcome` gained a `SessionId` field
+to make this possible. This does not by itself explain why analysis is still failing for the
+user's real session -- it makes the *next* real failure diagnosable from `app.log` alone,
+which was impossible before. If item 1's fix (above) does not fully resolve the user's
+reported session, the next step is reading the now-populated `app.log` for the real
+`Reason`, not guessing further.

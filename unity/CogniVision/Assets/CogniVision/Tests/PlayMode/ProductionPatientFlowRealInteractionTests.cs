@@ -8,6 +8,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using Microsoft.Data.Sqlite;
+using CogniVision.Core.Random;
+using CogniVision.Core.Scheduling;
 using CogniVision.Core.Strings;
 using CogniVision.Data;
 using CogniVision.Data.Migrations;
@@ -249,6 +251,204 @@ namespace CogniVision.Tests.PlayMode
             {
                 UnityEngine.Object.DestroyImmediate(controllerObject);
             }
+        }
+
+        /// <summary>HUMAN_CHECKS 2026-12-22: "a normal main phase gave 58% detected, but
+        /// EVERY confirmation and control trial was missed." Drives the real production flow
+        /// (ProductionSessionController.Build(), the same method a clinician's own START
+        /// click constructs) through a full main phase designed to flag exactly one region,
+        /// then responds to every single confirmation and control target, and asserts every
+        /// one of them is stored as detected = true with the right phase -- proving the
+        /// rendering, classification and per-trial logging are correct when the patient
+        /// actually responds. This also exercises the SPEC 18.2 step 5 transition screen
+        /// fix (SessionEngine.ConfirmationPhaseStarting/Ended, newly wired in
+        /// ProductionSessionController.StartGameplay()): before this fix, nothing ever told
+        /// the patient new trials were starting, which is the most likely real explanation
+        /// for the reported 0% confirmation/control detection rate.</summary>
+        [UnityTest]
+        public IEnumerator RealProductionSession_RespondsToEveryConfirmationAndControlTarget_AllCountedDetected()
+        {
+            const uint seed = 12345; // allow-literal: fixed test seed so the main-phase region order is known in advance, not a SPEC value
+            const int trialCount = 16; // allow-literal: 2 per region (8 regions), enough to flag exactly one region deterministically, not a SPEC value
+            const int maxConsecutive = 2;
+            var regions = new List<string> { "UL", "U", "UR", "R", "BR", "B", "BL", "L" };
+            const string regionToFlag = "U"; // allow-literal: arbitrary single region left undetected on purpose, not a SPEC value
+
+            // Replicates ProductionSessionController's own main-phase region draw exactly
+            // (same functions, same seed) so this test knows ahead of time which of the 16
+            // main trials is "U", without guessing or duplicating stimulus-generation logic.
+            var orderStream = new Pcg32(seed, 1);
+            var counts = RegionAllocator.AllocateCounts(trialCount, regions, orderStream);
+            var orderedRegions = RegionAllocator.BuildOrderedList(counts, regions, orderStream, maxConsecutive, maxReshuffleAttempts: 100);
+            Assert.That(orderedRegions.FindAll(r => r == regionToFlag).Count, Is.EqualTo(2),
+                "this test's own precomputed region order must match what production will actually draw -- 2 trials for the flagged region out of 16 total, 8 regions.");
+
+            string patientId = PatientRepository.Create(_conn, Actor, 1000);
+            PatientRepository.RecordConsent(_conn, patientId, "consent-2026-10", Actor, 1000);
+            var strings = StringTable.Parse(File.ReadAllText(Path.Combine(StreamingAssetsDir, "strings", "en.json")));
+
+            string realConfigText = File.ReadAllText(Path.Combine(StreamingAssetsDir, "config", "assessment_laptop.json"));
+            string fastConfigText = realConfigText
+                .Replace("\"random_seed\": null", $"\"random_seed\": {seed}")
+                .Replace("\"trial_count\": 50", $"\"trial_count\": {trialCount}")
+                .Replace("\"exposure_ms_range\": [500, 1500]", "\"exposure_ms_range\": [200, 300]")
+                .Replace("\"timeout_ms\": 2000", "\"timeout_ms\": 600")
+                .Replace("\"inter_trial_interval_ms\": [800, 1500]", "\"inter_trial_interval_ms\": [200, 300]")
+                .Replace("\"countdown_seconds\": 3", "\"countdown_seconds\": 1")
+                .Replace("\"success_display_ms\": 1000", "\"success_display_ms\": 200")
+                .Replace("\"transition_display_ms\": 2500", "\"transition_display_ms\": 50");
+            Assert.That(fastConfigText, Does.Not.Contain("\"trial_count\": 50").Or.Contain($"\"trial_count\": {trialCount}"));
+            File.WriteAllText(Path.Combine(_dataDir, "config", "assessment_laptop.json"), fastConfigText);
+
+            var controllerObject = new GameObject("ProductionSessionController");
+            var controller = controllerObject.AddComponent<ProductionSessionController>();
+            controller.DebugIsApplicationFocusedOverride = () => true;
+
+            try
+            {
+                controller.Build(
+                    _conn, _dataDir, StreamingAssetsDir, patientId, "left", "assessment",
+                    Actor, _mk, Path.Combine(_dataDir, "cognivision.db"), strings, hasSeenTutorial: true);
+                yield return null;
+
+                var flow = controller.GetComponentInChildren<PatientFlowController>(includeInactive: true);
+                var target = controller.GetComponentInChildren<TargetAsteroidPlaceholder>(includeInactive: true);
+                Assert.That(flow, Is.Not.Null);
+                Assert.That(target, Is.Not.Null);
+
+                // Walk through every patient-menu screen once (same real production wiring as
+                // the other test in this file), reaching gameplay.
+                Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.Welcome));
+                yield return PressSpaceOneFrame(); // Welcome -> Galaxy Selection
+                yield return PressSpaceOneFrame(); // Galaxy Selection -> Mission Briefing
+                yield return PressSpaceOneFrame(); // Mission Briefing -> Calibration (hasSeenTutorial: true skips Instructions)
+                Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.Calibration));
+                yield return PressSpaceOneFrame(); // arms calibration success
+                float waitedCalibration = 0f;
+                while (flow.CurrentState == PatientFlowController.State.Calibration && waitedCalibration < 10f)
+                {
+                    yield return null;
+                    waitedCalibration += Time.unscaledDeltaTime;
+                }
+                Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.Countdown));
+
+                // ---- Respond to every main trial except the two deliberately-missed
+                // "U" trials, then respond to EVERY confirmation and control trial. Detected
+                // by polling TargetAsteroidPlaceholder's own active flag each frame -- the
+                // exact moment it turns on is the exact moment a new trial's exposure window
+                // starts (SessionEngine.StartTrial()), so pressing in that same frame is well
+                // inside even this fast config's 200-300 ms exposure window. ----
+                bool wasActive = false;
+                int trialsSeen = 0;
+                bool sawConfirmationPhaseStartScreen = false;
+                float safety = 0f;
+                const int expectedConfirmationTrials = 4; // allow-literal: confirmation.trials_per_region default, one flagged region
+                const int expectedControlTrials = 4; // allow-literal: confirmation.control_trials default
+                int expectedTotalTrials = trialCount + expectedConfirmationTrials + expectedControlTrials;
+
+                while (trialsSeen < expectedTotalTrials && safety < 90f) // allow-literal: real-time safety cap, not a SPEC value
+                {
+                    yield return null;
+                    safety += Time.unscaledDeltaTime;
+
+                    if (flow.CurrentState == PatientFlowController.State.ConfirmationPhaseStart)
+                    {
+                        sawConfirmationPhaseStartScreen = true;
+                    }
+
+                    bool isActive = target.gameObject.activeSelf;
+                    if (isActive && !wasActive)
+                    {
+                        bool isMainTrial = trialsSeen < trialCount;
+                        bool shouldPress = !isMainTrial || orderedRegions[trialsSeen] != regionToFlag;
+                        if (shouldPress)
+                        {
+                            // A single QueueStateEvent pulse is not always reliably delivered
+                            // in this batch-mode environment (LiveSessionControllerTests.cs's
+                            // own comment on the exact same quirk: "every simulated key press
+                            // was once silently dropped") -- pressing repeatedly while the
+                            // target stays active (its own exposure window) makes delivery
+                            // reliable without risking a press landing in the NEXT trial.
+                            float pressWindow = 0f;
+                            while (target.gameObject.activeSelf && pressWindow < 1f) // allow-literal: real-time safety cap well under this fast config's exposure, not a SPEC value
+                            {
+                                yield return PressSpaceOneFrame();
+                                pressWindow += Time.unscaledDeltaTime;
+                            }
+                        }
+                        trialsSeen++;
+                    }
+                    wasActive = isActive;
+                }
+
+                Assert.That(trialsSeen, Is.EqualTo(expectedTotalTrials),
+                    "every main, confirmation and control trial must actually present a target within the safety window.");
+                Assert.That(sawConfirmationPhaseStartScreen, Is.True,
+                    "SPEC 18.2 step 5: the 'A few more targets.' transition screen must actually show once between the main phase and the confirmation phase.");
+
+                float waitedCompletion = 0f;
+                while (flow.CurrentState != PatientFlowController.State.MissionComplete && waitedCompletion < 30f)
+                {
+                    yield return null;
+                    waitedCompletion += Time.unscaledDeltaTime;
+                }
+                Assert.That(flow.CurrentState, Is.EqualTo(PatientFlowController.State.MissionComplete));
+
+                string sessionId = QueryLatestSessionId(patientId);
+
+                // Logged before the strict assertions below so a future failure's cause is
+                // immediately visible in the test log: whether this test's own press
+                // mechanism worked at all (main trials), separately from whether
+                // confirmation/control trials specifically are classified correctly.
+                int mainDetected = CountTrials(sessionId, "main", detected: true);
+                int mainMissed = CountTrials(sessionId, "main", detected: false);
+                int confirmationDetected = CountTrials(sessionId, "confirmation", detected: true);
+                int confirmationMissed = CountTrials(sessionId, "confirmation", detected: false);
+                int controlDetected = CountTrials(sessionId, "control", detected: true);
+                int controlMissed = CountTrials(sessionId, "control", detected: false);
+                UnityEngine.Debug.Log($"[diagnostic] main detected={mainDetected} missed={mainMissed}; " +
+                    $"confirmation detected={confirmationDetected} missed={confirmationMissed}; " +
+                    $"control detected={controlDetected} missed={controlMissed}");
+
+                Assert.That(mainMissed, Is.EqualTo(2),
+                    "exactly the two deliberately-unanswered 'U' main trials should be missed.");
+                Assert.That(mainDetected, Is.EqualTo(trialCount - 2),
+                    "every main trial this test actually pressed for must be counted as detected -- proves this test's own press mechanism works at all.");
+
+                // ---- The core assertion: every confirmation/control target this test
+                // actually responded to must be stored as detected. ----
+                Assert.That(confirmationDetected, Is.EqualTo(expectedConfirmationTrials),
+                    "every confirmation trial must be counted as detected when the patient actually responds.");
+                Assert.That(confirmationMissed, Is.EqualTo(0),
+                    "no confirmation trial should be missed in this test -- every one was responded to.");
+                Assert.That(controlDetected, Is.EqualTo(expectedControlTrials),
+                    "every control trial must be counted as detected when the patient actually responds.");
+                Assert.That(controlMissed, Is.EqualTo(0),
+                    "no control trial should be missed in this test -- every one was responded to.");
+
+                // ---- Per-trial log includes confirmation/control trials with their phase
+                // (HUMAN_CHECKS 2026-12-22 item 1's explicit ask). ----
+                var trialLog = TrialRepository.ListForTrialLog(_conn, sessionId);
+                Assert.That(trialLog.Count, Is.EqualTo(expectedTotalTrials));
+                Assert.That(trialLog.FindAll(t => t.Phase == "confirmation").Count, Is.EqualTo(expectedConfirmationTrials));
+                Assert.That(trialLog.FindAll(t => t.Phase == "control").Count, Is.EqualTo(expectedControlTrials));
+                Assert.That(trialLog.FindAll(t => t.Phase == "confirmation" || t.Phase == "control").TrueForAll(t => t.Detected), Is.True,
+                    "the per-trial log must show every responded-to confirmation/control trial as detected, not just the DB row underneath it.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+            }
+        }
+
+        private int CountTrials(string sessionId, string phase, bool detected)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM Trial WHERE session_id = $session_id AND phase = $phase AND detected = $detected;";
+            cmd.Parameters.AddWithValue("$session_id", sessionId);
+            cmd.Parameters.AddWithValue("$phase", phase);
+            cmd.Parameters.AddWithValue("$detected", detected ? 1 : 0);
+            return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
         private string QueryReportStatus(string sessionId)

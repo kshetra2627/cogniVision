@@ -123,7 +123,8 @@ namespace CogniVision.Session
             var seedField = config.AsObject()["random_seed"];
             uint seed = seedField.Kind == JsonKind.Number ? (uint)seedField.AsNumber() : (uint)Environment.TickCount;
 
-            var confirmationConfig = config.AsObject()["confirmation"].AsObject();
+            var confirmationConfigValue = config.AsObject()["confirmation"];
+            var confirmationConfig = confirmationConfigValue.AsObject();
             long timeoutMs = (long)config.AsObject()["timeout_ms"].AsNumber();
             long responseGraceMs = (long)config.AsObject()["response_grace_ms"].AsNumber();
             long debounceMs = (long)config.AsObject()["debounce_ms"].AsNumber();
@@ -256,6 +257,8 @@ namespace CogniVision.Session
                 ConfirmationTrialsPerRegion = (int)confirmationConfig["trials_per_region"].AsNumber(),
                 ConfirmationControlTrialsTotal = (int)confirmationConfig["control_trials"].AsNumber(),
                 ConfirmationMaxExtraTrials = (int)confirmationConfig["max_extra_trials"].AsNumber(),
+                ConfirmationTransitionDisplayMs = confirmationConfigValue.TryGet("transition_display_ms", out var transitionDisplayValue)
+                    ? (long)transitionDisplayValue.AsNumber() : 2500L, // allow-literal: PROVISIONAL default, see DECISIONS.md -- matches a config_snapshot predating this field
                 TrainingConfig = trainingConfig,
                 TrainingWeights = trainingWeights,
                 TrainingBuffer = trainingBuffer,
@@ -269,7 +272,17 @@ namespace CogniVision.Session
                 TargetPlaceholder = _environment.Target,
                 ResponseKeyBindingPath = responseKeyBindingPath,
                 ClinicianPauseKeyBindingPath = clinicianPauseKeyBindingPath,
-                IsApplicationFocusedOverride = null, // production: always the real Application.isFocused
+                // HUMAN_CHECKS 2026-12-22: this used to be hardcoded null ("production:
+                // always the real Application.isFocused"), which was true for production but
+                // silently defeated DebugIsApplicationFocusedOverride for anything downstream
+                // of SessionEngine -- a batch-mode PlayMode test has no real OS window focus,
+                // so KeyboardResponseInput's own Application.isFocused gate (see its doc
+                // comment) discarded every single simulated key press, even during the main
+                // phase, with no error of any kind. DebugIsApplicationFocusedOverride already
+                // existed and was already wired to PatientFlowController below (line ~298) --
+                // this was simply never also passed to the session engine itself. Still null
+                // in real production (the field is only ever set by a test).
+                IsApplicationFocusedOverride = DebugIsApplicationFocusedOverride,
                 GalaxyId = galaxy.Id,
                 RandomSeed = seed,
                 MissionId = galaxy.MissionId,
@@ -326,6 +339,24 @@ namespace CogniVision.Session
             {
                 _patientFlow.ShowPaused();
                 ClinicianPauseRequested?.Invoke();
+            };
+            // HUMAN_CHECKS 2026-12-22: "every confirmation and control trial was missed"
+            // after a normal main-phase detection rate. SPEC 18.2 step 5 requires a short
+            // neutral message between the main phase and the confirmation phase, but nothing
+            // ever called PatientFlowController's already-built ShowConfirmationPhaseStart()/
+            // HideConfirmationPhaseStart() hooks -- confirmation/control trials started with
+            // no warning at all, immediately after what looked like Mission Complete, the
+            // likely real reason the patient stopped responding. Wiring these two events (new
+            // on SessionEngine) is the fix; see SessionEngine.cs's own doc comments on them.
+            _engine.ConfirmationPhaseStarting += _patientFlow.ShowConfirmationPhaseStart;
+            // HideConfirmationPhaseStart() only hides the screen (it never goes through
+            // ShowOnly, so it never re-fires StateChanged) -- the Fixation crosshair is
+            // re-shown explicitly here, the same way it was hidden explicitly above, instead
+            // of relying on a StateChanged(Countdown) that would not actually fire again.
+            _engine.ConfirmationPhaseEnded += () =>
+            {
+                _patientFlow.HideConfirmationPhaseStart();
+                _environment.Fixation.gameObject.SetActive(true);
             };
         }
 

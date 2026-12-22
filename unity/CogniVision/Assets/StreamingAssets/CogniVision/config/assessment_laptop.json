@@ -64,7 +64,8 @@
     "trials_per_region": 4,
     "control_trials": 4,
     "max_extra_trials": 24,
-    "confirm_min_not_detected": 3
+    "confirm_min_not_detected": 3,
+    "transition_display_ms": 2500
   },
   "screening": {
     "laptop_display": {

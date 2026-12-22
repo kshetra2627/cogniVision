@@ -202,7 +202,8 @@
         "trials_per_region": { "type": "integer", "exclusiveMinimum": 0 },
         "control_trials": { "type": "integer", "minimum": 0 },
         "max_extra_trials": { "type": "integer", "minimum": 0 },
-        "confirm_min_not_detected": { "type": "integer", "exclusiveMinimum": 0 }
+        "confirm_min_not_detected": { "type": "integer", "exclusiveMinimum": 0 },
+        "transition_display_ms": { "type": "integer", "minimum": 0 }
       }
     },
     "screening": {
