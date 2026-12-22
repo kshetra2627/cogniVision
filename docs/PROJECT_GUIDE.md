@@ -247,8 +247,25 @@ highest point, not the lowest, drawing a caret ("^") instead of a checkmark. **P
 deferred until the item-4 brightness measurement lands. **Also done: clinician card/bar
 polish** -- `ClinicianScrollScreen.AddCard`/`AddBarRow` now have rounded corners and a
 glow rim, matching the reference image's panel style (a real layout bug was caught and
-fixed before committing). Still outstanding: Moon/cockpit color (pending item 4) and item
-8 (final screenshot re-render).
+fixed before committing).
+
+**Part B item 13 (screenshot re-render) surfaced one more real bug, fixed 2026-12-22:**
+`Step12ScreenshotCapture.cs` built `PatientFlowController` standalone and never hid the
+environment's Fixation crosshair the two ways `ProductionSessionController.cs` already does,
+so regenerated patient-menu screenshots still showed the exact "fixation circle overlaps the
+text" bug the real app had already fixed — misrepresenting a fix that was real. Mirrored both
+of production's steps in the harness; new assertions guard against it regressing (full
+detail: `docs/DECISIONS.md` 2026-12-22 "Step12ScreenshotCapture" entry).
+
+**This was the final HUMAN_CHECKS cycle before the user's Claude plan ran out
+(2026-12-23 12:00).** Final state: all of Part A and Part B items 1-11 done and committed
+(through `4e148d7`); full suites green (409/409 EditMode, 60/60 PlayMode, 131/131 pytest,
+hardcoding/generate clean); final rebuild succeeded (0 errors, 0 warnings). Still open: the
+Moon/cockpit color question (blocked on the user's own in-trial brightness screenshot, which
+never arrived this session), the rest of the open-ended UI redesign, and everything after
+Step 19 in the table above. **`docs/NEXT_STEPS.md` (new) is the actionable handoff** for all
+of that — read it before starting new work in a future session, right after this file and
+`docs/PROGRESS.md`'s handoff note.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

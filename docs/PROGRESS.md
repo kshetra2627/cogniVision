@@ -5,22 +5,30 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
-## HANDOFF NOTE (2026-12-22, later) — read this first in a new session
+## HANDOFF NOTE (2026-12-22, final this session) — read this first in a new session
 
-**Rebuilt successfully at commit `3e6103e`** (`WindowsBuildScript: result=Succeeded
-totalErrors=0 totalWarnings=0`), covering all of Part B items 1-7(start) below in addition
-to the Part A fixes already covered by the previous rebuild. Full suite re-confirmed green:
-408/408 EditMode, 60/60 PlayMode, 131/131 pytest. User is now testing this build and will
-take the real in-trial screenshot for item 4 while clinician-screen redesign work
-continues in parallel (user's explicit instruction: "don't wait for the screenshot").
+**Final rebuild succeeded at commit `4e148d7`** (`WindowsBuildScript: result=Succeeded
+totalErrors=0 totalWarnings=0`, `Builds/Windows/CogniVision.exe`, 107,609,562 bytes), covering
+every Part A fix, every Part B item 1-11, the clinician card/bar polish (item 7 continued),
+and a bug fix found while re-rendering screenshots for item 13: `Step12ScreenshotCapture.cs`
+never hid the Fixation crosshair, so regenerated patient-menu screenshots still showed the
+exact "fixation circle overlaps the text" bug that `ProductionSessionController.cs` already
+fixes in the real app (see `docs/DECISIONS.md` 2026-12-22 "Step12ScreenshotCapture" entry).
+Full suite confirmed green immediately before this rebuild: 409/409 EditMode, 60/60 PlayMode,
+131/131 pytest, `check_hardcoding.py` clean, `generate.py --check` clean.
 
-**User's Claude plan ends 2026-12-23 at 12:00.** By then, regardless of what state the
-remaining work is in: run the full suites, make a final rebuild, update this file and
-`docs/PROJECT_GUIDE.md`, and write `docs/NEXT_STEPS.md` for whoever continues (every
-unfinished item -- rest of the redesign, Step 16, Step 18 x3 galaxies, Step 17, rest of
-Step 20, the §22.1 checklist, the Part C second-computer checks, VR -- each with SPEC
-sections, files involved, how to test it, and known PROVISIONAL decisions for the mentor).
-Commit, never push.
+**`docs/screenshots/human/trial_brightness.png` (item 4's real in-trial brightness
+measurement) never arrived this session.** If it appears in a future session, measure it
+first (Moon, glow, background, target pixel values per SPEC §11.8) before doing anything else
+with Moon/cockpit colors — see `docs/NEXT_STEPS.md` section 0 for the exact instruction.
+
+**User's Claude plan ended 2026-12-23 at 12:00 — this is the final handoff for that
+deadline.** `docs/NEXT_STEPS.md` (new, written this session) lists every unfinished item --
+rest of the UI redesign, Step 16, Step 18 (x3 galaxies), Step 17, rest of Step 20, the §22.1
+release checklist, the Part C second-computer checks, VR (Appendix C.1-C.3) -- each with SPEC
+sections, files involved, how to test it, and known PROVISIONAL decisions for the mentor.
+Read that file first in the next session, after this one and `docs/DECISIONS.md`. Never push;
+the user pushes.
 
 ## HANDOFF NOTE (2026-12-21, later) — read this first in a new session
 
