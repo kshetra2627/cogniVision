@@ -239,9 +239,10 @@ labels) also done:** added the "Direction-wise performance" heading and a one-li
 new "Per-trial log" section on the Results Dashboard reads directly from Trial rows (the
 report JSON never carried per-trial data) via new `TrialRepository.ListForTrialLog`.
 **Part B item 5 (discarded-session gating) also done:** "View results" now only shows for
-`session_status = "complete"`; other statuses show a real status sentence instead. Still
-outstanding: Part B items 6-8 (System Check tick, continued UI redesign, final screenshot
-re-render).
+`session_status = "complete"`; other statuses show a real status sentence instead. **Part
+B item 6 (System Check tick) also done:** `BuildCheckmarkIcon`'s middle vertex was the
+highest point, not the lowest, drawing a caret ("^") instead of a checkmark. Still
+outstanding: Part B items 7-8 (continued UI redesign, final screenshot re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

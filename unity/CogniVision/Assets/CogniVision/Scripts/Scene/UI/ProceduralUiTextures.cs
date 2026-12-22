@@ -259,12 +259,17 @@ namespace CogniVision.Scene.UI
         {
             var tex = NewTexture();
             float size = TextureSize;
+            // HUMAN_CHECKS bug fix, 2026-12-21: "the tick shows as a '^' arrow." Texture2D.
+            // SetPixel's own y=0-at-bottom convention (matched by how this baked texture is
+            // then displayed, with no separate flip) means p2 here was the HIGHEST point of
+            // the three, not the lowest -- so the two strokes rose then fell (a caret, "^"),
+            // instead of falling then rising (a checkmark, "v" with an uneven long arm, "✓").
             // allow-literal: checkmark vertex positions as fractions of the texture, a
             // visual-design choice (the standard checkmark silhouette proportions), not a
             // SPEC value.
-            Vector2 p1 = new Vector2(0.16f, 0.52f) * size;
-            Vector2 p2 = new Vector2(0.40f, 0.76f) * size;
-            Vector2 p3 = new Vector2(0.84f, 0.22f) * size;
+            Vector2 p1 = new Vector2(0.16f, 0.60f) * size;
+            Vector2 p2 = new Vector2(0.38f, 0.28f) * size;
+            Vector2 p3 = new Vector2(0.84f, 0.72f) * size;
             float strokeHalfWidthPx = 3f; // allow-literal: checkmark stroke thickness, a visual-design choice, not a SPEC value
 
             for (int y = 0; y < TextureSize; y++)

@@ -44,6 +44,20 @@ this section, previously missing entirely) plus a one-line explainer directly un
 ("Counts at right: missed / late") so the convention is stated once, clearly, rather than
 guessed at on every row.
 
+## 2026-12-22 — System Check tick renders as a caret, not a checkmark (Part B item 6)
+
+HUMAN_CHECKS: "System Check: the two boxes show '^' arrows. Use a proper tick, one
+checkbox per line." The two confirmation rows (seated, eye-patched) were already laid out
+one per line (`AddInteractiveCheckRow`'s own `ref y` row-stacking), so the only real defect
+was the checkmark shape itself: `ProceduralUiTextures.BuildCheckmarkIcon`'s middle vertex
+was the HIGHEST of its three points, not the lowest -- `Texture2D.SetPixel`'s own
+y=0-at-bottom convention (matched by how this baked texture is displayed, with no separate
+flip) meant the two strokes rose then fell, a caret ("^"), instead of falling then rising,
+a checkmark ("✓"). Fixed by correcting the vertex coordinates; new
+`CheckmarkIconTests.MiddleVertex_IsTheLowestPoint_NotTheHighest` measures the rendered
+texture's own peak-alpha row per column (not just the input vertex values) so this can
+never silently flip again.
+
 ## 2026-12-21 (later still, again) — Screening card/stat tile contrast, Part B item 2
 
 HUMAN_CHECKS "re-check every surface" for the stat-tile contrast fix already applied to

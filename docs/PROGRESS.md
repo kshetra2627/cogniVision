@@ -48,14 +48,20 @@ real status sentence instead. Full detail: `docs/step_reports/
 human_checks_part_b_discarded_session_gating_2026-12-21.md`. Suites: 406/406 EditMode
 (3 new tests), 60/60 PlayMode, no drift, hardcoding clean.
 
+**PART B item 6 (System Check tick) done 2026-12-22, committed:** found the exact cause --
+`BuildCheckmarkIcon`'s middle vertex was the highest point, not the lowest, drawing a caret
+instead of a checkmark (the two rows were already one-per-line). Full detail:
+`docs/step_reports/human_checks_part_b_system_check_tick_2026-12-22.md`. Suites: 407/407
+EditMode (1 new test measuring the rendered shape itself), 60/60 PlayMode, no drift,
+hardcoding clean.
+
 **Next: PART B, in this explicit order (the user's Pro plan ends 2026-12-23 — finish each
 item completely before starting the next, commit after each, so whatever is done is
 complete even if time runs out):** ~~visual field map redesign~~ (done) → ~~screening
 card/stat tiles~~ (done) → ~~direction-bar labels~~ (done) → ~~per-trial log~~ (done) →
-~~discarded-session gating~~ (done) → System Check tick (currently shows "^" arrows,
-needs one checkbox per line with a real tick) → continued UI redesign (procedural art only,
-match the reference image as closely as procedural art allows, both patient and clinician
-screens) → final 1920x1080 screenshot re-render + comparison.
+~~discarded-session gating~~ (done) → ~~System Check tick~~ (done) → continued UI redesign
+(procedural art only, match the reference image as closely as procedural art allows, both
+patient and clinician screens) → final 1920x1080 screenshot re-render + comparison.
 
 ## HANDOFF NOTE (2026-12-21) — read this first in a new session
 
