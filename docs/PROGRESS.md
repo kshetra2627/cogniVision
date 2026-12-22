@@ -55,13 +55,23 @@ instead of a checkmark (the two rows were already one-per-line). Full detail:
 EditMode (1 new test measuring the rendered shape itself), 60/60 PlayMode, no drift,
 hardcoding clean.
 
+**PART B item 7 (continued UI redesign) started 2026-12-22, committed:** `BackgroundDressing`'s
+two distant planets were near-grey despite the class's own doc comment claiming distinct
+tints -- recolored to a blue ice-giant hue and a warm rust-orange hue; nebula wash is now
+two overlapping color layers instead of one flat tint. Object count unchanged (SPEC 2.5
+`scenery_complexity` governs count, not color). Moon/cockpit deliberately left untouched
+until the item-4 brightness measurement lands (both sit inside SPEC's measured regions).
+Full detail: `docs/step_reports/human_checks_part_b_background_dressing_2026-12-22.md`.
+Suites: 408/408 EditMode (new saturation test), 60/60 PlayMode, luminance p99 0.090 (limit
+0.200, real margin kept), no drift, hardcoding clean.
+
 **Next: PART B, in this explicit order (the user's Pro plan ends 2026-12-23 — finish each
 item completely before starting the next, commit after each, so whatever is done is
 complete even if time runs out):** ~~visual field map redesign~~ (done) → ~~screening
 card/stat tiles~~ (done) → ~~direction-bar labels~~ (done) → ~~per-trial log~~ (done) →
 ~~discarded-session gating~~ (done) → ~~System Check tick~~ (done) → continued UI redesign
-(procedural art only, match the reference image as closely as procedural art allows, both
-patient and clinician screens) → final 1920x1080 screenshot re-render + comparison.
+(in progress: background dressing done, Moon/cockpit pending item 4, clinician screens not
+yet started this round) → final 1920x1080 screenshot re-render + comparison.
 
 ## HANDOFF NOTE (2026-12-21) — read this first in a new session
 

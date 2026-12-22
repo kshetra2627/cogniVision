@@ -44,6 +44,34 @@ this section, previously missing entirely) plus a one-line explainer directly un
 ("Counts at right: missed / late") so the convention is stated once, clearly, rather than
 guessed at on every row.
 
+## 2026-12-22 (later) — Richer procedural background dressing (Part B item 7, start)
+
+HUMAN_CHECKS: "richer space scene with coloured planets, nebula and glow (cockpit is flat
+grey, Moon a grey blob, planets grey dots)." Confirmed `scenery_complexity: "low"`
+(SPEC 2.5/22) governs how many background objects/events a galaxy gets and how often, never
+their color or saturation -- so this stays exactly as sparse as before (one nebula wash,
+two planets), only actually colored now. `BackgroundDressing`'s two planets were
+`(0.55, 0.58, 0.68)` and `(0.6, 0.5, 0.45)` -- both nearly neutral grey despite the class's
+own doc comment claiming distinct tints -- now a blue ice-giant hue and a warm rust-orange
+hue. The nebula wash is now two overlapping color layers (the existing accent-blue plus a
+new teal layer) instead of one flat tint, reading as actual color variation. Both colors
+deliberately avoid purple (CLAUDE.md "no purple gradients").
+
+Brightness constants (`NebulaBrightness`, `PlanetBrightness`) were raised modestly (this
+whole class sits outside SPEC 11.8's measured assessment-field band, confirmed by its own
+doc comment, so this is a free design choice) and then dialed back from an initial pass
+once `docs/luminance_report.md`'s p99 margin was checked -- still comfortably PASS (0.090
+vs. the 0.200 limit) with real headroom kept deliberately, not maximized, given the
+unrelated brightness complaint (item 4) already under separate investigation for this
+exact scene. New `BackgroundDressingTests` measures real HSV saturation on both planets
+(not just eyeballing a screenshot) so this can't silently fade back to grey.
+
+**Moon and cockpit (the other two "grey" complaints in this item) are deliberately left
+untouched in this pass**, since both are inside SPEC's measured regions (11.5 destination
+body, 11.6 cockpit) -- recoloring either safely needs the item-4 brightness measurement
+(already in progress, user supplying a real in-trial screenshot) to confirm headroom first,
+not a second blind change into the same area this session is already being careful about.
+
 ## 2026-12-22 — System Check tick renders as a caret, not a checkmark (Part B item 6)
 
 HUMAN_CHECKS: "System Check: the two boxes show '^' arrows. Use a proper tick, one

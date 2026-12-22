@@ -18,8 +18,8 @@ namespace CogniVision.Scene
     /// Frontier's own "low richness" / "sparse stars" character (section 2.5).</summary>
     public sealed class BackgroundDressing : MonoBehaviour
     {
-        private const float NebulaBrightness = 0.12f; // allow-literal: nebula wash brightness, a procedural-art parameter, not a SPEC value
-        private const float PlanetBrightness = 0.18f; // allow-literal: distant-planet brightness, a procedural-art parameter, not a SPEC value
+        private const float NebulaBrightness = 0.16f; // allow-literal: nebula wash brightness, a procedural-art parameter, not a SPEC value
+        private const float PlanetBrightness = 0.24f; // allow-literal: distant-planet brightness, a procedural-art parameter, not a SPEC value
 
         public void Build(double assessmentFieldOuterEdgeDeg, double windowRightDeg, double windowUpDeg, double renderDistanceM, Color accentColor)
         {
@@ -34,6 +34,13 @@ namespace CogniVision.Scene
             double bandMidRightDeg = (assessmentFieldOuterEdgeDeg + windowRightDeg) / 2.0;
             double bandMidUpDeg = (assessmentFieldOuterEdgeDeg + windowUpDeg) / 2.0;
 
+            // HUMAN_CHECKS 2026-12-21/22 ("richer space scene with coloured planets, nebula
+            // and glow (currently... planets grey dots)"): `scenery_complexity: "low"`
+            // (SPEC 2.5/22) governs how MANY background objects/events a galaxy gets and how
+            // often, never their color or saturation -- this stays exactly as sparse as
+            // before (one nebula wash, two planets), each just actually reads as colored now
+            // instead of a near-neutral grey. Both colors deliberately avoid purple (CLAUDE.md
+            // "no purple gradients").
             BuildNebulaWash(bandMidRightDeg, bandMidUpDeg, renderDistanceM, accentColor);
             // Near-cardinal directions (close to U/B, section 5.1's region centres), not the
             // exact diagonals: the window's rounded corners cut the clear area back harder
@@ -42,32 +49,42 @@ namespace CogniVision.Scene
             // instead of the clear glass (found by inspecting a real screenshot). Cardinal
             // directions stay on the straight edge, where the band math is exact.
             double safeUpDeg = assessmentFieldOuterEdgeDeg + (bandMidUpDeg - assessmentFieldOuterEdgeDeg) * 0.6; // allow-literal: extra safety margin within the band, a procedural-art placement choice, not a SPEC value
-            BuildPlanet("DistantPlanetTop", angleDeg: CogniVision.Core.Constants.UnitConstants.RegionCenterU - 15.0, eccDeg: safeUpDeg, diameterDeg: 1.2, renderDistanceM, new Color(0.55f, 0.58f, 0.68f, 1f)); // allow-literal: distant-planet placement/size/tint, procedural-art parameters, not SPEC values
-            BuildPlanet("DistantPlanetBottom", angleDeg: CogniVision.Core.Constants.UnitConstants.RegionCenterB + 20.0, eccDeg: safeUpDeg, diameterDeg: 0.8, renderDistanceM, new Color(0.6f, 0.5f, 0.45f, 1f)); // allow-literal: distant-planet placement/size/tint, procedural-art parameters, not SPEC values
+            BuildPlanet("DistantPlanetTop", angleDeg: CogniVision.Core.Constants.UnitConstants.RegionCenterU - 15.0, eccDeg: safeUpDeg, diameterDeg: 1.2, renderDistanceM, new Color(0.30f, 0.52f, 0.78f, 1f)); // allow-literal: distant-planet placement/size/tint (a blue ice-giant hue), procedural-art parameters, not SPEC values
+            BuildPlanet("DistantPlanetBottom", angleDeg: CogniVision.Core.Constants.UnitConstants.RegionCenterB + 20.0, eccDeg: safeUpDeg, diameterDeg: 0.8, renderDistanceM, new Color(0.80f, 0.46f, 0.20f, 1f)); // allow-literal: distant-planet placement/size/tint (a warm rust-orange hue), procedural-art parameters, not SPEC values
         }
 
         private void BuildNebulaWash(double rightDeg, double upDeg, double renderDistanceM, Color accentColor)
         {
             // One soft gradient quad per corner-ish region, facing the camera, well outside
             // the assessment field. Lunar Frontier is "low richness, sparse" (section 2.5),
-            // so this is a single subtle wash, not an elaborate nebula.
+            // so this is a single subtle wash, not an elaborate nebula -- but it is now two
+            // overlapping color layers (blue + teal) instead of one flat accent-blue tint,
+            // so it actually reads as a nebula's color variation rather than a single-color
+            // haze, same sparse OBJECT COUNT as before.
             double diameterM = CogniVision.Core.Geometry.VisualAngle.BoundingDiameterM(rightDeg * 2.0, renderDistanceM);
             // Placed toward the top of the visible band (region "U", 90 degrees in the
             // section 5.1 convention), half-way up it, so the wash reads as peeking in above
             // the fixation rather than sitting exactly on the assessment-field boundary.
             var position = CogniVision.Core.Geometry.VisualAngle.TargetPosition(upDeg * 0.5, CogniVision.Core.Constants.UnitConstants.RegionCenterU, renderDistanceM);
 
+            BuildNebulaLayer("NebulaWash", position, diameterM, accentColor, hardnessExponent: 1.5f, scaleMultiplier: 1f);
+            var tealOffset = CogniVision.Core.Geometry.VisualAngle.TargetPosition(upDeg * 0.42, CogniVision.Core.Constants.UnitConstants.RegionCenterU + 20.0, renderDistanceM); // allow-literal: second nebula layer offset angle, a procedural-art placement choice, not a SPEC value
+            BuildNebulaLayer("NebulaWashTeal", tealOffset, diameterM, new Color(0.15f, 0.62f, 0.58f, 1f), hardnessExponent: 2f, scaleMultiplier: 0.75f); // allow-literal: second nebula layer tint/softness/scale, procedural-art parameters, not SPEC values
+        }
+
+        private void BuildNebulaLayer(string name, CogniVision.Core.Geometry.Vec3 position, double diameterM, Color tint, float hardnessExponent, float scaleMultiplier)
+        {
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            go.name = "NebulaWash";
+            go.name = name;
             DestroyImmediate(go.GetComponent<Collider>());
             go.transform.SetParent(transform, worldPositionStays: false);
             go.transform.localPosition = new Vector3((float)position.X, (float)position.Y, (float)position.Z);
-            go.transform.localScale = Vector3.one * (float)diameterM;
+            go.transform.localScale = Vector3.one * (float)diameterM * scaleMultiplier;
             go.transform.LookAt(transform.position - transform.forward, transform.up);
 
             var material = new Material(Shader.Find("CogniVision/SolidUnlit"));
-            material.SetColor("_Color", accentColor * NebulaBrightness);
-            material.SetTexture("_MainTex", ProceduralTextures.BuildRadialGradientTexture(hardnessExponent: 1.5f)); // allow-literal: nebula wash softness, a procedural-art parameter, not a SPEC value
+            material.SetColor("_Color", tint * NebulaBrightness);
+            material.SetTexture("_MainTex", ProceduralTextures.BuildRadialGradientTexture(hardnessExponent)); // allow-literal: nebula wash softness, a procedural-art parameter, not a SPEC value
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
             go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }

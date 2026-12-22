@@ -241,8 +241,12 @@ report JSON never carried per-trial data) via new `TrialRepository.ListForTrialL
 **Part B item 5 (discarded-session gating) also done:** "View results" now only shows for
 `session_status = "complete"`; other statuses show a real status sentence instead. **Part
 B item 6 (System Check tick) also done:** `BuildCheckmarkIcon`'s middle vertex was the
-highest point, not the lowest, drawing a caret ("^") instead of a checkmark. Still
-outstanding: Part B items 7-8 (continued UI redesign, final screenshot re-render).
+highest point, not the lowest, drawing a caret ("^") instead of a checkmark. **Part B item
+7 (continued UI redesign) started:** `BackgroundDressing`'s near-grey planets recolored
+(blue ice-giant, rust-orange), nebula now two color layers; Moon/cockpit deliberately
+deferred until the item-4 brightness measurement lands. Still outstanding: the rest of
+item 7 (Moon/cockpit color, clinician-screen richness) and item 8 (final screenshot
+re-render).
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 
