@@ -1,4 +1,19 @@
-# NEXT_STEPS — handoff for whoever continues (written 2026-12-22, updated 2026-12-24)
+# NEXT_STEPS — handoff for whoever continues (written 2026-12-22, updated 2026-12-24 twice)
+
+**Latest update (2026-12-24, reference panel-by-panel match):** the user asked for every
+patient screen to be matched panel-by-panel against `docs/ui_reference/
+cognivision_reference.png`. Full status in
+`docs/step_reports/human_checks_reference_match_summary_2026-12-24.md` — read it before
+continuing this work. Short version: Welcome, Calibration and Mission Complete got partial
+fixes (committed `5172b0f`, `98591a1`, `ec51d6e`); two real bugs were found and NOT fixed —
+(1) a likely screenshot-capture-camera framing issue that crops every screen's outermost
+edge (seen on both Welcome's top and Mission Complete's bottom), and (2) TextMeshPro word-
+wrapping not engaging at all for the Calibration caption regardless of available width. Both
+are flagged as the highest-value next steps since fixing either could resolve symptoms on
+multiple screens at once rather than needing per-screen rework. Instructions, Countdown,
+Final Results Report/Session Comparison were not reached. Results (smooth field map) and
+Gameplay (background uniformity) were deliberately left alone, both already flagged above as
+needing their own dedicated, time-boxed sessions.
 
 This file exists because the user's Claude plan is running out. It lists every unfinished
 item from the current build order, in the order SPEC §22 and the user's own priority list put
