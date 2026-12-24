@@ -257,15 +257,26 @@ text" bug the real app had already fixed — misrepresenting a fix that was real
 of production's steps in the harness; new assertions guard against it regressing (full
 detail: `docs/DECISIONS.md` 2026-12-22 "Step12ScreenshotCapture" entry).
 
-**This was the final HUMAN_CHECKS cycle before the user's Claude plan ran out
-(2026-12-23 12:00).** Final state: all of Part A and Part B items 1-11 done and committed
-(through `4e148d7`); full suites green (409/409 EditMode, 60/60 PlayMode, 131/131 pytest,
-hardcoding/generate clean); final rebuild succeeded (0 errors, 0 warnings). Still open: the
-Moon/cockpit color question (blocked on the user's own in-trial brightness screenshot, which
-never arrived this session), the rest of the open-ended UI redesign, and everything after
-Step 19 in the table above. **`docs/NEXT_STEPS.md` (new) is the actionable handoff** for all
-of that — read it before starting new work in a future session, right after this file and
-`docs/PROGRESS.md`'s handoff note.
+**A further HUMAN_CHECKS cycle (2026-12-24) fixed two more real bugs, through `6040a5c`:**
+item 1, confirmation/control-phase trials all showing undetected despite a normal main-phase
+rate, root-caused to SPEC §18.2 step 5's required transition screen never being wired up
+(patients got no warning that trials resumed after what looked like Mission Complete) --
+fixed with a new `SessionEngine` phase + events, proven by a real-production-flow test, and
+incidentally surfacing a test-infrastructure gap (`IsApplicationFocusedOverride` hardcoded
+null, silently discarding every simulated key press in batch-mode tests). Item 3, analysis
+failures being undiagnosable, fixed by logging the failure reason via `CvLog`. Item 2
+(background uniformity during trials) was root-caused precisely but its fix broke an
+unrelated pre-existing render test in a way this session could not resolve in time, and was
+reverted rather than shipped broken -- full detail in `docs/DECISIONS.md`'s 2026-12-24 entry.
+Items 4-6 of the same priority message (detection map regressed to one disc, quality can say
+OK when screening says repeat-the-test, clinician layout compaction) were not reached.
+
+**This was the final HUMAN_CHECKS cycle before the user's Claude plan ran out.** Still open:
+items 2, 4, 5, 6 above, the Moon/cockpit color question (blocked on the user's own in-trial
+brightness screenshot, which never arrived), the rest of the open-ended UI redesign, and
+everything after Step 19 in the table above. **`docs/NEXT_STEPS.md` is the actionable
+handoff** for all of that — read it before starting new work in a future session, right after
+this file and `docs/PROGRESS.md`'s handoff note.
 See `docs/PROGRESS.md`'s current handoff note for the full order and the §22.1 checks that
 need a second Windows account/laptop (`docs/HUMAN_CHECKS.md` Part C has the exact steps).
 

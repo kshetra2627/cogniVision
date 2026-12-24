@@ -1,11 +1,11 @@
-# NEXT_STEPS — handoff for whoever continues (written 2026-12-22)
+# NEXT_STEPS — handoff for whoever continues (written 2026-12-22, updated 2026-12-24)
 
-This file exists because the user's Claude plan runs out around 2026-12-23 12:00. It lists
-every unfinished item from the current build order, in the order SPEC §22 and the user's own
-priority list put them, each with: the SPEC section(s) to read first, the files involved, how
-to test it, and any PROVISIONAL decision the mentor still needs to review. Read
-`CLAUDE.md` and `docs/SPEC.md` (v2.13) before touching anything — its rules (no GUI
-automation, no hardcoding, pure C# logic, one step per session, etc.) still apply in full.
+This file exists because the user's Claude plan is running out. It lists every unfinished
+item from the current build order, in the order SPEC §22 and the user's own priority list put
+them, each with: the SPEC section(s) to read first, the files involved, how to test it, and
+any PROVISIONAL decision the mentor still needs to review. Read `CLAUDE.md` and
+`docs/SPEC.md` (v2.13) before touching anything — its rules (no GUI automation, no
+hardcoding, pure C# logic, one step per session, etc.) still apply in full.
 
 `docs/PROGRESS.md` has the full day-by-day history; `docs/PROJECT_GUIDE.md` section 8 has a
 shorter "remaining steps" summary. This file is the actionable version of both, specifically
@@ -13,27 +13,123 @@ for picking the work back up.
 
 ---
 
-## 0. Where things stand right now
+## 0. Where things stand right now (2026-12-24)
 
-As of commit `4e148d7` (2026-12-22): all of HUMAN_CHECKS Part A (screening result always
-shown, reliability/REPEAT_TEST rule, scenery color confusion, §11.8 brightness check already
-passing before this round of fixes) and Part B items 1-11 are done, tested and committed.
-Full suites are green: EditMode 409/409, PlayMode 60/60, `check_hardcoding.py` clean,
-`generate.py --check` clean. A rebuild via `tools/run_build.sh` succeeded earlier this session
-(0 errors/0 warnings) and should be repeated as the very last step before handing off (see
-§8 below) so the build on disk matches the final commit.
+As of commit `6040a5c`: all of HUMAN_CHECKS Part A and Part B items 1-11 (previous session)
+are done. This session additionally fixed a real data-integrity bug (HUMAN_CHECKS item 1):
+confirmation/control phase trials were never actually missed by patients, but every one of
+them showed up as undetected because SPEC §18.2 step 5's required "A few more targets."
+transition screen was never wired up (`PatientFlowController.ShowConfirmationPhaseStart()`/
+`HideConfirmationPhaseStart()` existed but nothing ever called them) -- patients had no
+warning that trials resumed after what looked like the end of the session. Fixed in
+`SessionEngine.cs` (new `Phase.ConfirmationTransition`, `ConfirmationPhaseStarting`/
+`ConfirmationPhaseEnded` events) and `ProductionSessionController.cs` (wiring + a real test-
+infrastructure gap found along the way: `IsApplicationFocusedOverride` was hardcoded `null`
+in production config construction, silently defeating `DebugIsApplicationFocusedOverride` for
+anything downstream of the session engine -- fixed to pass the override through). A new
+PlayMode test, `ProductionPatientFlowRealInteractionTests.
+RealProductionSession_RespondsToEveryConfirmationAndControlTarget_AllCountedDetected`, proves
+confirmation and control targets ARE rendered and classified correctly when responded to.
+Item 3 (Report: Failed diagnosability) was also fixed: `outcome.ErrorMessage` from a failed
+analysis run is now logged via `CvLog` so a future failure is diagnosable from `app.log`
+alone. Full suite confirmed green after these fixes: EditMode 409/409, PlayMode 61/61,
+pytest 131/131, hardcoding/generate clean.
 
-**Still blocked, pick up first if the file now exists:** the user said they would take a real
-in-trial screenshot and save it as `docs/screenshots/human/trial_brightness.png` (not a phone
-photo) to let us measure actual pixel values of the Moon, its glow, the background and a
-target during a real trial, per SPEC §11.8. As of this writing that file does not exist yet.
-If it appears: read it, measure the four regions' pixel values (a short Python script with
-Pillow is enough — no need to add it as a permanent tool unless the measurement finds a real
-problem worth guarding with a test), and report whether the Moon/glow are dimmer than the
-dimmest target and whether the glow lowers target contrast near fixation. Only recolor the
-Moon or cockpit materials if the measurement shows a real problem — do not recolor on
-suspicion alone, since both sit inside SPEC §11.5/§11.6's measured regions and an
-unmeasured change there is exactly the kind of risk this file exists to flag.
+**HUMAN_CHECKS item 2 (background must be uniform during trials) was investigated this
+session but NOT fixed — read `docs/DECISIONS.md`'s 2026-12-24 entry before touching
+`BackgroundDressing.cs` again.** Short version: the real bug (nebula/planets bleeding into
+the assessment field) was found and root-caused precisely (two real math bugs in
+`BuildNebulaWash`'s old position/size formulas), and a fix was written and confirmed to pass
+a new uniformity test — but it broke an unrelated, pre-existing test
+(`Step09VisualQualityRenderTests.TargetSilhouette_IsNotASquare_*`) in a way that resisted
+every isolation attempt tried (disabling the nebula alone, the planets alone, both together,
+trying the original buggy formula with only the shader changed, confirming the compiled
+assembly was genuinely fresh each time). The fix was reverted rather than ship a trade of one
+failing test for another. The current committed `BackgroundDressing.cs` is the original,
+still-buggy version — item 2 is simply not done. DECISIONS.md has the full list of what was
+tried and ruled out, so the next attempt does not have to repeat that work.
+
+**Items 4, 5 and 6 of the user's most recent priority message were not reached this session**
+(field map sectors, quality-vs-result when REPEAT_TEST, clinician layout compaction) — see
+their own sections below, added this update.
+
+**`docs/screenshots/human/trial_brightness.png` (item 4 of the EARLIER priority message, the
+real in-trial brightness measurement) still has not appeared.** If it appears in a future
+session, measure it (Moon, glow, background, target pixel values per SPEC §11.8) before doing
+anything else with Moon/cockpit colors — only recolor if the measurement shows a real
+problem, since both sit inside SPEC §11.5/§11.6's measured regions.
+
+A rebuild via `tools/run_build.sh` should be run as the very last step before handing off
+again (see §8 below) so the build on disk matches the final commit.
+
+---
+
+## 0.5 HUMAN_CHECKS items 4, 5, 6 from the user's most recent priority message (not reached)
+
+These are the user's own priority order from their last message this session; items 1-3
+(data bug, background uniformity, Report: Failed) are covered above. Pick these up next, in
+this order.
+
+**Item 4 — Detection map regressed to a single solid disc.** The user reports it now shows
+one solid red disc with a single "50%" instead of 8 separate coloured, labelled sectors, and
+that the "U" label should be kept off the direction bars (it already is -- that part is a
+`ResultsDashboardController.AddDirectionBars` heading question, not the map). The map itself
+is `unity/.../Scripts/Session/UI/DetectionMapRenderer.cs`, built on top of
+`ProceduralUiTextures.BuildDonutWedgeFill`/`BuildDonutWedgeOuterRing`/`AngularEdgeAlpha` in
+`unity/.../Scripts/Scene/UI/ProceduralUiTextures.cs` (both touched in the 2026-12-21
+detection-map redesign, `docs/step_reports/human_checks_part_b_detection_map_redesign_2026-12-21.md`).
+Likely cause: the angular-antialiasing edge math in `AngularEdgeAlpha` or the per-wedge angle
+range passed from `DetectionMapRenderer.Draw` is now wrong, antialiasing every wedge into one
+continuous ring, or a band-color lookup is defaulting all 8 regions to the same ("needs
+training"/red) band regardless of their real per-region detection rate. Test first with a
+PlayMode screenshot of the Results Dashboard with a fixture session that has 8 clearly
+different per-region rates, and visually confirm 8 distinct, correctly-coloured, correctly-
+labelled sectors before touching the shader/texture math -- `DetectionMapRendererTests.cs`
+already exists and should be extended to assert per-wedge angle ranges and colors rather than
+only checking the texture builds without throwing.
+
+**Item 5 — Session Quality can say OK while the screening result says "repeat the test".**
+Confirmed root cause (not yet fixed): `unity/.../Scripts/Analysis/QualityFlagCalculator.cs`'s
+`ComputeQualityFlag` (mirrored exactly by `analysis/cv_analysis/quality.py`, SPEC §10) only
+looks at `TotalTrials`, `InvalidTrials`, `EarlyExit`, `FocusLosses`, `StrayPresses`,
+`LongHolds` -- it has no knowledge whatsoever of the screening result or the
+`min_engagement_rate`/all-control-trials-missed REPEAT_TEST rule added this session
+(`docs/DECISIONS.md` 2026-12-22 "reliability" entry, `ReportStatistics.ComputePerEyeScreening`
+/ `analysis/cv_analysis/screening.py`). These are two independent code paths that never talk
+to each other. Fix needs a new quality rule: when the per-eye screening result is REPEAT_TEST
+specifically because of low engagement or all-control-trials-missed (not just any REPEAT_TEST
+reason -- a confirmed reduced-detection result is a valid, real "OK-quality" outcome, not an
+unreliable session), quality must be forced to INVALID with a reason naming why, never "OK".
+This needs changes in BOTH C# (`ReportStatistics.cs`/`QualityFlagCalculator.cs`) and Python
+(`analysis/cv_analysis/quality.py`/`screening.py`) to stay mirrored (SPEC §23.1's parity
+requirement), plus a new PROVISIONAL decision in `docs/DECISIONS.md` for the exact rule
+("screening REPEAT_TEST for min_engagement_rate or all-control-trials-missed forces quality =
+INVALID, naming the reason") since SPEC doesn't specify this combination today, and a fixture
+in `testdata/screening_fixture_01.json` proving it end to end (the fixture already has
+`repeat_test_near_zero_responses_PROVISIONAL` and
+`repeat_test_all_control_trials_missed_PROVISIONAL` cases from the earlier fix -- extend
+those same cases to assert the expected quality_flag too).
+
+**Item 6 — Clinician screens need a compact layout, not one long scrolling column.** The
+user wants, matching `docs/ui_reference/cognivision_reference.png`'s dashboard layout:
+- **Patient detail** (`PatientDetailController.cs`): sessions as a compact table (date, mode,
+  eye, status, quality, result) with a small "View" button per row; Start session prominent;
+  Reassign/Back secondary; Danger zone at the bottom.
+- **Results Dashboard** (`ResultsDashboardController.cs`): fits on one screen without
+  scrolling -- screening result card on top; stat tiles in a row; direction bars (thin) on
+  the left, field map on the right (side by side, not stacked); confirmation results compact;
+  per-trial log collapsed behind a "Show trial log" toggle (the trial log itself,
+  `AddTrialLog`, already exists from this session's item-1 work and should stay, just hidden
+  by default).
+- **Session Quality and Settings**: the same compact approach.
+
+This is a real layout/grid rewrite of `ClinicianScrollScreen.cs`'s single `VerticalLayoutGroup`
+column (currently used by every clinician screen) into something closer to a CSS-grid-style
+bento layout -- Unity's `GridLayoutGroup` or a hand-built multi-column `RectTransform` scheme,
+not a drop-in fix. Budget real time for this; it touches every clinician screen's visual
+baseline and needs a fresh round of 1920x1080 screenshots compared against the reference
+image per screen, the same discipline used for the detection-map and card-polish work earlier
+this project (`docs/screenshots/step_13/results_dashboard.png` etc.).
 
 ---
 

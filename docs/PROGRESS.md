@@ -5,27 +5,46 @@ this file, and the latest `docs/step_reports/step_NN.md`, then continue from "Cu
 below. **CONTINUOUS MODE is active as of 2026-12-08 (user instruction, supersedes MANUAL
 MODE): build every remaining step in order, without waiting for per-step approval.**
 
-## HANDOFF NOTE (2026-12-22, final this session) — read this first in a new session
+## HANDOFF NOTE (2026-12-24, final this session) — read this first in a new session
 
-**Final rebuild succeeded at commit `4e148d7`** (`WindowsBuildScript: result=Succeeded
-totalErrors=0 totalWarnings=0`, `Builds/Windows/CogniVision.exe`, 107,609,562 bytes), covering
-every Part A fix, every Part B item 1-11, the clinician card/bar polish (item 7 continued),
-and a bug fix found while re-rendering screenshots for item 13: `Step12ScreenshotCapture.cs`
-never hid the Fixation crosshair, so regenerated patient-menu screenshots still showed the
-exact "fixation circle overlaps the text" bug that `ProductionSessionController.cs` already
-fixes in the real app (see `docs/DECISIONS.md` 2026-12-22 "Step12ScreenshotCapture" entry).
-Full suite confirmed green immediately before this rebuild: 409/409 EditMode, 60/60 PlayMode,
-131/131 pytest, `check_hardcoding.py` clean, `generate.py --check` clean.
+**Fixed HUMAN_CHECKS items 1 and 3, committed at `6040a5c`.** Item 1 (confirmation/control
+phase showing 0% detected despite a normal 58% main-phase rate): root cause was SPEC §18.2
+step 5's required transition screen ("A few more targets.") never being wired up --
+`PatientFlowController.ShowConfirmationPhaseStart()`/`HideConfirmationPhaseStart()` existed
+but nothing ever called them, so trials resumed with zero warning right after what looked
+like the end of the session. Fixed in `SessionEngine.cs` (new `Phase.ConfirmationTransition`
++ two new events) and `ProductionSessionController.cs`, proven by a new real-production-flow
+PlayMode test that responds to every confirmation/control target and asserts all are
+detected. Found and fixed a real test-infrastructure gap along the way:
+`IsApplicationFocusedOverride` was hardcoded null in production engine-config construction,
+silently defeating the existing `DebugIsApplicationFocusedOverride` test hook for anything
+downstream of the session engine (every simulated key press was discarded with zero error).
+Item 3 (Report: Failed undiagnosable): `outcome.ErrorMessage` is now logged via `CvLog` so a
+future analysis failure is readable from `app.log`. Full suite confirmed green after these
+fixes: EditMode 409/409, PlayMode 61/61, pytest 131/131, hardcoding/generate clean.
 
-**`docs/screenshots/human/trial_brightness.png` (item 4's real in-trial brightness
-measurement) never arrived this session.** If it appears in a future session, measure it
+**Item 2 (background uniformity during trials) was investigated thoroughly but NOT fixed or
+committed this session** -- root cause found precisely (two real bugs in
+`BackgroundDressing.BuildNebulaWash`'s position/size math), a fix was written and confirmed
+against a new uniformity test, but it broke an unrelated pre-existing test
+(`Step09VisualQualityRenderTests.TargetSilhouette_IsNotASquare_*`) in a way that resisted
+every isolation attempt tried this session. Reverted rather than ship a trade of one failing
+test for another. Full detail, including everything already ruled out, is in
+`docs/DECISIONS.md`'s 2026-12-24 entry and `docs/NEXT_STEPS.md` section 0 -- read both before
+attempting this again. Items 4 (detection map regressed to one disc), 5 (quality can say OK
+when screening says repeat-the-test) and 6 (clinician layout compaction) from the same
+priority message were not reached at all; each has its own section in `docs/NEXT_STEPS.md`
+section 0.5 with file references and a concrete plan.
+
+**`docs/screenshots/human/trial_brightness.png` (an earlier item 4, the real in-trial
+brightness measurement) still never arrived.** If it appears in a future session, measure it
 first (Moon, glow, background, target pixel values per SPEC §11.8) before doing anything else
 with Moon/cockpit colors — see `docs/NEXT_STEPS.md` section 0 for the exact instruction.
 
-**User's Claude plan ended 2026-12-23 at 12:00 — this is the final handoff for that
-deadline.** `docs/NEXT_STEPS.md` (new, written this session) lists every unfinished item --
-rest of the UI redesign, Step 16, Step 18 (x3 galaxies), Step 17, rest of Step 20, the §22.1
-release checklist, the Part C second-computer checks, VR (Appendix C.1-C.3) -- each with SPEC
+**User's Claude plan is at or past its deadline — this is the final handoff.**
+`docs/NEXT_STEPS.md` lists every unfinished item -- the four items above, the rest of the UI
+redesign, Step 16, Step 18 (x3 galaxies), Step 17, rest of Step 20, the §22.1 release
+checklist, the Part C second-computer checks, VR (Appendix C.1-C.3) -- each with SPEC
 sections, files involved, how to test it, and known PROVISIONAL decisions for the mentor.
 Read that file first in the next session, after this one and `docs/DECISIONS.md`. Never push;
 the user pushes.

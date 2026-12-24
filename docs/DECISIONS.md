@@ -2682,3 +2682,75 @@ user's real session -- it makes the *next* real failure diagnosable from `app.lo
 which was impossible before. If item 1's fix (above) does not fully resolve the user's
 reported session, the next step is reading the now-populated `app.log` for the real
 `Reason`, not guessing further.
+
+## 2026-12-24 -- HUMAN_CHECKS item 2 (background uniformity during trials): root cause
+found, fix attempted and reverted -- NOT shipped this session, left for the next one
+
+**The real bug, confirmed.** The user's `docs/screenshots/human/trial_brightness.png`
+showed a hard diagonal edge splitting the field (half near-black, half blue-green nebula), a
+large grey Moon, and an orange dot -- i.e. `BackgroundDressing`'s nebula wash and planets
+bleeding into the assessment field during a real trial, which SPEC requires to be uniform
+background everywhere a target can appear. A new test,
+`BackgroundUniformityDuringTrialTests.BackgroundLuminance_IsUniformAcrossAllEightRegions_1920x1080`,
+confirmed this quantitatively: sampling all 8 canonical region angles at the assessment
+field's own representative eccentricity found region U at 0.148 versus ~0.036-0.042 for the
+other seven (tolerance 0.01). Re-deriving `BuildNebulaWash`'s eccentricity math by hand found
+two real bugs: (1) its position used `upDeg * 0.5` where `upDeg` was already
+`bandMidUpDeg` (the band's own midpoint eccentricity) -- halving an already-midpoint value
+computes a point half-way between the field's centre and the band midpoint, not "half-way up
+the band" as the old comment claimed, landing the wash very close to (sometimes inside) the
+assessment field's own outer edge; (2) its size, `diameter = 2 * bandMidRightDeg`, means a
+quad whose radius alone reaches back toward the centre regardless of where it is positioned.
+
+**The fix attempt and what it broke.** Repositioning via the same safe-interpolation formula
+already used (and proven correct) for the planets a few lines below, and resizing based on
+the band's own width instead of the midpoint's full distance from centre, did fix the new
+uniformity test. It also broke an existing, unrelated one:
+`Step09VisualQualityRenderTests.TargetSilhouette_IsNotASquare_1366x768`/`_1920x1080`, which
+places a target asteroid at (angle 90 deg, eccentricity 5 deg) and asserts its rendered
+silhouette is irregular, not a filled square/rectangle. With the fix applied, the ENTIRE
+rendered frame read as "lit" (minX/maxY spanning literally 0 to width/height, ~99.9-100% of
+all pixels above the test's 0.02 grayscale threshold) -- not a localized bleed near the
+target, the whole image.
+
+**This was isolated as thoroughly as the time budget allowed, and the result does not point
+at any single obvious cause:**
+- Disabling `BuildNebulaWash()` entirely (planets still built, with the *new* position/size
+  values) -- still 100% fill.
+- Also disabling both `BuildPlanet()` calls (`BackgroundDressing.Build()` a complete no-op,
+  destroying children and doing nothing else) -- still 100% fill.
+- Reverting `BackgroundDressing.cs` to the exact committed version at `6040a5c` (original
+  buggy position/size, original opaque `CogniVision/SolidUnlit` shader) -- passes reliably,
+  confirmed on multiple repeated runs.
+- A `CogniVision/NebulaGlow` alpha-blended shader was tried first (to also fix the nebula's
+  hard edge, a secondary complaint in the same report) and independently reproduced the same
+  100%-fill regression on its own, with the ORIGINAL position/size formula still in place --
+  so this is not specific to the position/size fix either.
+- Confirmed the compiled assembly (`Library/ScriptAssemblies/CogniVision.Scene.dll`) was
+  genuinely newer than each edited source file before every test run (ruling out a stale
+  compiled-assembly/cache artifact, which several earlier, contradictory-seeming results in
+  this same investigation had pointed at).
+
+In short: the ORIGINAL, buggy position/size/shader combination happens to avoid tripping this
+other test; every tried correct-looking variant (new position, new size, new shader, or no
+nebula dressing at all) trips it, including combinations that share no code path with each
+other. This smells like a URP transparent-queue or render-target side effect interacting
+with `Step09VisualQualityRenderTests`' own manual `cam.Render()`-to-`RenderTexture` capture
+technique (the same technique every screenshot/visual-quality test in this project uses), not
+a straightforward logic bug in `BackgroundDressing.cs` -- but this was not proven, only
+suspected, before time ran out.
+
+**Decision: reverted `BackgroundDressing.cs` entirely back to `6040a5c` (no HUMAN_CHECKS item
+2 code change shipped this session).** Shipping a fix that trades one failing test for
+another is not an improvement, and CLAUDE.md's "never claim something works without running
+it" / full-suite-green discipline rules out committing a test suite with a new, known
+failure. `BackgroundUniformityDuringTrialTests.cs` (the new correctness test, which DOES
+correctly fail against the still-buggy committed code) was not committed either, since a
+known-failing test in the tree would misrepresent the suite as unhealthy to the next person
+who runs it -- its full source is preserved in this session's transcript and the fix attempt
+above is detailed enough to reconstruct exactly. **Next session: reconstruct both changes
+together, then specifically investigate why they interact with
+`Step09VisualQualityRenderTests` before committing either -- the debugging approach that
+worked here was dumping the rendered frame to a PNG (`Texture2D.SetPixels`/`EncodeToPNG`
+right before the assertion) and viewing it, plus a one-line `Debug.Log` of the computed
+bbox/litCount/fillRatio, both far more informative than guessing from the numbers alone.**
