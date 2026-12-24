@@ -371,7 +371,7 @@ namespace CogniVision.Session.UI
 
         private void BuildCalibrationScreen()
         {
-            var (root, panel) = CreateScreen("CalibrationScreen", widthM: 1.0, heightM: 0.5); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
+            var (root, panel) = CreateScreen("CalibrationScreen", widthM: 1.35, heightM: 0.55); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
 
             var fixationObject = new GameObject("CalibrationFixation");
             fixationObject.transform.SetParent(root.transform, false);
@@ -379,7 +379,11 @@ namespace CogniVision.Session.UI
             var fixation = fixationObject.AddComponent<FixationTarget>();
             fixation.Build(DesignTokensLoader.LoadFixationTokens(_designTokens), _spatialTokens.PanelDistanceM);
 
-            AddBodyText(panel.Content, _strings.GetRaw("patient.calibration.caption"), TextAlignmentOptions.Bottom, 0f, 1f, 0f, 0.4f, _textPrimary, name: "Caption");
+            // HUMAN_CHECKS 2026-12-24 (reference panel-by-panel match): TextAlignmentOptions.Bottom
+            // anchored the caption's own baseline at Y=0 (the panel's bottom edge) with zero
+            // margin, so TextMeshPro's uncapped overflow pushed it below the panel in the
+            // 1920x1080 capture -- same class of bug as the Welcome screen's title band.
+            AddBodyText(panel.Content, _strings.GetRaw("patient.calibration.caption"), TextAlignmentOptions.Center, 0f, 1f, 0.08f, 0.32f, _textPrimary, name: "Caption");
             var successText = AddHeading(panel.Content, _strings.GetRaw("patient.calibration.success"), TextAlignmentOptions.Center, 0f, 1f, 0.4f, 0.6f, name: "Success");
             successText.gameObject.SetActive(false);
 
