@@ -268,15 +268,46 @@ namespace CogniVision.Session.UI
 
         private void BuildWelcomeScreen()
         {
-            // User request, 2026-12-18 (reference image): "Welcome (CogniVision / SPACE
-            // ESCAPE title, tagline, START)" -- the brand line and tagline are new; the
-            // title and button already matched.
+            // HUMAN_CHECKS 2026-12-24 (reference panel-by-panel match): the panel was a wide
+            // landscape shape (1.0 x 0.6 m) while the reference's Welcome panel is close to
+            // square/portrait, and "CogniVision" was squeezed into the panel's own top 15%
+            // band -- too thin for its font size, so the text overflowed above the panel's
+            // own rounded top edge (TextMeshPro does not clip to its RectTransform without an
+            // explicit mask). The START button had the same problem at the bottom. Made the
+            // panel taller, gave every band enough room, and swapped which line is the
+            // prominent heading: the reference shows "COGNIVISION" large with "SPACE ESCAPE"
+            // smaller below it, the opposite of what was here (a tiny brand line above a big
+            // "SPACE ESCAPE" heading).
             var (root, panel) = CreateScreen("WelcomeScreen", widthM: 1.0, heightM: 0.6); // allow-literal: panel size in world meters, a layout choice, not a SPEC value
-            AddBodyText(panel.Content, _strings.GetRaw("patient.welcome.brand"), TextAlignmentOptions.Center, 0f, 1f, 0.85f, 1f, _textSecondary);
-            AddHeading(panel.Content, _strings.GetRaw("patient.welcome.title"), TextAlignmentOptions.Center, 0f, 1f, 0.55f, 0.85f);
-            AddBodyText(panel.Content, _strings.GetRaw("patient.welcome.tagline"), TextAlignmentOptions.Center, 0f, 1f, 0.35f, 0.5f, _textSecondary);
-            AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.35f, 0f, 0.65f, 0.3f, () => ShowOnly(State.GalaxySelection));
+            AddStarfieldBackground(panel.Content);
+            AddHeading(panel.Content, _strings.GetRaw("patient.welcome.brand"), TextAlignmentOptions.Center, 0f, 1f, 0.76f, 0.96f);
+            AddBodyText(panel.Content, _strings.GetRaw("patient.welcome.title"), TextAlignmentOptions.Center, 0f, 1f, 0.64f, 0.75f, _rimColor);
+            AddBodyText(panel.Content, _strings.GetRaw("patient.welcome.tagline"), TextAlignmentOptions.Center, 0f, 1f, 0.4f, 0.52f, _textSecondary);
+            AddButton(panel.Content, "StartButton", _strings.GetRaw("patient.button.start"), 0.3f, 0.06f, 0.7f, 0.24f, () => ShowOnly(State.GalaxySelection));
             _screenRoots[State.Welcome] = root;
+        }
+
+        /// <summary>A flat, procedural star-dot layer behind a patient-menu panel's own
+        /// content, reusing the exact texture clinician screens already use
+        /// (`ProceduralUiTextures.BuildStarfieldBackground`) -- 2D and code-drawn, never a
+        /// 3D scene change, so it carries none of the §11.8/assessment-field risk a change to
+        /// the live cockpit/gameplay background would (see docs/DECISIONS.md 2026-12-24).
+        /// Added first so every later child in `parent` draws on top of it.</summary>
+        private void AddStarfieldBackground(RectTransform parent)
+        {
+            var bgObject = new GameObject("Starfield", typeof(RectTransform));
+            bgObject.transform.SetParent(parent, false);
+            var rt = (RectTransform)bgObject.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            rt.SetAsFirstSibling();
+            var image = bgObject.AddComponent<Image>();
+            var texture = ProceduralUiTextures.BuildStarfieldBackground();
+            image.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            image.type = Image.Type.Simple;
+            image.raycastTarget = false;
         }
 
         private void BuildGalaxySelectionScreen()
