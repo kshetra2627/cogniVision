@@ -432,7 +432,10 @@ namespace CogniVision.Session.UI
             AddBodyText(panel.Content, _strings.GetRaw("patient.mission_complete.subtitle"), TextAlignmentOptions.Center, 0f, 1f, 0.56f, 0.68f, _textPrimary);
             AddBodyText(panel.Content, "", TextAlignmentOptions.Center, 0f, 1f, 0.44f, 0.56f, _textPrimary, name: "FlewPast");
             AddBodyText(panel.Content, "", TextAlignmentOptions.Center, 0f, 1f, 0.28f, 0.44f, _textSecondary, name: "Unlocks");
-            AddButton(panel.Content, "ContinueButton", _strings.GetRaw("patient.button.continue"), 0.35f, 0f, 0.65f, 0.2f, () => ShowOnly(State.Welcome));
+            // HUMAN_CHECKS 2026-12-24: margin from the panel's own bottom edge -- same bug
+            // class as the Welcome/Calibration buttons, which had zero margin and bled past
+            // the panel's rounded bottom corner in the 1920x1080 reference-match capture.
+            AddButton(panel.Content, "ContinueButton", _strings.GetRaw("patient.button.continue"), 0.3f, 0.06f, 0.7f, 0.22f, () => ShowOnly(State.Welcome));
             _screenRoots[State.MissionComplete] = root;
         }
 
